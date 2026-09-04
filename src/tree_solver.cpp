@@ -159,12 +159,12 @@ void TreeSolver::process_forward(int level_index) {
         // moment the parent re-solves. Skip the whole subtree beneath an
         // infeasible node until its parent actually becomes feasible
         // again with a new w*.
-        //if (parent != -1) {
-        //    auto parent_it = subproblems_.find(parent);
-        //    if (parent_it == subproblems_.end() || !parent_it->second->get_solution().feasible) {
-        //        continue;
-        //    }
-        //}
+        if (parent != -1) {
+            auto parent_it = subproblems_.find(parent);
+            if (parent_it == subproblems_.end() || !parent_it->second->get_solution().feasible) {
+                continue;
+            }
+        }
 
         auto existing = subproblems_.find(node_index);
         if (existing != subproblems_.end() && existing->second->converged) {
@@ -338,11 +338,49 @@ TreeSolver::LevelStatus TreeSolver::classify_level(int level_index) const {
     bool any_pending = false;
     bool any_infeasible = false;
 
+    // The true last level (leaves) has nothing below it to descend into.
+    // Excluded when level_index == 0 so the single-period edge case
+    // (level 0 is simultaneously the only/last level) still falls
+    // through to level 0's own rule below, rather than being silently
+    // suppressed here.
+    const bool is_true_last_level =
+        level_index != 0 && level_index == static_cast<int>(level_nodes_.size()) - 1;
+
     for (int node_index : level_nodes_[level_index]) {
         auto it = subproblems_.find(node_index);
         if (it == subproblems_.end()) {
-            any_pending = true;
-            continue;   // not even visited yet
+            // Unvisited. Two different reasons this can happen, and only
+            // one of them is real pending work:
+            //   (a) genuinely never visited yet (first descent to this
+            //       depth) -- real pending work, needs building/solving.
+            //   (b) deliberately skipped in process_forward because its
+            //       parent has no feasible subproblem right now (either
+            //       missing entirely -- itself skipped for the same
+            //       reason, propagating down the tree -- or infeasible).
+            //       There's nothing to learn from this node until the
+            //       parent produces a new w*, and that fix happens at
+            //       the parent's level via ascension, never by pushing
+            //       further down here.
+            const int parent = tree_.nodes()[node_index].parent;
+            bool blocked_by_ancestor = false;
+            if (parent != -1) {
+                auto parent_it = subproblems_.find(parent);
+                blocked_by_ancestor = (parent_it == subproblems_.end())
+                    || !parent_it->second->get_solution().feasible;
+            }
+
+            // At the true last level, an unvisited node is NEVER a
+            // reason to push past it (there is no level below) --
+            // regardless of why it's unvisited. This also covers the
+            // narrower case of a sibling skipped THIS pass via
+            // parents_with_new_infeasibility, whose parent hasn't been
+            // re-solved yet (so blocked_by_ancestor alone wouldn't catch
+            // it: the parent's cached solution is still "feasible",
+            // just stale).
+            if (!blocked_by_ancestor && !is_true_last_level) {
+                any_pending = true;
+            }
+            continue;
         }
         const Subproblem& sp = *it->second;
 
@@ -370,17 +408,6 @@ TreeSolver::LevelStatus TreeSolver::classify_level(int level_index) const {
         }
         return any_pending ? LevelStatus::Pending : LevelStatus::Converged;
     }
-
-	//if (level_index == last_subproblem_level_) {
-	//	// Special-cased status for the last level ONLY: unlike any other
-	//	// level, a pending node here means the WHOLE TREE is still
-	//	// pending -- there's no further recourse to resolve it, so the
-	//	// master must wait for this node to converge before it can
-	//	// trust the total cost. So last level is done (ready to hand
-	//	// back to the master problem) the moment EVERY node here is
-	//	// converged or infeasible.
-	//	return any_pending ? LevelStatus::Pending : LevelStatus::Converged;
-	//}
 
     // Every other level keeps the ordinary rule, where infeasible
     // without total coverage still means Pending (a sibling under a

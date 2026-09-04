@@ -51,32 +51,32 @@ int main() {
     // evaluated against the real subproblems like any other x*) -- it
     // just gives the master's own branch-and-bound a decent incumbent to
     // start from on round 0 instead of searching from scratch.
-    //try {
-    //    const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
-    //    master.add_mip_start(x_mrgap);
-    //
-    //    // Compute MRGAP first-stage objective value: sum_ir (a_ir * x_ir)
-    //    double mrgap_obj = 0.0;
-    //    for (int i = 0; i < inst.nN; ++i) {
-    //        for (int r = 0; r < inst.nR; ++r) {
-    //            if (x_mrgap[i][r] > 0.5) {
-    //                mrgap_obj += inst.a[i][r];
-    //            }
-    //        }
-    //    }
-    //
-    //    // Update LB directly using MRGAP solution (since recourse cost = 0)
-    //    master.LB = mrgap_obj;
-    //    best_x = x_mrgap;
-    //
-    //    std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
-    //    std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
-    //}
-    //catch (const std::exception& e) {
-    //    std::cerr << "MRGAP Infeasible: " << e.what() << "\n";
-    //    std::cout << "The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
-    //    return 1; // Terminate execution immediately
-    //}
+    try {
+        const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
+        master.add_mip_start(x_mrgap);
+    
+        // Compute MRGAP first-stage objective value: sum_ir (a_ir * x_ir)
+        double mrgap_obj = 0.0;
+        for (int i = 0; i < inst.nN; ++i) {
+            for (int r = 0; r < inst.nR; ++r) {
+                if (x_mrgap[i][r] > 0.5) {
+                    mrgap_obj += inst.a[i][r];
+                }
+            }
+        }
+    
+        // Update LB directly using MRGAP solution (since recourse cost = 0)
+        master.LB = mrgap_obj;
+        best_x = x_mrgap;
+    
+        std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
+        std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
+    }
+    catch (const std::exception& e) {
+        std::cerr << "MRGAP Infeasible: " << e.what() << "\n";
+        std::cout << "The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
+        return 1; // Terminate execution immediately
+    }
 
     // DESIGN NOTE: the master uses a single recourse variable, k = 0,
     // representing the WHOLE scenario tree's total expected reassignment
