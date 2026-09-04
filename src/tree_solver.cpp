@@ -159,12 +159,12 @@ void TreeSolver::process_forward(int level_index) {
         // moment the parent re-solves. Skip the whole subtree beneath an
         // infeasible node until its parent actually becomes feasible
         // again with a new w*.
-        if (parent != -1) {
-            auto parent_it = subproblems_.find(parent);
-            if (parent_it == subproblems_.end() || !parent_it->second->get_solution().feasible) {
-                continue;
-            }
-        }
+        //if (parent != -1) {
+        //    auto parent_it = subproblems_.find(parent);
+        //    if (parent_it == subproblems_.end() || !parent_it->second->get_solution().feasible) {
+        //        continue;
+        //    }
+        //}
 
         auto existing = subproblems_.find(node_index);
         if (existing != subproblems_.end() && existing->second->converged) {
