@@ -23,6 +23,7 @@
     <ClCompile Include="src\master_problem.cpp" />
     <ClCompile Include="src\mrgap.cpp" />
     <ClCompile Include="src\read_instance.cpp" />
+    <ClCompile Include="src\relaxed_subproblem.cpp" />
     <ClCompile Include="src\scenario_tree.cpp" />
     <ClCompile Include="src\solution_printer.cpp" />
     <ClCompile Include="src\subproblem.cpp" />
@@ -34,6 +35,7 @@
     <ClInclude Include="include\master_problem.h" />
     <ClInclude Include="include\mrgap.h" />
     <ClInclude Include="include\read_instance.h" />
+    <ClInclude Include="include\relaxed_subproblem.h" />
     <ClInclude Include="include\scenario_tree.h" />
     <ClInclude Include="include\solution_printer.h" />
     <ClInclude Include="include\subproblem.h" />

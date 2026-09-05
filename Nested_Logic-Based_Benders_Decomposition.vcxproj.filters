@@ -39,6 +39,9 @@
     <ClCompile Include="src\mrgap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\relaxed_subproblem.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\read_instance.h">
@@ -66,6 +69,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\mrgap.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\relaxed_subproblem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -415,6 +415,19 @@ TreeSolver::LevelStatus TreeSolver::classify_level(int level_index) const {
     return any_pending ? LevelStatus::Pending : LevelStatus::Converged;
 }
 
+double TreeSolver::sum_level0_bound(bool use_upper) const {
+    double total = 0.0;
+    for (int node_index : level_nodes_[0]) {
+        auto it = subproblems_.find(node_index);
+        const double contribution = (it == subproblems_.end())
+            ? (use_upper ? std::numeric_limits<double>::infinity()
+                : -std::numeric_limits<double>::infinity())
+            : (use_upper ? it->second->UB : it->second->LB);
+        total += contribution;
+    }
+    return total;
+}
+
 double TreeSolver::solve(bool verbose) {
     verbose_ = verbose;
     build_tree();
@@ -442,11 +455,11 @@ double TreeSolver::solve(bool verbose) {
     while (true) {
 
         if (descending) {
-			std::cout << "Decision: descending \n";
+			//std::cout << "Decision: descending \n";
             process_forward(current_level);
         }
         else {
-            std::cout << "Decision: ascending \n";
+            //std::cout << "Decision: ascending \n";
             process_backward(current_level);
         }
 

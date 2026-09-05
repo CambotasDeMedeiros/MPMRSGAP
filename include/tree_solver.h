@@ -212,6 +212,17 @@ private:
 
     void build_tree();
 
+    // Sums, over every node in level_nodes_[0], either sp->LB (use_upper
+    // == false) or sp->UB (use_upper == true). A level-0 node not yet
+    // present in subproblems_ contributes -infinity / +infinity
+    // respectively, so the returned sum can never look more favorable
+    // (tighter) than what has actually been proven so far -- see the
+    // class comment's "EARLY PRUNING DURING THE SWEEP" section. In
+    // practice every level-0 node already exists by the time this is
+    // called, since solve() always runs process_forward(0) before ever
+    // checking pruning.
+    double sum_level0_bound(bool use_upper) const;
+
     // Returns the Subproblem for node_index, building it fresh on first
     // use, or reusing/incrementally-updating it on subsequent visits
     // (see the class comment's point 3 for the trivial_ rebuild caveat).

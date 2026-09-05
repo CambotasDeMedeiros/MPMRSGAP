@@ -4,11 +4,45 @@
 #include "../include/scenario_tree.h"
 #include "../include/tree_solver.h"
 #include "../include/solution_printer.h"
+#include "../include/relaxed_subproblem.h"
 #include "../include/mrgap.h"
 #include <filesystem> 
 
 #include <cmath>
 #include <iostream>
+#include <limits>
+#include <utility>
+
+namespace {
+
+    // Builds the sparse "no-good" terms ruling out exactly this x
+    // (sum_{S0} x_ir - sum_{S1} x_ir >= 1 - |S1|) -- the same standard
+    // combinatorial-Benders no-good form used everywhere else in this
+    // project (see Subproblem::add_no_good_cut for the identical
+    // pattern one level down). Shared by every place in main() that
+    // needs to cut off one specific master solution x* with no
+    // objective/solution information attached: the pruning loop below,
+    // and the "some real subproblem was infeasible" branch further down.
+    std::pair<std::vector<CutMasterTerm>, int> build_no_good_terms(
+        const Instance& inst, const std::vector<std::vector<double>>& x) {
+        std::vector<CutMasterTerm> terms;
+        terms.reserve(static_cast<std::size_t>(inst.nN) * inst.nR);
+        int num_ones = 0;
+        for (int i = 0; i < inst.nN; ++i) {
+            for (int r = 0; r < inst.nR; ++r) {
+                if (x[i][r] > 0.5) {
+                    terms.push_back({ i, r, -1.0 });
+                    ++num_ones;
+                }
+                else {
+                    terms.push_back({ i, r, 1.0 });
+                }
+            }
+        }
+        return { std::move(terms), num_ones };
+    }
+
+} // namespace
 
 int main() {
 
@@ -16,10 +50,8 @@ int main() {
     //  - If in a subproblem an agent the capacity is not violated, then the correspoding w can be fixed to zero;
     //  - If in a subproblem every agent does not have the capcity violated, we may not solve the problem, because the we can fix the variables to zero;
     //  - We can aggregate scenarios where the realization of gamma leads to never violated capacities.
-    //  - Add cuts.
-
-    // DEBBUG:
-	//  - Guarantee that we are not solving uncessessary problems, that is if the porblem is infeasible, we should not solve its children.
+    //Y - Add pruning condition.
+    //  - Add pruning conditons while exploring the tree
 
     std::string instance_name = "mpmrsgap_01";
 
@@ -28,11 +60,9 @@ int main() {
     std::filesystem::create_directories("output");
 
     Instance inst = read_instance(instance_name);
-    // print_summary(inst);
+    // print_summary(inst);   
 
-   
-
-    const int num_rounds = 1000;
+    int iteration = 0;
 
     std::vector<std::vector<double>> best_x;
     double best_recourse_cost = 0.0;
@@ -41,6 +71,8 @@ int main() {
 
     MasterProblem master(inst);
     master.build();
+
+    RelaxedSubproblem relaxed(inst);
 
     // --- Initial incumbent: solve the deterministic MRGAP (every job
     // treated as materializing with certainty, every agent's own
@@ -71,6 +103,7 @@ int main() {
     
         std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
         std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
+
     }
     catch (const std::exception& e) {
         std::cerr << "MRGAP Infeasible: " << e.what() << "\n";
@@ -87,22 +120,17 @@ int main() {
     // introducing separate k's per node would only make sense if the
     // master wanted independent bounds on parts of the tree, which it
     // doesn't here.
-    for (int round = 0; round < num_rounds; ++round) {
+    while (true) {
+		iteration++;
         bool ok = master.solve();
         if (!ok) {
-            std::cerr << "Master problem infeasible at round " << round << "\n";
+            std::cerr << "Master problem infeasible at round " << iteration << "\n";
             break;
         }
 
-        if (export_models) {
-            // Debug export: master model as of this round (includes every
-            // cut added up to and including the previous round).
-            master.export_model("output/master_round_" + std::to_string(round) + ".lp");
-        }
-
-        const MasterSolution& sol = master.get_solution();
-        std::cout << "\n\nRound " << round
-            << " | master objective = " << sol.objective_value
+        const MasterSolution* sol = &master.get_solution();
+        std::cout << "\n\nRound " << iteration
+            << " | master objective = " << sol->objective_value
             << " | cuts so far = " << master.num_cuts() << "\n";
 
         // --- UB: master's own relaxed objective is always a valid upper
@@ -110,7 +138,7 @@ int main() {
         // under-estimated by the cuts accumulated so far. Naturally
         // non-increasing round to round; take a running min anyway to
         // guard against numerical noise.
-        master.UB = std::min(master.UB, sol.objective_value);
+        master.UB = std::min(master.UB, sol->objective_value);
         master.converged = (master.UB - master.LB <= gap_tolerance);
 
 		std::cout << "Master: LB = " << master.LB << ", UB = " << master.UB
@@ -120,17 +148,115 @@ int main() {
             break;
         }
 
+        // ------------------------------------------------------------------
+        // PRUNING LOOP, before ever building the real scenario tree.
+        //
+        // relaxed.solve(x) is a strictly more flexible (full-information,
+        // aggregated) relaxation of the real, sequential scenario-tree
+        // subproblems, so its optimum Q_hat(x) is a valid LOWER bound on
+        // the tree's true expected recourse cost Q(x), and it returns
+        // -infinity exactly when the real tree must be infeasible too
+        // (the real feasible region is a subset of this relaxed one).
+        //
+        // => f(x) - Q_hat(x) is a valid UPPER bound on the true objective
+        //    achievable at this x*.
+        //
+        // Whenever that upper bound can no longer beat master.LB (the
+        // best fully-evaluated incumbent so far), or the relaxed model is
+        // itself infeasible, x* is discarded right here with a no-good
+        // feasibility cut and the (cheap) master is re-solved -- no
+        // TreeSolver sweep is paid for.
+        //
+        // Termination: each cut permanently removes at least the current
+        // x* from the master's finite feasible region, so this loop is
+        // guaranteed to end -- either with a surviving x* (break below),
+        // with master.converged, or with the master running out of
+        // candidates (ok == false).
+        // ------------------------------------------------------------------
+        int prune_iter = 0;
+        while (true) {
+            const double Q_hat = relaxed.solve(sol->x);
+            const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
+            const double x_upper_bound = relaxed_infeasible
+                ? -std::numeric_limits<double>::infinity()
+                : (sol->objective_value - Q_hat);
+            const bool dominated = !relaxed_infeasible && (x_upper_bound < master.LB - gap_tolerance);
+
+            if (export_models) {
+                relaxed.export_model("output/relaxed_subproblem_round_" + std::to_string(iteration)
+                    + "_prune" + std::to_string(prune_iter) + ".lp");
+            }
+
+            if (!relaxed_infeasible && !dominated) {
+                std::cout << "  Relaxed-subproblem recourse LB = " << Q_hat
+                    << "  ->  upper bound on true objective = " << x_upper_bound
+                    << "  (survives pruning)\n";
+                break;   // worth a full tree solve
+            }
+
+            if (relaxed_infeasible) {
+                std::cout << "  Relaxed subproblem infeasible under this x* "
+                    "-> pruning without building the real scenario tree.\n";
+            }
+            else {
+                std::cout << "  f(x*) - Q_hat(x*) = " << x_upper_bound
+                    << " cannot beat current LB = " << master.LB
+                    << " -> pruning without building the real scenario tree.\n";
+            }
+
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+            const double rhs = 1.0 - static_cast<double>(num_ones);
+            master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+            ++prune_iter;
+
+            ok = master.solve();
+            if (!ok) {
+                std::cerr << "Master problem became infeasible at round " << iteration
+                    << " while pruning (every remaining x* is dominated or infeasible).\n";
+                sol = nullptr;
+                break;
+            }
+
+            sol = &master.get_solution();
+            master.UB = std::min(master.UB, sol->objective_value);
+            master.converged = (master.UB - master.LB <= gap_tolerance);
+
+            std::cout << "  -> re-solved master after pruning cut #" << prune_iter
+                << " | objective = " << sol->objective_value
+                << " | cuts so far = " << master.num_cuts() << "\n";
+            std::cout << "  Master: LB = " << master.LB << ", UB = " << master.UB
+                << (master.converged ? "  (converged)" : "") << "\n";
+
+            if (master.converged) {
+                break;
+            }
+        }
+
+        if (sol == nullptr) {
+            // Every candidate x* this round was dominated or infeasible,
+            // and the master itself ran out of alternatives.
+            break;
+        }
+        if (master.converged) {
+            break;
+        }
+
+        if (export_models) {
+            // Debug export: master model as of this round (includes every
+            // cut added up to and including the previous round).
+            master.export_model("output/master_round_" + std::to_string(iteration) + ".lp");
+        }
 
         // --- Evaluate the master's current x* against the real subproblems ---
-        ScenarioTree tree(inst, sol.x);
+        ScenarioTree tree(inst, sol->x);
         tree.build_levels();
 
         TreeSolver solver(inst, tree);
-        const double recourse_cost = solver.solve(/*verbose=*/true); //Setting to true prints more informaiton in the console
+        const double recourse_cost = solver.solve(/*verbose=*/false); //Setting to true prints more informaiton in the console
 
         if (export_models) {
             // Debug export: every subproblem built/solved this round.
-            solver.export_all_subproblems("output", "round" + std::to_string(round) + "_");
+            solver.export_all_subproblems("output", "round" + std::to_string(iteration) + "_");
         }
 
         // If any subproblem came back infeasible, this x* isn't
@@ -148,11 +274,11 @@ int main() {
 
         if (!any_infeasible) {
             // --- LB: best known feasible value f(x*) - Q(x*), where
-            const double candidate_lb = sol.objective_value - recourse_cost;
+            const double candidate_lb = sol->objective_value - recourse_cost;
             master.LB = std::max(master.LB, candidate_lb);
 
             if (master.LB == candidate_lb) {
-                best_x = sol.x;   // owned copy -- see the comment above best_x's declaration
+                best_x = sol->x;   // owned copy -- see the comment above best_x's declaration
                 best_recourse_cost = recourse_cost;
             }
             // Extracted HERE, while `solver` (and every Subproblem/CPLEX
@@ -175,8 +301,8 @@ int main() {
         // this round) is still the best value proven so far.
         master.update_objective_bounds(master.LB, master.UB);
 
-        std::cout << "  -> UB = " << master.UB << ", LB = " << master.LB
-            << (master.converged ? "  (converged)" : "") << "\n";
+        //std::cout << "  -> UB = " << master.UB << ", LB = " << master.LB
+        //    << (master.converged ? "  (converged)" : "") << "\n";
 
         //if (master.converged) {
         //    break;
@@ -190,7 +316,7 @@ int main() {
         int num_ones = 0;
         for (int i = 0; i < inst.nN; ++i) {
             for (int r = 0; r < inst.nR; ++r) {
-                if (sol.x[i][r] > 0.5) {
+                if (sol->x[i][r] > 0.5) {
                     terms.push_back({ i, r, -1.0 });
                     ++num_ones;
                 }
@@ -201,14 +327,14 @@ int main() {
         }
 
         if (any_infeasible) {
-            std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
+            //std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
             const double rhs = 1.0 - static_cast<double>(num_ones);
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
             continue;
         }
 
-        std::cout << "  -> total expected recourse cost from the tree = " << recourse_cost << "\n";
-        master.add_optimality_cut(0, recourse_cost, sol.x);
+        //std::cout << "  -> total expected recourse cost from the tree = " << recourse_cost << "\n";
+        master.add_optimality_cut(0, recourse_cost, sol->x);
     }
 
     // Inspect the provenance of every cut added, e.g. for logging.
