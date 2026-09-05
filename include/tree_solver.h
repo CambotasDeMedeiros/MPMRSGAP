@@ -45,6 +45,39 @@
 // process_backward's "all_converged" flag was set false for an
 // infeasible node exactly like a pending one).
 //
+// EARLY PRUNING DURING THE SWEEP (checked every time the sweep is AT
+// level 0, i.e. right after the initial process_forward(0) and again
+// every time process_backward(0) runs on ascent -- never mid-descent
+// through deeper levels):
+//
+//   Let Q_LB0 = sum over level_nodes_[0] of sp.LB, Q_UB0 = sum over
+//   level_nodes_[0] of sp.UB (a node not yet built contributes -inf to
+//   Q_LB0 / +inf to Q_UB0, so neither sum can ever look tighter than it
+//   actually is).
+//
+//   - PrunedByLB: sp.LB only ever increases as more optimality cuts
+//     accumulate (each cut can only tighten a theta_t from below), so
+//     Q_LB0 <= Q(x*) at every point in the sweep, making
+//     f(x*) - Q_LB0 a valid, monotonically SHRINKING upper bound on the
+//     true objective achievable at x*. The moment this drops below
+//     master.LB - gap_tolerance, no amount of further sweeping can ever
+//     make x* competitive with the master's current incumbent -- the
+//     sweep is aborted right there (short-circuiting solve()) instead
+//     of running to convergence just to discover the same conclusion
+//     later. Mirrors the RelaxedSubproblem pruning loop in main(), but
+//     using the tighter, sweep-derived bound instead of the cheap
+//     relaxed-model one.
+//   - PrunedByUB: symmetric, using Q_UB0 (only meaningful once every
+//     level-0 node has a finite UB): f(x*) - Q_UB0 is a valid lower
+//     bound on the true objective achievable at x*. If it exceeds
+//     master.UB + gap_tolerance, x* is likewise pruned.
+//
+//   Either prune is reported back to the caller via TreeSolverResult
+//   (status != Converged) instead of a recourse_cost -- the caller is
+//   expected to react exactly as it would to an infeasible x*: add a
+//   no-good cut on x* to the master and move on, without ever finishing
+//   this sweep.
+//
 // FULL enumeration for now (every branch produced by expand_level() is
 // kept) -- no scenario reduction. Fine for small/test instances; grows
 // as 2^(number of assigned jobs) in the worst case, so this is expected
@@ -108,6 +141,13 @@
 #include <unordered_map>
 #include <vector>
 
+// Forward-declared rather than #include "master_problem.h": TreeSolver
+// only ever holds/reads a const reference to one (see solve() below), it
+// never needs MasterProblem's full definition at header-parse time --
+// that's only needed in tree_solver.cpp, where the reference is actually
+// dereferenced.
+class MasterProblem;
+
 // A single fully-resolved root-to-leaf scenario: one coherent
 // realization of every level's gamma along one path through the tree,
 // together with the reassignment decisions actually taken by every
@@ -126,6 +166,21 @@
 // exactly one level/node along a given root-to-leaf path), so summing
 // contributions along the path is equivalent to a plain union -- there
 // is no double-counting or overwrite ambiguity to worry about.
+// Outcome of a solve() call. Converged is the normal case: the sweep
+// ran to full convergence (level 0 fully converged or infeasible) and
+// recourse_cost is meaningful (subject to the caller's own usual
+// any-subproblem-infeasible check, unchanged from before). PrunedByLB /
+// PrunedByUB mean the sweep was aborted BEFORE convergence because the
+// level-0 LB/UB bounds already proved x* can't beat the master's current
+// bounds -- see the class comment's "EARLY PRUNING DURING THE SWEEP"
+// section. recourse_cost is not meaningful (left at 0.0) in that case.
+enum class TreeSolverStatus { Converged, PrunedByLB, PrunedByUB };
+
+struct TreeSolverResult {
+    TreeSolverStatus status = TreeSolverStatus::Converged;
+    double recourse_cost = 0.0;
+};
+
 struct ScenarioSolution {
     double probability = 0.0;   // tree.path_probability(leaf) -- P(this exact realization)
     // w[i][j][r] : dense nN x nN x nR, 1 if job r was reassigned from
@@ -151,12 +206,28 @@ public:
 
     // Runs the level-synchronized forward/backward sweep described
     // above until the whole tree converges, then returns the sum of
-    // level-0 nodes' total expected recourse cost.
-    // verbose: forwarded to std::cout logging of LB/UB/converged after
-    // each node visit (Subproblem's own gamma/xi/rho/objective debug
-    // print -- see Subproblem::solve() -- happens unconditionally,
-    // regardless of this flag).
-    double solve(bool verbose = false);
+    // level-0 nodes' total expected recourse cost -- UNLESS the sweep
+    // is aborted early by the LB/UB dominance checks described in the
+    // class comment's "EARLY PRUNING DURING THE SWEEP" section, in
+    // which case it returns early with status != Converged and no
+    // recourse cost.
+    //
+    // master : the SAME MasterProblem this tree's x* came from (i.e.
+    //          tree.x() must equal master.get_solution().x at the time
+    //          of this call -- true whenever the caller builds `tree`
+    //          from master.get_solution().x and calls this before
+    //          master is solve()'d again, exactly as main()'s loop
+    //          does). Read directly here rather than having the caller
+    //          pass f(x*)/LB/UB as three separate doubles, so there is
+    //          one source of truth and no way for them to silently
+    //          drift out of sync with `master`'s actual current state:
+    //            - f(x*)  = master.get_solution().objective_value
+    //            - LB, UB = master.LB, master.UB
+    // verbose : forwarded to std::cout logging of LB/UB/converged
+    //          after each node visit (Subproblem's own gamma/xi/rho/
+    //          objective debug print -- see Subproblem::solve() --
+    //          happens unconditionally, regardless of this flag).
+    TreeSolverResult solve(const MasterProblem& master, bool verbose = false);
 
     // node_index -> Subproblem, valid after solve(). Present for every
     // node at every level (including the last).

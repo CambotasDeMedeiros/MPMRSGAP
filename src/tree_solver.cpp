@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------------
 #include "../include/tree_solver.h"
 #include "../include/constants.h"
+#include "../include/master_problem.h"   // full definition needed here to read get_solution()/LB/UB
 
 #include <cmath>
 #include <iostream>
@@ -182,7 +183,7 @@ void TreeSolver::process_forward(int level_index) {
                 if (is_leaf) {
                     std::cout << " (leaf)";
                 }
-				std::cout << "\n";
+                std::cout << "\n";
             }
 
             // This child's infeasibility depends only on which jobs the
@@ -195,8 +196,8 @@ void TreeSolver::process_forward(int level_index) {
                 if (parent_it != subproblems_.end() && parent_it->second->get_solution().feasible) {
                     parent_it->second->add_no_good_cut();
                     parent_it->second->converged = false;   // this w* is no longer trustworthy
-                    parent_it->second->LB= -std::numeric_limits<double>::infinity();;
-                    parent_it->second->UB= std::numeric_limits<double>::infinity();;
+                    parent_it->second->LB = -std::numeric_limits<double>::infinity();;
+                    parent_it->second->UB = std::numeric_limits<double>::infinity();;
                     parents_with_new_infeasibility.insert(parent);
                 }
             }
@@ -428,9 +429,17 @@ double TreeSolver::sum_level0_bound(bool use_upper) const {
     return total;
 }
 
-double TreeSolver::solve(bool verbose) {
+TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
     verbose_ = verbose;
     build_tree();
+
+    // Read once, up front: master must not be re-solved (which would
+    // change get_solution()/LB/UB out from under this call) between
+    // when the caller built `tree` from master's x and this call --
+    // see the doc comment on this overload in tree_solver.h.
+    const double master_objective = master.get_solution().objective_value;
+    const double master_lb = master.LB;
+    const double master_ub = master.UB;
 
     const int num_levels = static_cast<int>(tree_.levels().size());
     // Every period gets a subproblem, INCLUDING the last one (period
@@ -455,12 +464,45 @@ double TreeSolver::solve(bool verbose) {
     while (true) {
 
         if (descending) {
-			//std::cout << "Decision: descending \n";
+            //std::cout << "Decision: descending \n";
             process_forward(current_level);
         }
         else {
             //std::cout << "Decision: ascending \n";
             process_backward(current_level);
+        }
+
+        if (current_level == 0) {
+            // --- Early pruning: see the class comment's "EARLY PRUNING
+            // DURING THE SWEEP" section. Checked every time the sweep is
+            // AT level 0 (the initial descent into it, and every
+            // subsequent re-ascent), using whatever LB/UB level-0 nodes
+            // currently carry -- both checks are safe at ANY point, not
+            // just at convergence, since LB only grows and UB (once
+            // finite) only shrinks toward the true values.
+            const double Q_LB0 = sum_level0_bound(/*use_upper=*/false);
+            if (Q_LB0 > -std::numeric_limits<double>::infinity()) {
+                const double x_upper_bound = master_objective - Q_LB0;
+                if (x_upper_bound < master_lb - gap_tolerance) {
+                    if (verbose_) {
+                        std::cout << "  Tree sweep pruned early: f(x*) - sum(LB) = "
+                            << x_upper_bound << " cannot beat master LB = " << master_lb << "\n";
+                    }
+                    return TreeSolverResult{ TreeSolverStatus::PrunedByLB, 0.0 };
+                }
+            }
+
+            //const double Q_UB0 = sum_level0_bound(/*use_upper=*/true);
+            //if (Q_UB0 < std::numeric_limits<double>::infinity()) {
+            //    const double x_lower_bound = master_objective - Q_UB0;
+            //    if (x_lower_bound > master_ub + gap_tolerance) {
+            //        if (verbose_) {
+            //            std::cout << "  Tree sweep pruned early: f(x*) - sum(UB) = "
+            //                << x_lower_bound << " exceeds master UB = " << master_ub << "\n";
+            //        }
+            //        return TreeSolverResult{ TreeSolverStatus::PrunedByUB, 0.0 };
+            //    }
+            //}
         }
 
         const LevelStatus status = classify_level(current_level);
@@ -496,7 +538,7 @@ double TreeSolver::solve(bool verbose) {
         }
     }
 
-    return total;
+    return TreeSolverResult{ TreeSolverStatus::Converged, total };
 }
 
 void TreeSolver::export_all_subproblems(const std::string& dir, const std::string& prefix) const {

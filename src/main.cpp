@@ -145,6 +145,7 @@ int main() {
 			<< (master.converged ? "  (converged)" : "") << "\n\n";
 
         if (master.converged) {
+			have_best = true;   // the incumbent best_x is still valid, no need to re-evaluate it
             break;
         }
 
@@ -228,6 +229,7 @@ int main() {
                 << (master.converged ? "  (converged)" : "") << "\n";
 
             if (master.converged) {
+                have_best = true;
                 break;
             }
         }
@@ -238,6 +240,7 @@ int main() {
             break;
         }
         if (master.converged) {
+			have_best = true;   // the incumbent best_x is still valid, no need to re-evaluate it
             break;
         }
 
@@ -252,7 +255,27 @@ int main() {
         tree.build_levels();
 
         TreeSolver solver(inst, tree);
-        const double recourse_cost = solver.solve(/*verbose=*/false); //Setting to true prints more informaiton in the console
+        const TreeSolverResult tree_result = solver.solve(master, /*verbose=*/true); //Setting to true prints more informaiton in the console
+
+        if (tree_result.status != TreeSolverStatus::Converged) {
+            // Aborted before convergence: the level-0 LB/UB bounds
+            // accumulated so far already prove this x* can never beat
+            // the master's current bounds (see TreeSolver's "EARLY
+            // PRUNING DURING THE SWEEP" class comment). Same remedy as
+            // an infeasible x* -- a no-good cut ruling it out -- since
+            // there is no (partial, untrustworthy) recourse cost to
+            // build an optimality cut from here.
+            std::cout << "  Tree sweep pruned early ("
+                << (tree_result.status == TreeSolverStatus::PrunedByLB ? "LB" : "UB")
+                << " dominance) -> adding a no-good cut without finishing the tree.\n";
+
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+            const double rhs = 1.0 - static_cast<double>(num_ones);
+            master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+            continue;
+        }
+
+        const double recourse_cost = tree_result.recourse_cost;
 
         if (export_models) {
             // Debug export: every subproblem built/solved this round.
