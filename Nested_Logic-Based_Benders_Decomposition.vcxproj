@@ -26,6 +26,7 @@
     <ClCompile Include="src\relaxed_subproblem.cpp" />
     <ClCompile Include="src\scenario_tree.cpp" />
     <ClCompile Include="src\solution_printer.cpp" />
+    <ClCompile Include="src\solver_runner.cpp" />
     <ClCompile Include="src\subproblem.cpp" />
     <ClCompile Include="src\tree_solver.cpp" />
   </ItemGroup>
@@ -38,11 +39,13 @@
     <ClInclude Include="include\relaxed_subproblem.h" />
     <ClInclude Include="include\scenario_tree.h" />
     <ClInclude Include="include\solution_printer.h" />
+    <ClInclude Include="include\solver_runner.h" />
     <ClInclude Include="include\subproblem.h" />
     <ClInclude Include="include\tree_solver.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="instances\mpmrsgap_01.txt" />
+    <Text Include="instances\mpmrsgap_02.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
