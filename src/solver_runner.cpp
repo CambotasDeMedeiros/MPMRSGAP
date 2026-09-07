@@ -15,6 +15,7 @@
 #include "../include/mrgap.h"
 #include <filesystem>
 
+#include <chrono>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -51,7 +52,8 @@ namespace {
 
 }
 
-int run_nested_lbbd(const std::string& instance_name, bool export_models) {
+int run_nested_lbbd(const std::string& instance_name, bool export_models, bool aggregate_trivial_paths,
+    double time_limit_seconds) {
 
     // TO DO:
     //  - If in a subproblem an agent the capacity is not violated, then the correspoding w can be fixed to zero;
@@ -62,6 +64,18 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
 
     std::filesystem::create_directories("output");
 
+    // --- Wall-clock budget for the whole run (starts ticking here, so
+    // it also covers the initial MRGAP solve below). time_limit_seconds
+    // <= 0.0 means unlimited -- time_limit_exceeded() is then always
+    // false and costs one comparison per call, nothing more.
+    const auto run_start_time = std::chrono::steady_clock::now();
+    auto elapsed_seconds = [&run_start_time]() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - run_start_time).count();
+        };
+    auto time_limit_exceeded = [&]() {
+        return time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds;
+        };
+
     Instance inst = read_instance(instance_name);
     // print_summary(inst);   
 
@@ -71,6 +85,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
     double best_recourse_cost = 0.0;
     std::vector<ScenarioSolution> best_scenarios;   // snapshot, captured while the round's TreeSolver is alive -- see below
     bool have_best = false;
+    bool time_limit_hit = false;   // set true the moment any checkpoint below catches the deadline
 
     MasterProblem master(inst);
     master.build();
@@ -124,6 +139,18 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
     // master wanted independent bounds on parts of the tree, which it
     // doesn't here.
     while (true) {
+
+        // --- Time-limit checkpoint #1: before starting a new round at
+        // all (covers the case where the previous round finished just
+        // as/after the deadline passed). ---
+        if (time_limit_exceeded()) {
+            std::cout << "\nTime limit of " << time_limit_seconds << "s reached ("
+                << elapsed_seconds() << "s elapsed) before round " << (iteration + 1)
+                << " could start; stopping.\n";
+            time_limit_hit = true;
+            break;
+        }
+
         iteration++;
         bool ok = master.solve();
         if (!ok) {
@@ -174,11 +201,24 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
         // Termination: each cut permanently removes at least the current
         // x* from the master's finite feasible region, so this loop is
         // guaranteed to end -- either with a surviving x* (break below),
-        // with master.converged, or with the master running out of
-        // candidates (ok == false).
+        // with master.converged, with the master running out of
+        // candidates (ok == false), or with the time limit being hit.
         // ------------------------------------------------------------------
         int prune_iter = 0;
         while (true) {
+
+            // --- Time-limit checkpoint #2: before each pruning
+            // iteration. This loop is otherwise unbounded (driven by how
+            // many candidates the master has left), so it needs its own
+            // check rather than relying solely on the outer loop's.
+            if (time_limit_exceeded()) {
+                std::cout << "  Time limit of " << time_limit_seconds << "s reached ("
+                    << elapsed_seconds() << "s elapsed) during pruning at round "
+                    << iteration << "; stopping.\n";
+                time_limit_hit = true;
+                break;
+            }
+
             const double Q_hat = relaxed.solve(sol->x);
             const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
             const double x_upper_bound = relaxed_infeasible
@@ -192,9 +232,9 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
             }
 
             if (!relaxed_infeasible && !dominated) {
-                std::cout << "  Relaxed-subproblem recourse LB = " << Q_hat
-                    << "  ->  upper bound on true objective = " << x_upper_bound
-                    << "  (survives pruning)\n";
+                //std::cout << "  Relaxed-subproblem recourse LB = " << Q_hat
+                //    << "  ->  upper bound on true objective = " << x_upper_bound
+                //    << "  (survives pruning)\n";
                 break;   // worth a full tree solve
             }
 
@@ -237,6 +277,11 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
             }
         }
 
+        if (time_limit_hit) {
+            // Caught inside the pruning loop -- bail out of the outer
+            // loop too instead of proceeding to a tree sweep.
+            break;
+        }
         if (sol == nullptr) {
             // Every candidate x* this round was dominated or infeasible,
             // and the master itself ran out of alternatives.
@@ -253,12 +298,25 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
             master.export_model("output/master_round_" + std::to_string(iteration) + ".lp");
         }
 
+        // --- Time-limit checkpoint #3: right before this round's
+        // ScenarioTree/TreeSolver sweep -- typically the most expensive
+        // single step in a round, so worth its own check rather than
+        // only catching the overrun at the top of the next round. ---
+        if (time_limit_exceeded()) {
+            std::cout << "  Time limit of " << time_limit_seconds << "s reached ("
+                << elapsed_seconds() << "s elapsed) before the tree sweep at round "
+                << iteration << "; stopping.\n";
+            time_limit_hit = true;
+            break;
+        }
+
         // --- Evaluate the master's current x* against the real subproblems ---
         ScenarioTree tree(inst, sol->x);
         tree.build_levels();
 
         TreeSolver solver(inst, tree);
-        const TreeSolverResult tree_result = solver.solve(master, /*verbose=*/true); //Setting to true prints more informaiton in the console
+        solver.set_aggregate_trivial_paths(aggregate_trivial_paths);
+        const TreeSolverResult tree_result = solver.solve(master, /*verbose=*/false); //Setting to true prints more informaiton in the console
 
         if (tree_result.status != TreeSolverStatus::Converged) {
             // Aborted before convergence: the level-0 LB/UB bounds
@@ -268,9 +326,9 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
             // an infeasible x* -- a no-good cut ruling it out -- since
             // there is no (partial, untrustworthy) recourse cost to
             // build an optimality cut from here.
-            std::cout << "  Tree sweep pruned early ("
-                << (tree_result.status == TreeSolverStatus::PrunedByLB ? "LB" : "UB")
-                << " dominance) -> adding a no-good cut without finishing the tree.\n";
+            //std::cout << "  Tree sweep pruned early ("
+            //    << (tree_result.status == TreeSolverStatus::PrunedByLB ? "LB" : "UB")
+            //    << " dominance) -> adding a no-good cut without finishing the tree.\n";
 
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             const double rhs = 1.0 - static_cast<double>(num_ones);
@@ -374,6 +432,13 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models) {
     //            << info.objective_value << "\n";
     //    }
     //}
+
+    if (time_limit_hit) {
+        std::cout << "\n*** Stopped early: time limit reached after "
+            << elapsed_seconds() << "s (limit = " << time_limit_seconds << "s). "
+            << "Reporting the best incumbent proven feasible so far, if any. "
+            << "No optimality (or even convergence) guarantee applies to this result. ***\n";
+    }
 
     // NOTE: previously this re-built and re-solved best_x's ENTIRE
     // scenario tree from scratch just to print it (a full extra round of

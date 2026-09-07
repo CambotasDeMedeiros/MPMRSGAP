@@ -16,14 +16,112 @@
 TreeSolver::TreeSolver(const Instance& instance, ScenarioTree& tree)
     : instance_(instance), tree_(tree) {}
 
+bool TreeSolver::level_max_demand_fits(int level_index) const {
+    const LevelInfo& lvl = tree_.levels()[level_index];
+    const std::vector<std::vector<double>>& x = tree_.x();
+    const int nH = instance_.nH;
+    const int nR = instance_.nR;
+
+    for (int i : lvl.agents) {
+        for (int h = 0; h < nH; ++h) {
+            double demand = 0.0;
+            for (int r = 0; r < nR; ++r) {
+                if (x[i][r] > 0.5) {
+                    demand += instance_.q[i][h][r];
+                }
+            }
+            if (demand > instance_.Q[i][h] + EPS) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void TreeSolver::compute_suffix_safe() {
+    const int num_levels = static_cast<int>(tree_.levels().size());
+    suffix_safe_.assign(num_levels + 1, true);   // suffix_safe_[num_levels]: nothing beyond -> vacuously safe
+    for (int L = num_levels - 1; L >= 0; --L) {
+        suffix_safe_[L] = level_max_demand_fits(L) && suffix_safe_[L + 1];
+    }
+}
+
+bool TreeSolver::node_within_capacity(int node_index) const {
+    const ScenarioNode& node = tree_.nodes()[node_index];
+    const LevelInfo& lvl = tree_.levels()[node.level_index];
+    const int nH = instance_.nH;
+
+    for (int i : lvl.agents) {
+        const std::vector<double>& xi_i = node.xi.at(i);
+        for (int h = 0; h < nH; ++h) {
+            if (xi_i[h] > instance_.Q[i][h] + EPS) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 void TreeSolver::build_tree() {
     const int num_levels = static_cast<int>(tree_.levels().size());
     level_nodes_.assign(num_levels, {});
+    aggregated_leaves_.clear();
+
+    if (aggregate_trivial_paths_) {
+        compute_suffix_safe();
+    }
+
+    // trivial_prefix[node_index] = true iff this node AND every ancestor
+    // back to the root is baseline-safe (see class comment) -- i.e. the
+    // ENTIRE path from the root down to this node has been trivial so
+    // far, which is what actually guarantees this node itself receives
+    // zero inbound. trivial_prefix[-1] (the root, before any level) is
+    // vacuously true: there is no agent before period 1 to push
+    // anything into a level-0 node. Only populated/consulted when
+    // aggregate_trivial_paths_ is on.
+    std::unordered_map<int, bool> trivial_prefix;
+    trivial_prefix[-1] = true;
 
     std::vector<int> frontier = { -1 };   // the root
     for (int level_index = 0; level_index < num_levels; ++level_index) {
         level_nodes_[level_index] = tree_.expand_level(level_index, frontier);
-        frontier = level_nodes_[level_index];
+
+        if (!aggregate_trivial_paths_) {
+            frontier = level_nodes_[level_index];
+            continue;
+        }
+
+        // Whether EVERY level strictly below this one is safe under its
+        // own worst case, regardless of branch -- see class comment.
+        // Nothing below the last level, so vacuously true there.
+        const bool future_always_safe =
+            (level_index + 1 >= num_levels) ? true : suffix_safe_[level_index + 1];
+
+        std::vector<int> next_frontier;
+        next_frontier.reserve(level_nodes_[level_index].size());
+
+        for (int node_index : level_nodes_[level_index]) {
+            const int parent = tree_.nodes()[node_index].parent;
+            const bool parent_trivial = trivial_prefix.at(parent);
+            const bool this_trivial = parent_trivial && node_within_capacity(node_index);
+            trivial_prefix[node_index] = this_trivial;
+
+            // Collapse (stop expanding) iff the path down to here has
+            // been trivial the whole way AND every level below is
+            // guaranteed trivial too, no matter how it realizes.
+            // Excluded at the true last level: there is nothing left to
+            // expand there anyway, so aggregating it would only cost
+            // per_scenario_solutions() a duplicate-bookkeeping case for
+            // zero benefit.
+            if (this_trivial && future_always_safe && level_index != num_levels - 1) {
+                aggregated_leaves_[node_index] = tree_.path_probability(node_index);
+            }
+            else {
+                next_frontier.push_back(node_index);
+            }
+        }
+
+        frontier = next_frontier;
     }
 
     children_of_.clear();
@@ -141,6 +239,14 @@ void TreeSolver::process_forward(int level_index) {
     std::unordered_set<int> parents_with_new_infeasibility;
 
     for (int node_index : level_nodes_[level_index]) {
+        if (is_aggregated(node_index)) {
+            // Root of a proven fully-trivial subtree -- no Subproblem
+            // was ever built for it and none of its (unenumerated)
+            // descendants exist. Nothing to solve; treated as an
+            // already-converged, zero-cost leaf everywhere else.
+            continue;
+        }
+
         const int parent = tree_.nodes()[node_index].parent;
         if (parent != -1 && parents_with_new_infeasibility.count(parent)) {
             continue;   // sibling under an already-cut parent -- skip entirely, no build/solve
@@ -241,6 +347,12 @@ void TreeSolver::process_forward(int level_index) {
 
 void TreeSolver::process_backward(int level_index) {
     for (int node_index : level_nodes_[level_index]) {
+        if (is_aggregated(node_index)) {
+            // No Subproblem exists for this node (or anything below
+            // it) -- nothing to re-solve or cut here.
+            continue;
+        }
+
         Subproblem& sp = *subproblems_.at(node_index);   // must already exist (built in a forward pass)
 
         if (sp.converged) {
@@ -260,6 +372,14 @@ void TreeSolver::process_backward(int level_index) {
         bool any_child_unresolved = false;   // infeasible, or not built/visited yet this round
 
         for (int t = 0; t < static_cast<int>(kids.size()); ++t) {
+            if (is_aggregated(kids[t])) {
+                // Proven fully-trivial subtree: its true optimal value
+                // is exactly 0, already matching theta_t's own default
+                // lower bound of 0 -- no cut needed, and it's resolved
+                // (not "unresolved"), so leave any_child_unresolved
+                // alone here.
+                continue;
+            }
             auto child_it = subproblems_.find(kids[t]);
             if (child_it == subproblems_.end()) {
                 any_child_unresolved = true;   // not visited yet this round -- unknown
@@ -313,6 +433,9 @@ void TreeSolver::process_backward(int level_index) {
         else {
             double children_sum = 0.0;
             for (int child_index : kids) {
+                if (is_aggregated(child_index)) {
+                    continue;   // proven zero-cost -- contributes nothing
+                }
                 auto child_it = subproblems_.find(child_index);
                 if (child_it != subproblems_.end() && child_it->second->get_solution().feasible) {
                     children_sum += child_it->second->get_objective_value();
@@ -348,6 +471,13 @@ TreeSolver::LevelStatus TreeSolver::classify_level(int level_index) const {
         level_index != 0 && level_index == static_cast<int>(level_nodes_.size()) - 1;
 
     for (int node_index : level_nodes_[level_index]) {
+        if (is_aggregated(node_index)) {
+            // Proven fully-trivial subtree: neither pending nor
+            // infeasible -- effectively already converged, so it never
+            // triggers a redescend and never masks other siblings.
+            continue;
+        }
+
         auto it = subproblems_.find(node_index);
         if (it == subproblems_.end()) {
             // Unvisited. Two different reasons this can happen, and only
@@ -419,6 +549,10 @@ TreeSolver::LevelStatus TreeSolver::classify_level(int level_index) const {
 double TreeSolver::sum_level0_bound(bool use_upper) const {
     double total = 0.0;
     for (int node_index : level_nodes_[0]) {
+        if (is_aggregated(node_index)) {
+            total += 0.0;   // proven fully-trivial subtree: recourse cost is exactly 0, not unknown
+            continue;
+        }
         auto it = subproblems_.find(node_index);
         const double contribution = (it == subproblems_.end())
             ? (use_upper ? std::numeric_limits<double>::infinity()
@@ -529,6 +663,9 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
 
     double total = 0.0;
     for (int node_index : level_nodes_[0]) {
+        if (is_aggregated(node_index)) {
+            continue;   // proven fully-trivial subtree: contributes exactly 0
+        }
         auto it = subproblems_.find(node_index);
         if (it != subproblems_.end() && it->second->get_solution().feasible) {
             // No extra probability weighting here: each Subproblem's own
@@ -536,6 +673,16 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
             // recursively (see tree_solver.h for the derivation).
             total += it->second->get_objective_value();
         }
+    }
+
+    if (verbose_ && aggregate_trivial_paths_ && !aggregated_leaves_.empty()) {
+        double merged_probability = 0.0;
+        for (const auto& [node_index, prob] : aggregated_leaves_) {
+            merged_probability += prob;
+        }
+        std::cout << "  [aggregate_trivial_paths] collapsed " << aggregated_leaves_.size()
+            << " fully-trivial subtree(s) into single zero-cost leaves, covering "
+            << merged_probability << " probability mass (no branching expanded below them).\n";
     }
 
     return TreeSolverResult{ TreeSolverStatus::Converged, total };
@@ -552,16 +699,35 @@ void TreeSolver::export_all_subproblems(const std::string& dir, const std::strin
 std::vector<ScenarioSolution> TreeSolver::per_scenario_solutions() const {
     std::vector<ScenarioSolution> result;
 
-    if (level_nodes_.empty() || level_nodes_.back().empty()) {
-        return result;   // solve() was never run, or the tree is empty
+    if (level_nodes_.empty() || (level_nodes_.back().empty() && aggregated_leaves_.empty())) {
+        // solve() was never run, or the tree is genuinely empty. Note:
+        // if EVERY level-0 node got aggregated (aggregate_trivial_paths_
+        // collapsed the whole tree right at the root), level_nodes_.back()
+        // can be empty even though there's real scenario info to report
+        // -- aggregated_leaves_ covers that case.
+        return result;
     }
 
     const int nN = instance_.nN;
     const int nR = instance_.nR;
 
-    result.reserve(level_nodes_.back().size());
+    // Effective leaves = actual last-level nodes PLUS every node
+    // collapsed by build_tree() (see is_aggregated()): an aggregated
+    // node is itself a "leaf" for reporting purposes -- its entire
+    // subtree is proven w = 0 all the way down, regardless of how any
+    // deeper job materializes, so there is exactly one scenario to
+    // report for it, weighted by its own path_probability() (which
+    // already equals the merged probability of every un-enumerated
+    // root-to-leaf path beneath it).
+    std::vector<int> effective_leaves = level_nodes_.back();
+    effective_leaves.reserve(effective_leaves.size() + aggregated_leaves_.size());
+    for (const auto& [node_index, prob] : aggregated_leaves_) {
+        effective_leaves.push_back(node_index);
+    }
 
-    for (int leaf : level_nodes_.back()) {
+    result.reserve(effective_leaves.size());
+
+    for (int leaf : effective_leaves) {
         ScenarioSolution scen;
         scen.w.assign(nN, std::vector<std::vector<double>>(nN, std::vector<double>(nR, 0.0)));
 
@@ -573,6 +739,14 @@ std::vector<ScenarioSolution> TreeSolver::per_scenario_solutions() const {
         // agent i is active at exactly one level along this path, so no
         // two nodes on the walk can ever both set the same (i, j, r).
         while (current != -1) {
+            if (is_aggregated(current)) {
+                // No Subproblem here (or anywhere below, on this leaf's
+                // own descent) -- known w = 0 throughout; just continue
+                // walking up toward the root.
+                current = tree_.nodes()[current].parent;
+                continue;
+            }
+
             auto it = subproblems_.find(current);
             if (it == subproblems_.end() || !it->second->get_solution().feasible) {
                 // A node along this path never got a feasible solve --

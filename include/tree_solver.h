@@ -83,6 +83,49 @@
 // as 2^(number of assigned jobs) in the worst case, so this is expected
 // to be revisited once a reduction strategy is ready to plug in.
 //
+// OPTIONAL: AGGREGATING FULLY-TRIVIAL ROOT-TO-LEAF PATHS
+// (enabled via set_aggregate_trivial_paths(true); off by default, and
+// otherwise leaves every code path above completely unchanged.)
+//
+//   Let a node be "baseline-safe" if its own realized demand xi_i^h (no
+//   inbound) already fits capacity for every one of its agents -- i.e.
+//   the exact condition Subproblem::build() calls all_within_capacity.
+//   A node is on a "trivial path" if it AND every one of its ancestors,
+//   all the way to the root, is baseline-safe: by induction every one
+//   of those ancestors' own w is then forced to 0 (Subproblem's
+//   trivial_ fast path), so NOTHING is ever pushed down this path --
+//   this node is guaranteed to see zero inbound, which is exactly what
+//   makes "baseline-safe" a valid feasibility check for it in the first
+//   place (it can't just be checked at this one node in isolation: an
+//   ancestor further up could otherwise still push a job into a much
+//   later period, since Subproblem's later_agents_ targets EVERY
+//   strictly-later period, not just the next one).
+//
+//   If, in addition, EVERY level strictly below this node is safe under
+//   its OWN worst case (every job at that level materializing, i.e.
+//   gamma = all-ones) -- a fact about the level's owned jobs and Q
+//   alone, independent of x_ir once x_ir picked those owned jobs, and
+//   so independent of which particular branch is being examined --
+//   then EVERY possible continuation beneath this node is guaranteed to
+//   also stay on a trivial path, no matter how gamma resolves at any
+//   deeper level. The entire subtree below this node therefore has
+//   recourse cost exactly 0, and there is no need to ever build a
+//   Subproblem for it, let alone call ScenarioTree::expand_level() to
+//   enumerate its (potentially huge) 2^m branches per level.
+//
+//   Mechanically: build_tree() checks both conditions for every newly
+//   created node and, when they hold, records it in aggregated_leaves_
+//   (node_index -> its own path_probability(), which -- by the law of
+//   total probability -- already equals the sum of the probabilities of
+//   every one of the (unenumerated) root-to-leaf paths in P that pass
+//   through it, i.e. exactly the "merge every path in P into one" step)
+//   instead of adding it to the frontier passed to the next
+//   expand_level() call. Every other method in this class (process_
+//   forward/backward, classify_level, sum_level0_bound, the final
+//   total, per_scenario_solutions) treats a node in aggregated_leaves_
+//   as an already-converged, feasible, zero-cost leaf -- see
+//   is_aggregated() and its call sites.
+//
 // PIPELINE:
 //   1. build_tree(): expands every level in full (ScenarioTree::
 //      expand_level), keeping every node produced, and precomputes:
@@ -204,6 +247,22 @@ public:
     // own jobs_/gamma/xi, since both are read from the same object.
     TreeSolver(const Instance& instance, ScenarioTree& tree);
 
+    // Opt-in only: off by default. When true, solve() (via build_tree())
+    // collapses every fully-trivial root-to-leaf path it can prove safe
+    // into a single zero-cost leaf instead of enumerating it -- see the
+    // class comment's "OPTIONAL: AGGREGATING FULLY-TRIVIAL ROOT-TO-LEAF
+    // PATHS" section. Must be called before solve() to take effect for
+    // that call (build_tree() reads it once, at the start of solve()).
+    void set_aggregate_trivial_paths(bool value) { aggregate_trivial_paths_ = value; }
+    bool aggregate_trivial_paths() const { return aggregate_trivial_paths_; }
+
+    // node_index -> path_probability() for every node collapsed into a
+    // single trivial leaf by the most recent solve() (empty if the
+    // feature is off, or nothing qualified). Exposed for logging/
+    // diagnostics -- e.g. summing the values shows how much probability
+    // mass was resolved without ever building a Subproblem for it.
+    const std::unordered_map<int, double>& aggregated_leaves() const { return aggregated_leaves_; }
+
     // Runs the level-synchronized forward/backward sweep described
     // above until the whole tree converges, then returns the sum of
     // level-0 nodes' total expected recourse cost -- UNLESS the sweep
@@ -280,6 +339,48 @@ private:
 
     int last_subproblem_level_ = -1;   // == tree_.levels().size() - 1 (every period gets a subproblem)
     bool verbose_ = false;
+
+    // --- Optional trivial-path aggregation (see class comment) ---------
+    bool aggregate_trivial_paths_ = false;
+
+    // node_index -> path_probability(), for every node build_tree()
+    // proved is the root of a fully-trivial subtree and therefore never
+    // expanded further. Populated by build_tree(); empty whenever
+    // aggregate_trivial_paths_ is false. A node in here never appears as
+    // a key in subproblems_ -- no Subproblem is ever built for it.
+    std::unordered_map<int, double> aggregated_leaves_;
+
+    // suffix_safe_[L] = true iff EVERY level from L to the last is safe
+    // under its own worst case (every job at that level materializing).
+    // suffix_safe_[num_levels] is the base case (true: nothing beyond
+    // the last level to worry about). Computed once per solve() call by
+    // compute_suffix_safe(), only when aggregate_trivial_paths_ is true.
+    std::vector<bool> suffix_safe_;
+
+    // Fills suffix_safe_ (see above) via a backward scan using
+    // level_max_demand_fits().
+    void compute_suffix_safe();
+
+    // True iff, treating EVERY job owned by this level's agents as
+    // materializing simultaneously (gamma = all-ones -- the worst case,
+    // independent of any actual branch), each such agent's capacity
+    // still holds. A property of the level's owned jobs (from x_) and Q
+    // alone -- computed once per level, reused for every node at it.
+    bool level_max_demand_fits(int level_index) const;
+
+    // True iff this node's OWN realized demand (ScenarioNode::xi, i.e.
+    // this exact branch's gamma, with NO inbound term) already fits
+    // capacity for every agent active at its level -- the same
+    // all_within_capacity condition Subproblem::build() checks. Does
+    // NOT by itself guarantee zero inbound; see the class comment for
+    // why the prefix down to the root must also be checked (done in
+    // build_tree(), not here).
+    bool node_within_capacity(int node_index) const;
+
+    // Whether node_index was collapsed into a trivial leaf by the most
+    // recent build_tree() (always false when aggregate_trivial_paths_
+    // is off, since aggregated_leaves_ stays empty).
+    bool is_aggregated(int node_index) const { return aggregated_leaves_.find(node_index) != aggregated_leaves_.end(); }
 
     void build_tree();
 
