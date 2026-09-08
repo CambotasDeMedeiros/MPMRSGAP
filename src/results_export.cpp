@@ -61,15 +61,15 @@ void write_results_json(const Instance& instance, const std::string& instance_na
         << "  },\n";
 
     // Assignment (x): sparse list of {job, agent} for x_ir = 1.
-    out << "  \"assignment\": [";
+    out << "  \"MPMRSGAP assignment\": [";
     {
         bool first = true;
         if (result.nlbbd_feasible) {
             for (int i = 0; i < instance.nN; ++i) {
                 for (int r = 0; r < instance.nR; ++r) {
-                    if (i < static_cast<int>(result.x.size()) &&
-                        r < static_cast<int>(result.x[i].size()) &&
-                        result.x[i][r] > 0.5) {
+                    if (i < static_cast<int>(result.mpmrsgap_x.size()) &&
+                        r < static_cast<int>(result.mpmrsgap_x[i].size()) &&
+                        result.mpmrsgap_x[i][r] > 0.5) {
                         if (!first) out << ", ";
                         out << "{\"job\": " << r << ", \"agent\": " << i << "}";
                         first = false;
@@ -116,7 +116,26 @@ void write_results_json(const Instance& instance, const std::string& instance_na
         if (s + 1 < result.scenarios.size()) out << ",";
         out << "\n";
     }
-    out << "  ]\n";
+    out << "  ],\n";
+
+    out << "  \"MRGAP assignment\": [";
+    {
+        bool first = true;
+        if (result.nlbbd_feasible) {
+            for (int i = 0; i < instance.nN; ++i) {
+                for (int r = 0; r < instance.nR; ++r) {
+                    if (i < static_cast<int>(result.mrgap_x.size()) &&
+                        r < static_cast<int>(result.mrgap_x[i].size()) &&
+                        result.mrgap_x[i][r] > 0.5) {
+                        if (!first) out << ", ";
+                        out << "{\"job\": " << r << ", \"agent\": " << i << "}";
+                        first = false;
+                    }
+                }
+            }
+        }
+    }
+    out << "]\n";
 
     out << "}\n";
 }

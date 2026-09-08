@@ -114,6 +114,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         }
 
         result.mrgap_objective = mrgap_obj;
+		result.mrgap_x = x_mrgap;
 
         // Update LB directly using MRGAP solution (since recourse cost = 0)
         master.LB = mrgap_obj;
@@ -466,7 +467,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
             for (int r = 0; r < inst.nR; ++r)
                 if (best_x[i][r] > 0.5) revenue += inst.a[i][r];
         result.nlbbd_objective = revenue - best_recourse_cost;
-        result.x = best_x;
+        result.mpmrsgap_x = best_x;
         result.scenarios = best_scenarios;
     }
 

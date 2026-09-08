@@ -3,7 +3,7 @@
   "nlbbd": {
     "feasible": true,
     "objective": 187.684,
-    "time_sec": 0.1028792,
+    "time_sec": 0.1144475,
     "iterations": 3,
     "lb": 187.684,
     "ub": 187.684,
@@ -12,9 +12,9 @@
   "mrgap": {
     "feasible": true,
     "objective": 183,
-    "time_sec": 0.0055317
+    "time_sec": 0.0033132
   },
-  "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+  "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
   "scenarios": [
     {
       "probability": 0.0003036,
@@ -37,6 +37,26 @@
       "reassignments": [{"job": 1, "from": 0, "to": 1}]
     },
     {
+      "probability": 0.0300564,
+      "gamma": [1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0352836,
+      "gamma": [0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0610236,
+      "gamma": [1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0716364,
+      "gamma": [0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
       "probability": 0.0003036,
       "gamma": [1, 1, 0, 1, 1],
       "reassignments": [{"job": 1, "from": 0, "to": 1}]
@@ -57,34 +77,105 @@
       "reassignments": [{"job": 1, "from": 0, "to": 1}]
     },
     {
-      "probability": 0.198,
-      "gamma": [0, 0, 1, 0, 1],
+      "probability": 0.0300564,
+      "gamma": [1, 0, 0, 1, 1],
       "reassignments": []
     },
     {
-      "probability": 0.198,
+      "probability": 0.0352836,
+      "gamma": [0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0610236,
+      "gamma": [1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0716364,
       "gamma": [0, 0, 0, 0, 1],
       "reassignments": []
     },
     {
-      "probability": 0.003,
+      "probability": 0.0004554,
+      "gamma": [1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005346,
+      "gamma": [0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009246,
+      "gamma": [1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0010854,
       "gamma": [0, 1, 1, 0, 0],
       "reassignments": []
     },
     {
-      "probability": 0.297,
+      "probability": 0.0450846,
+      "gamma": [1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0529254,
+      "gamma": [0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0915354,
+      "gamma": [1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.1074546,
       "gamma": [0, 0, 1, 0, 0],
       "reassignments": []
     },
     {
-      "probability": 0.003,
+      "probability": 0.0004554,
+      "gamma": [1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005346,
+      "gamma": [0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009246,
+      "gamma": [1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0010854,
       "gamma": [0, 1, 0, 0, 0],
       "reassignments": []
     },
     {
-      "probability": 0.297,
+      "probability": 0.0450846,
+      "gamma": [1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0529254,
+      "gamma": [0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0915354,
+      "gamma": [1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.1074546,
       "gamma": [0, 0, 0, 0, 0],
       "reassignments": []
     }
-  ]
+  ],
+  "MRGAP assignment": [{"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 3, "agent": 1}]
 }

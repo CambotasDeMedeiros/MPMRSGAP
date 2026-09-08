@@ -13,6 +13,31 @@ connected by combinatorial Benders cuts.
 
 ---
 
+## Core assumptions
+
+- **One agent per period.** If more than one agent is active in the same
+  period, the model is not valid: the `w` reallocation variables were not
+  designed for that case (see `Subproblem`'s one-agent-per-level
+  assumption). Supporting multiple agents per period requires changes to
+  the code, not just the instance data.
+- **One agent in the last period.** If more than one agent has `t_i == nT`,
+  the model is likewise not valid as-is. Handling that case requires a
+  manual reformulation — introducing a new decision variable to guarantee
+  that at least one agent in the last period is not over-assigned — rather
+  than a configuration change.
+
+---
+
+## Publication
+
+This code accompanies the following manuscript (submitted):
+
+> Cambotas De Medeiros, D., Fazi, S., & Rezaei, J. (n.d.). *Multi-Period
+> Multi-Resource Stochastic Generalized Assignment Problem: model and exact
+> approach.* European Journal of Operational Research.
+
+---
+
 ## Problem overview
 
 - **nN** agents, **nR** jobs, **nH** resource types, **nT** periods.
@@ -154,6 +179,19 @@ job-materialization scenarios.
 
 ---
 
+## Folder structure
+
+```
+.
+├── src/          # .cpp source files
+├── include/      # .h header files
+├── instances/    # instance data files (e.g. mpmrsgap_01.txt)
+├── output/       # solver output (.lp model exports, result files)
+└── README.md
+```
+
+---
+
 ## Building
 
 This project requires **IBM ILOG CPLEX / Concert Technology** (`ilcplex/ilocplex.h`).
@@ -172,7 +210,7 @@ Example (adjust paths to your CPLEX installation):
 g++ -std=c++17 -O2 \
     -I/opt/ibm/ILOG/CPLEX_Studio/cplex/include \
     -I/opt/ibm/ILOG/CPLEX_Studio/concert/include \
-    *.cpp -o gap_u_solver \
+    *.cpp -o mpmrsgap_solver \
     -L/opt/ibm/ILOG/CPLEX_Studio/cplex/lib/x86-64_linux/static_pic \
     -L/opt/ibm/ILOG/CPLEX_Studio/concert/lib/x86-64_linux/static_pic \
     -lilocplex -lconcert -lcplex -lm -lpthread -ldl
@@ -181,7 +219,7 @@ g++ -std=c++17 -O2 \
 ## Running
 
 ```bash
-./gap_u_solver
+./mpmrsgap_solver
 ```
 
 `main.cpp` runs a list of instances, one after another:
@@ -280,6 +318,24 @@ c_{i,j,r}   for i=1..nN, j=1..nN, r=1..nR   (nN*nN rows of nR values)
 - Excel export of the final results (across all instances) from the
   per-instance JSON files written to `output/`.
 - Extend the model to support more than one agent per period (currently a
-  hard assumption throughout `Subproblem`/`MasterProblem`/`RelaxedSubproblem`).
-- Multi-threading — the solver is currently single-threaded.
+  hard assumption throughout `Subproblem`/`MasterProblem`/`RelaxedSubproblem`;
+  see "Core assumptions" above).
+- Adapt the code to solve the multi-period multi-resource stochastic
+  generalized assignment problem with more than one agent per period.
+- Add multiple threads to the code to solve the problem faster — the
+  current code is single-threaded.
+- Study other improvement strategies to improve the performance of the code.
 - Further study of alternative pruning/decomposition strategies.
+
+---
+
+## License
+
+This code accompanies a manuscript currently under peer review (see
+"Publication" above). A formal open-source license has not yet been
+finalized; please contact the authors before reusing or redistributing
+this code. This section will be updated once the license is settled.
+
+---
+
+*Last edit: 08/09/2026 13:10 by Duarte Cambotas De Medeiros*

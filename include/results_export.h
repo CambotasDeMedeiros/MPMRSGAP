@@ -23,8 +23,11 @@ struct RunResult {
     double mrgap_time_sec = 0.0;
 
     // Decision variables for the best NLBBD solution found
-    std::vector<std::vector<double>> x;         // x[i][r], same convention as MasterSolution::x
+    std::vector<std::vector<double>> mpmrsgap_x;         // x[i][r], same convention as MasterSolution::x
     std::vector<ScenarioSolution> scenarios;     // per-leaf-scenario w (and gamma), from TreeSolver::per_scenario_solutions()
+
+	// Decision variables for the best MRGAP solution found
+	std::vector<std::vector<double>> mrgap_x;         // x[i][r], same convention as MasterSolution::x
 };
 
 // Serializes `result` (assignment x + per-scenario reassignments w and
