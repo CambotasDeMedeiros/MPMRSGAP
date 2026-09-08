@@ -11,15 +11,10 @@ int main() {
 	// Thre must only be one agent per period. If more than one agent is in a period, then the model is not valid. The W variables were not designed for this case. Changes in the code must be made.
 	// There must only be one agent in the last period. If more than one agent is in the last period, then the model is not valid. If there are more than one agent in the last period, then a manual reformulation of the model must be done; by introducing a new decision variable to guarantee that there is at least one agent in the last period that is not overassgined.
 
-	// PUBLICATION (submitted to):
-	// Cambotas De Medeiros, D., Fazi, S., & Rezaei, J. (n.d.). Multi-Period Multi-Resource Stochastic Generalized Assignment Problem : model and exact approach. European Journal of Operational Research.
-
 	// POSSIBLE FUTURE WORK:
 	// - Adapt the code to solve the multi-period multi-resource stochastic generalized assignment problem with more than one agent per period.
 	// - Add multiple threads to the code to solve the problem faster. The current code is single-threaded.
 	// - Study other improvement strategies to improve the performance of the code.
-
-	// Last edit: 08/09/2026 13:10 by Duarte Cambotas De Medeiros
 
 	// ============== CONFIGURATION OPTIONS ==============
 
