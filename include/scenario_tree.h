@@ -21,9 +21,18 @@
 //     at that level:
 //       xi_i^h = sum_r q_ir^h * x_ir * gamma_r
 //              = sum_{r : x_ir = 1} q_ir^h * gamma_r
-//       pi_i   = prod_{r : x_ir = 1} p_r^gamma_r * (1 - p_r)^(1 - gamma_r)
-//     i.e. both are computed from agent i's own assigned jobs only, even
-//     if i shares its level with other agents.
+//     xi is computed per agent (ScenarioNode::xi is keyed by agent) from
+//     agent i's own assigned jobs only, even if i shares its level with
+//     other agents.
+//     Probability, by contrast, is NOT stored per agent: ScenarioNode::pi
+//     is a single scalar for the whole branch, computed as the product of
+//     the Bernoulli term p_r^gamma_r * (1-p_r)^(1-gamma_r) over EVERY job
+//     revealed at this level (across every agent sharing it). Since each
+//     level's jobs are disjoint across its agents, this is numerically
+//     identical to prod_i pi_i (the product of each agent's own
+//     per-agent probability) -- there's just no need to store the
+//     per-agent factors separately, since nothing downstream reads them
+//     at that granularity.
 //   - rho for level_index L = product of pi_j over every level j < L
 //     along this path (pi_j here meaning that level's own total branch
 //     probability, i.e. the product of pi_i over every agent i active at

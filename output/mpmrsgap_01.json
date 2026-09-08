@@ -1,0 +1,20 @@
+{
+  "instance": "mpmrsgap_01",
+  "nlbbd": {
+    "feasible": true,
+    "objective": 367,
+    "time_sec": 0.0504275,
+    "iterations": 2,
+    "lb": 367,
+    "ub": 367,
+    "gap": 0
+  },
+  "mrgap": {
+    "feasible": true,
+    "objective": 367,
+    "time_sec": 0.0170962
+  },
+  "assignment": [{"job": 2, "agent": 0}, {"job": 1, "agent": 1}, {"job": 3, "agent": 1}, {"job": 0, "agent": 2}, {"job": 4, "agent": 2}],
+  "scenarios": [
+  ]
+}

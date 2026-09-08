@@ -2,10 +2,12 @@
 
 #include <vector>
 
-// One term of a linear cut: coeff * var[row][col], where (row, col) is
-// (agent, job) for MasterProblem's x_ir, or (target agent, job) for
-// Subproblem's w_jr -- both are indexed the same shape, so this struct
-// is reused verbatim by both.
+// One term of a linear cut. Two variants, not one shared struct, because
+// MasterProblem's x_ir and Subproblem's w_jr aren't indexed the same shape:
+//   - CutMasterTerm:     coeff * x[agent][job]                 (2 indices)
+//   - CutSubproblemTerm: coeff * w[old_agent][new_agent][job]  (3 indices --
+//     w_jr is really w indexed by the SOURCE agent, the TARGET agent, and
+//     the job, since a reallocation always has a "from" and a "to")
 struct CutSubproblemTerm {
     int old_agent;
     int new_agent;

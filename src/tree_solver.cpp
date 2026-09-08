@@ -646,7 +646,7 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
             // revisited -- (re)descend.
             descending = true;
             ++current_level;
-            std::cout << "\n\n";
+            //std::cout << "\n\n";
         }
         else {
             // Every node here is converged or (terminally) infeasible --
@@ -657,7 +657,7 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
             }
             descending = false;
             --current_level;
-            std::cout << "\n\n";
+            //std::cout << "\n\n";
         }
     }
 
@@ -778,6 +778,18 @@ std::vector<ScenarioSolution> TreeSolver::per_scenario_solutions() const {
         }
 
         scen.probability = tree_.path_probability(leaf);
+
+        // gamma[r]: this leaf's realized materialization for every job,
+        // reconstructed by walking the same parent chain (cumulative_gamma
+        // returns job -> 0/1 for every job revealed along the path, which
+        // -- since every job in the instance is revealed at exactly one
+        // level along any root-to-leaf path -- covers every job r).
+        scen.gamma.assign(nR, 0);
+        const std::unordered_map<int, int> gamma_map = tree_.cumulative_gamma(leaf);
+        for (const auto& [job, value] : gamma_map) {
+            scen.gamma[job] = value;
+        }
+
         result.push_back(std::move(scen));
     }
 

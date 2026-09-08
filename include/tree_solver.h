@@ -231,6 +231,15 @@ struct ScenarioSolution {
     // (0 elsewhere), rounded to {0,1} within EPS (inherited from each
     // Subproblem's own solution rounding).
     std::vector<std::vector<std::vector<double>>> w;
+    // gamma[r] : this scenario's realized materialization of job r (1 if
+    // job r materialized along this root-to-leaf path, 0 otherwise),
+    // dense, size nR. Every job is revealed at exactly one level along
+    // any path (each job belongs to exactly one agent, and every agent
+    // is active at exactly one level), so this is fully populated for
+    // every r -- built from ScenarioTree::cumulative_gamma(leaf), which
+    // walks the same parent chain per_scenario_solutions() already
+    // walks to build w.
+    std::vector<int> gamma;
 };
 
 class TreeSolver {

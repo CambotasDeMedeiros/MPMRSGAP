@@ -34,10 +34,10 @@ namespace {
 
     void print_resource_usage(const Instance& instance, const std::vector<std::vector<double>>& x) {
         std::cout << "\n=== Resource usage vs. capacity (from x, deterministic baseline) ===\n";
-        std::cout << "  (usage over capacity here is expected/normal for any agent whose\n"
-            "   period isn't the last one -- the scenario tree's reassignment\n"
-            "   machinery is exactly what resolves that uncertainty; it is NOT\n"
-            "   itself a feasibility violation.)\n";
+        //std::cout << "  (usage over capacity here is expected/normal for any agent whose\n"
+        //    "   period isn't the last one -- the scenario tree's reassignment\n"
+        //    "   machinery is exactly what resolves that uncertainty; it is NOT\n"
+        //    "   itself a feasibility violation.)\n";
 
         for (int i = 0; i < instance.nN; ++i) {
             std::cout << "  Agent " << i << ": ";

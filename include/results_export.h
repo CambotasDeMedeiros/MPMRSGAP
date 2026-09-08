@@ -1,0 +1,39 @@
+#pragma once
+#include "../include/read_instance.h"
+#include "../include/tree_solver.h"
+#include <string>
+#include <vector>
+
+// Plain-data summary of one run_nested_lbbd() call, populated internally
+// and (optionally) also handed back to the caller via run_nested_lbbd's
+// out_result parameter.
+struct RunResult {
+    // NLBBD (the real, stochastic problem) outcome
+    bool nlbbd_feasible = false;
+    double nlbbd_objective = 0.0;   // true objective f(x*) - Q(x*), only meaningful if feasible
+    double nlbbd_time_sec = 0.0;    // wall-clock time of the master/subproblem loop only (excludes MRGAP)
+    int iterations = 0;
+    double lb = 0.0;
+    double ub = 0.0;
+    double gap = 0.0;               // (ub - lb) / ub, 0 if ub == 0
+
+    // Deterministic MRGAP warm-start outcome
+    bool mrgap_feasible = false;
+    double mrgap_objective = 0.0;
+    double mrgap_time_sec = 0.0;
+
+    // Decision variables for the best NLBBD solution found
+    std::vector<std::vector<double>> x;         // x[i][r], same convention as MasterSolution::x
+    std::vector<ScenarioSolution> scenarios;     // per-leaf-scenario w (and gamma), from TreeSolver::per_scenario_solutions()
+};
+
+// Serializes `result` (assignment x + per-scenario reassignments w and
+// realized gamma, alongside the summary numbers) to
+// <output_dir>/<instance_name>.json. Creates output_dir if it doesn't
+// exist. Called once per instance, right after run_nested_lbbd finishes
+// for that instance -- so results accumulate incrementally, one file per
+// instance, as a driver loop works through many instances (see
+// main.cpp). A downstream Python script reads every JSON in output_dir
+// and builds the Excel report from them.
+void write_results_json(const Instance& instance, const std::string& instance_name,
+    const RunResult& result, const std::string& output_dir = "output");

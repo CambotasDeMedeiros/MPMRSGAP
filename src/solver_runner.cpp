@@ -53,14 +53,7 @@ namespace {
 }
 
 int run_nested_lbbd(const std::string& instance_name, bool export_models, bool aggregate_trivial_paths,
-    double time_limit_seconds) {
-
-    // TO DO:
-    //  - If in a subproblem an agent the capacity is not violated, then the correspoding w can be fixed to zero;
-    //  - If in a subproblem every agent does not have the capcity violated, we may not solve the problem, because the we can fix the variables to zero;
-    //  - We can aggregate scenarios where the realization of gamma leads to never violated capacities.
-    //Y - Add pruning condition.
-    //  - Add pruning conditons while exploring the tree
+    double time_limit_seconds, RunResult* out_result) {
 
     std::filesystem::create_directories("output");
 
@@ -68,17 +61,18 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
     // it also covers the initial MRGAP solve below). time_limit_seconds
     // <= 0.0 means unlimited -- time_limit_exceeded() is then always
     // false and costs one comparison per call, nothing more.
-    const auto run_start_time = std::chrono::steady_clock::now();
-    auto elapsed_seconds = [&run_start_time]() {
-        return std::chrono::duration<double>(std::chrono::steady_clock::now() - run_start_time).count();
+    const auto nlbbd_start_time = std::chrono::steady_clock::now();
+    auto elapsed_seconds = [&nlbbd_start_time]() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - nlbbd_start_time).count();
         };
     auto time_limit_exceeded = [&]() {
         return time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds;
         };
 
     Instance inst = read_instance(instance_name);
-    // print_summary(inst);   
+    // print_summary(inst);  
 
+    RunResult result;
     int iteration = 0;
 
     std::vector<std::vector<double>> best_x;
@@ -102,7 +96,11 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
     // just gives the master's own branch-and-bound a decent incumbent to
     // start from on round 0 instead of searching from scratch.
     try {
+        const auto mrgap_start = std::chrono::steady_clock::now();
         const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
+        const auto mrgap_end = std::chrono::steady_clock::now();
+        result.mrgap_time_sec = std::chrono::duration<double>(mrgap_end - mrgap_start).count();
+        result.mrgap_feasible = true;
         master.add_mip_start(x_mrgap);
 
         // Compute MRGAP first-stage objective value: sum_ir (a_ir * x_ir)
@@ -115,18 +113,24 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
             }
         }
 
+        result.mrgap_objective = mrgap_obj;
+
         // Update LB directly using MRGAP solution (since recourse cost = 0)
         master.LB = mrgap_obj;
         best_x = x_mrgap;
 
-        std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
-        std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
+        //std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
+        //std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
 
     }
     catch (const std::exception& e) {
         std::cerr << "MRGAP Infeasible: " << e.what() << "\n";
         std::cout << "The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
-        return 1; // Terminate execution immediately
+        result.mrgap_feasible = false;
+        result.nlbbd_feasible = false;
+        write_results_json(inst, instance_name, result);
+        if (out_result) *out_result = result;
+        return 1;
     }
 
     // DESIGN NOTE: the master uses a single recourse variable, k = 0,
@@ -159,7 +163,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         }
 
         const MasterSolution* sol = &master.get_solution();
-        std::cout << "\n\nRound " << iteration
+        std::cout << "\n\nIteration " << iteration
             << " | master objective = " << sol->objective_value
             << " | cuts so far = " << master.num_cuts() << "\n";
 
@@ -171,7 +175,8 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         master.UB = std::min(master.UB, sol->objective_value);
         master.converged = (master.UB - master.LB <= gap_tolerance);
 
-        std::cout << "Master: LB = " << master.LB << ", UB = " << master.UB
+        std::cout << "\tLB = " << master.LB << ", UB = " << master.UB << " Gap = "
+            << (master.UB - master.LB) / master.LB * 100.0 << "% "
             << (master.converged ? "  (converged)" : "") << "\n\n";
 
         if (master.converged) {
@@ -253,6 +258,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
             ++prune_iter;
 
+            iteration++;
             ok = master.solve();
             if (!ok) {
                 std::cerr << "Master problem became infeasible at round " << iteration
@@ -433,12 +439,40 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
     //    }
     //}
 
+    // --- NLBBD summary fields: filled in HERE, right after the loop
+    // ends, regardless of WHY it ended (converged, master ran out of
+    // candidates, or the time limit was hit) -- these previously never
+    // got set for a successful run, silently leaving nlbbd_feasible,
+    // nlbbd_time_sec, iterations, lb, ub, and gap at their RunResult
+    // defaults (false / 0.0) in the exported JSON. ---
+    const auto nlbbd_end_time = std::chrono::steady_clock::now();
+    result.nlbbd_time_sec = std::chrono::duration<double>(nlbbd_end_time - nlbbd_start_time).count();
+    result.iterations = iteration;
+    result.lb = master.LB;
+    result.ub = master.UB;
+    result.gap = (std::abs(master.UB) > EPS) ? (master.UB - master.LB) / master.UB : 0.0;
+    result.nlbbd_feasible = have_best;
+
     if (time_limit_hit) {
         std::cout << "\n*** Stopped early: time limit reached after "
             << elapsed_seconds() << "s (limit = " << time_limit_seconds << "s). "
             << "Reporting the best incumbent proven feasible so far, if any. "
             << "No optimality (or even convergence) guarantee applies to this result. ***\n";
     }
+
+    if (have_best) {
+        double revenue = 0.0;
+        for (int i = 0; i < inst.nN; ++i)
+            for (int r = 0; r < inst.nR; ++r)
+                if (best_x[i][r] > 0.5) revenue += inst.a[i][r];
+        result.nlbbd_objective = revenue - best_recourse_cost;
+        result.x = best_x;
+        result.scenarios = best_scenarios;
+    }
+
+    write_results_json(inst, instance_name, result);
+    if (out_result) *out_result = result;
+
 
     // NOTE: previously this re-built and re-solved best_x's ENTIRE
     // scenario tree from scratch just to print it (a full extra round of

@@ -8,6 +8,7 @@
 #pragma once
 
 #include <string>
+#include "../include/results_export.h"
 
 // Runs the full Nested LBBD algorithm for the instance named
 // `instance_name` (read via read_instance(), same "instances\\<name>.txt"
@@ -59,5 +60,15 @@
 // itself is infeasible (in which case the real stochastic problem is
 // reported infeasible too and nothing further is attempted) -- the same
 // convention main() previously used as its own exit code.
+//
+// out_result: if non-null, filled in with the same summary data that
+// gets written to results/<instance_name>.json (see results_export.h) --
+// including result.nlbbd_feasible, result.nlbbd_time_sec (wall-clock time
+// of the master/subproblem loop only, excluding the MRGAP solve),
+// result.iterations, result.lb/ub/gap (read from the master's final
+// LB/UB at the moment the loop exits, gap computed as (ub-lb)/ub with a
+// 0.0 fallback when ub == 0). Optional -- most callers looping over many
+// instances don't need to inspect this in C++ at all, since the JSON
+// file is written unconditionally regardless.
 int run_nested_lbbd(const std::string& instance_name, bool export_models = false,
-    bool aggregate_trivial_paths = false, double time_limit_seconds = 0.0);
+    bool aggregate_trivial_paths = false, double time_limit_seconds = 0.0, RunResult* out_result = nullptr);

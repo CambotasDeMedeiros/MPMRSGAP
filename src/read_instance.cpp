@@ -4,8 +4,7 @@ Instance read_instance(const std::string& instance_name) {
 
     // read_instance.cpp
     // -----------------------------------------------------------------------
-    // Reader for GAP-U instances: Generalized Assignment Problem with job
-    // availability Uncertainty, multiple Resource types and multiple periods.
+    // Reader for MPMRSGAP instances: Multi-Period Multi-Resource Stochastic Generalized Assignment Problem
     //
     // File format (flat token stream, whitespace/newlines are cosmetic only
     // -- exactly like Beasley's OR-Library GAP files):

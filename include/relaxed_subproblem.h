@@ -124,13 +124,13 @@ public:
     // with different x_solution values; each call rebuilds the model
     // from scratch (see class comment).
     //
-    // Returns rho * (optimal objective of this model), where rho is the
+        // Returns rho * (optimal objective of this model), where rho is the
     // fixed "every job materializes" path probability (see class
     // comment) -- i.e. a probability-weighted UPPER estimate of the
     // tree's total recourse cost under x_solution. Returns
-    // -infinity (std::numeric_limits<double>::infinity()) if this
-    // scenario is infeasible under x_solution (some agent's capacity is
-    // structurally exceeded no matter how jobs are reallocated).
+    // -std::numeric_limits<double>::infinity() if this scenario is
+    // infeasible under x_solution (some agent's capacity is structurally
+    // exceeded no matter how jobs are reallocated).
     double solve(const std::vector<std::vector<double>>& x_solution);
 
     // Whether the most recent solve() call found a feasible solution.
