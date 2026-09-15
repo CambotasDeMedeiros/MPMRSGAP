@@ -1,4 +1,4 @@
-// solver_wrapper.h
+// solver_runner.h
 // -----------------------------------------------------------------------
 // Wraps the entire Nested Logic-Based Benders Decomposition pipeline
 // (read instance -> MRGAP warm start -> master/relaxed-pruning/tree-solve

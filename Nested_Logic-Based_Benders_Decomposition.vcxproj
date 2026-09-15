@@ -19,12 +19,17 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\ga_heuristic.cpp" />
+    <ClCompile Include="src\heuristic_results_export.cpp" />
+    <ClCompile Include="src\heuristic_runner.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\master_problem.cpp" />
     <ClCompile Include="src\mrgap.cpp" />
+    <ClCompile Include="src\mrgap_ga.cpp" />
     <ClCompile Include="src\read_instance.cpp" />
     <ClCompile Include="src\relaxed_subproblem.cpp" />
     <ClCompile Include="src\results_export.cpp" />
+    <ClCompile Include="src\sa_heuristic.cpp" />
     <ClCompile Include="src\scenario_tree.cpp" />
     <ClCompile Include="src\solution_printer.cpp" />
     <ClCompile Include="src\solver_runner.cpp" />
@@ -34,11 +39,16 @@
   <ItemGroup>
     <ClInclude Include="include\constants.h" />
     <ClInclude Include="include\cut_types.h" />
+    <ClInclude Include="include\ga_heuristic.h" />
+    <ClInclude Include="include\heuristic_results_export.h" />
+    <ClInclude Include="include\heuristic_runner.h" />
     <ClInclude Include="include\master_problem.h" />
     <ClInclude Include="include\mrgap.h" />
+    <ClInclude Include="include\mrgap_ga.h" />
     <ClInclude Include="include\read_instance.h" />
     <ClInclude Include="include\relaxed_subproblem.h" />
     <ClInclude Include="include\results_export.h" />
+    <ClInclude Include="include\sa_heuristic.h" />
     <ClInclude Include="include\scenario_tree.h" />
     <ClInclude Include="include\solution_printer.h" />
     <ClInclude Include="include\solver_runner.h" />
@@ -47,7 +57,6 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="instances\mpmrsgap_01.txt" />
-    <Text Include="instances\mpmrsgap_02.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

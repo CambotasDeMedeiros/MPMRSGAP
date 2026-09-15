@@ -48,6 +48,21 @@
     <ClCompile Include="src\results_export.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\sa_heuristic.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\heuristic_runner.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ga_heuristic.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\heuristic_results_export.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\mrgap_ga.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\read_instance.h">
@@ -86,12 +101,24 @@
     <ClInclude Include="include\results_export.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\sa_heuristic.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\heuristic_runner.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ga_heuristic.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\heuristic_results_export.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\mrgap_ga.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="instances\mpmrsgap_01.txt">
-      <Filter>Resource Files</Filter>
-    </Text>
-    <Text Include="instances\mpmrsgap_02.txt">
       <Filter>Resource Files</Filter>
     </Text>
   </ItemGroup>

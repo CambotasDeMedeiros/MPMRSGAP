@@ -1,6 +1,6 @@
-// solver_wrapper.cpp
+// solver_runner.cpp
 // -----------------------------------------------------------------------
-// See solver_wrapper.h for the entry point description. Body moved
+// See solver_runner.h for the entry point description. Body moved
 // verbatim out of the old main() -- see that function's own former
 // comments (preserved below) for the algorithm's design rationale.
 // -----------------------------------------------------------------------
@@ -245,13 +245,13 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
             }
 
             if (relaxed_infeasible) {
-                std::cout << "  Relaxed subproblem infeasible under this x* "
-                    "-> pruning without building the real scenario tree.\n";
+                //std::cout << "  Relaxed subproblem infeasible under this x* "
+                //    "-> pruning without building the real scenario tree.\n";
             }
             else {
-                std::cout << "  f(x*) - Q_hat(x*) = " << x_upper_bound
-                    << " cannot beat current LB = " << master.LB
-                    << " -> pruning without building the real scenario tree.\n";
+                //std::cout << "  f(x*) - Q_hat(x*) = " << x_upper_bound
+                //    << " cannot beat current LB = " << master.LB
+                //    << " -> pruning without building the real scenario tree.\n";
             }
 
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
@@ -272,11 +272,11 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
             master.UB = std::min(master.UB, sol->objective_value);
             master.converged = (master.UB - master.LB <= gap_tolerance);
 
-            std::cout << "  -> re-solved master after pruning cut #" << prune_iter
+            /*std::cout << "  -> re-solved master after pruning cut #" << prune_iter
                 << " | objective = " << sol->objective_value
                 << " | cuts so far = " << master.num_cuts() << "\n";
             std::cout << "  Master: LB = " << master.LB << ", UB = " << master.UB
-                << (master.converged ? "  (converged)" : "") << "\n";
+                << (master.converged ? "  (converged)" : "") << "\n";*/
 
             if (master.converged) {
                 have_best = true;

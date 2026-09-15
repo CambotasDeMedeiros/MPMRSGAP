@@ -1,7 +1,7 @@
 # MPMRSGAP: Nested Logic-Based Benders Decomposition
 
 A C++/CPLEX implementation of a **Nested Logic-Based Benders Decomposition (LBBD)**
-algorithm for the **Multi-Period Multi-Resource Stochastic Generalized Assignment
+algorithm (using the fast forward heuristic) for the **Multi-Period Multi-Resource Stochastic Generalized Assignment
 Problem (MPMRSGAP)**.
 
 Jobs are assigned to agents up front, but each job only "materializes" (actually
@@ -55,7 +55,9 @@ job-materialization scenarios.
   the model is likewise not valid as-is. Handling that case requires a manual
   reformulation — e.g. introducing a decision variable that discards any
   solution where every last-period agent is overassigned (in at least one
-  resource type) — rather than a simple configuration change.
+  resource type) — rather than a simple configuration change. Possibly, when
+  the master problem returns a solution where all agents in the last period
+  are overassigned, we immediatly discard it.
 
 ---
 
@@ -199,6 +201,93 @@ job-materialization scenarios.
 
 ---
 
+## Heuristic pipeline
+
+Alongside the exact Nested-LBBD solver above, the project includes an
+optional, fully CPLEX-free heuristic pipeline (`run_heuristic`, entry point
+in `heuristic_runner.h/.cpp`) for larger instances where an exact solve is
+too slow, or as a fast source of a good starting incumbent. It reuses the
+same two ingredients the exact algorithm uses to evaluate one candidate
+`x*` — a first-stage revenue term and a recourse-cost estimate — just
+computed by metaheuristics instead of CPLEX:
+
+- **Initial incumbent (`mrgap_ga.h/.cpp`):** solves the same deterministic
+  MRGAP model as `solve_mrgap()`, but with the GA machinery from
+  `ga_heuristic.h/.cpp` instead of CPLEX, so a caller never needs CPLEX at
+  all for this pipeline.
+- **Outer search (`sa_heuristic.h/.cpp`):** Simulated Annealing over the
+  master assignment `x`, scoring each candidate move with
+  `RelaxedSubproblem`'s cheap "everything materializes" upper-bound estimate
+  of the recourse cost — the same relaxation the exact pipeline uses for
+  pruning, just as SA's whole objective here rather than a one-shot bound.
+- **True recourse evaluation (`ga_heuristic.h/.cpp`):** once per outer
+  round, `heuristic_runner` evaluates the TRUE expected recourse cost
+  `Q(x)` of SA's best `x` via `ga_recourse::RecourseEstimator` — a single,
+  non-anticipative forward sweep of the real scenario tree, solving one
+  small local GA per scenario-tree node that actually needs a reallocation
+  decision (see the header comment in `ga_heuristic.h` for why this must be
+  per-_node_, not per-leaf-scenario, to respect non-anticipativity). The
+  result is cached (`RecourseCache`) so every future SA round can prefer
+  this ground truth over the cheap relaxed proxy whenever it re-encounters
+  the same `x`.
+- **Alternation (`heuristic_runner.h/.cpp`):** SA and the GA recourse
+  evaluator alternate for a bounded number of outer rounds (or until SA
+  stops improving, or a wall-clock limit is hit), progressively upgrading
+  the search's own objective for every `x` it has actually paid to
+  evaluate exactly.
+
+### Handling structurally infeasible nodes in the GA recourse estimator
+
+Unlike the exact pipeline — where `TreeSolver` solves the whole scenario
+tree as one connected system of MIPs and an infeasible child immediately
+produces a no-good (feasibility) cut on its _parent_, forcing a different
+`w*` there before anything below is revisited — `RecourseEstimator` solves
+each node's local reallocation problem independently, forward-only, with
+no automatic feedback loop. A node found structurally infeasible there
+(over capacity, with no job of its own left to shed and/or nowhere later
+to push to) is therefore frequently just a symptom of _which upstream node
+pushed what inbound_, not a proof that no non-anticipative policy exists
+for this `x` at all.
+
+To avoid discarding an otherwise-usable `x` over a single node's poor
+local GA choice, `RecourseEstimator::solve()` uses **bounded backtracking
+with a penalty fallback** instead of failing outright the moment one node
+is infeasible:
+
+1. When node `n` is found infeasible, the estimator walks `n`'s ancestor
+   chain to find the nearest ancestor whose already-solved local GA pushed
+   a job into `n`'s own agent — the decision "blamed" for `n`'s
+   infeasibility.
+2. That specific `(job, target agent)` pair is forbidden at the culprit
+   node (encoded as effectively infinite resource usage for that pairing,
+   so the existing GA feasibility/penalty logic naturally avoids it — no
+   changes to the GA machinery itself), and the whole forward sweep is
+   restarted from the root with the new exclusion in effect.
+3. Each culprit node gets a small, bounded number of such retries
+   (`GAHeuristicParams::ga_max_backtrack_attempts_per_node`, default 3),
+   and the whole `solve()` call has an overall retry budget
+   (`GAHeuristicParams::ga_max_total_backtracks`, default 50), so this is
+   guaranteed to terminate.
+4. If a node is still infeasible once its culprit's retry budget (or the
+   overall budget) is exhausted:
+   - At level 0 (no ancestor at all to blame — the same special case
+     `TreeSolver::classify_level` gives level 0 in the exact method), the
+     whole `x` is reported infeasible (`-infinity`), exactly as before.
+   - Otherwise, instead of failing the whole `x`, a large,
+     path-probability-weighted penalty is added to the returned total
+     (mirroring the same-file `calculate_penalty()`'s per-node penalty,
+     promoted to the cross-node level) and the sweep continues, treating
+     the node as a zero-decision leaf.
+
+`RecourseEstimator` exposes `num_backtracks()`, `num_penalized_nodes()`,
+and `accrued_penalty()` after `solve()` for diagnosing how often this
+mechanism fires — frequent triggering on real instances is a signal that
+SA's proposed `x`'s are landing close to infeasible and may be worth
+discouraging earlier, in `sa_heuristic.cpp`'s own move acceptance, rather
+than only patched up after the fact here.
+
+---
+
 ## File guide
 
 | File                        | Purpose                                                                                                                                                |
@@ -216,6 +305,16 @@ job-materialization scenarios.
 | `tree_solver.h/.cpp`        | Orchestrates all `Subproblem`s over a `ScenarioTree` via the forward/backward sweep; produces `Q(x*)`.                                                 |
 | `solution_printer.h/.cpp`   | One-shot pretty-printer for the final converged solution.                                                                                              |
 | `results_export.h/.cpp`     | Serializes a run's summary (objective, LB/UB/gap, assignment, per-scenario `w`) to `output/<instance>.json`.                                           |
+
+#### Heuristic pipeline (optional, CPLEX-light alternative — see "Heuristic pipeline" section below)
+
+| File                              | Purpose                                                                                                                                               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mrgap_ga.h/.cpp`                 | GA-based alternative to `solve_mrgap()` for the initial incumbent — same deterministic MRGAP model, solved without CPLEX.                             |
+| `sa_heuristic.h/.cpp`             | Simulated Annealing search over the master assignment `x`, scored by `RelaxedSubproblem` (or a cached true recourse cost, once known).                |
+| `ga_heuristic.h/.cpp`             | Non-anticipative, per-node GA estimator of the true expected recourse cost `Q(x)`, with bounded backtracking + penalty fallback for infeasible nodes. |
+| `heuristic_runner.h/.cpp`         | Alternates SA (fast, cheap-relaxation-driven) and the GA recourse estimator (slow, exact-tree-structure-respecting) across outer rounds.              |
+| `heuristic_results_export.h/.cpp` | Serializes a heuristic run's summary to `output/<instance>_heuristic.json` (a different filename than the exact pipeline's own output).               |
 
 ### Folder structure
 
@@ -317,6 +416,11 @@ c_{i,j,r}   for i=1..nN, j=1..nN, r=1..nR   (nN*nN rows of nR values)
   reformulation described above, instead of assuming it away.
 - Add multithreading — the current code is single-threaded.
 - Study further pruning/decomposition strategies to improve performance.
+- Tune (or make configurable) the fixed infeasibility-penalty constant used
+  by `ga_heuristic.cpp`'s bounded-backtracking fallback, and consider
+  restarting only the affected subtree on a backtrack instead of the whole
+  sweep, if `RecourseEstimator::num_backtracks()` proves large in practice
+  on real instances.
 
 ---
 
@@ -327,4 +431,4 @@ This code accompanies a manuscript currently under peer review (see
 
 ---
 
-_Last edit: 08/09/2026 by Duarte Cambotas De Medeiros_
+_Last edit: 15/09/2026 by Duarte Cambotas De Medeiros_
