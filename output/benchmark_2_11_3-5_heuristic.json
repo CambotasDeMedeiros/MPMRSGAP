@@ -7,12 +7,12 @@
     "objective": 299,
     "outer_rounds_run": 17,
     "cache_size": 16,
-    "time_sec": 81.3310861
+    "time_sec": 109.2739432
   },
   "mrgap": {
     "objective": 299,
-    "time_sec": 0.0012231
+    "time_sec": 0.0010949
   },
-  "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 7, "agent": 0}, {"job": 9, "agent": 0}, {"job": 10, "agent": 0}, {"job": 0, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 6, "agent": 1}, {"job": 8, "agent": 1}],
+  "MPMRSGAP assignment": [],
   "MRGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 7, "agent": 0}, {"job": 9, "agent": 0}, {"job": 10, "agent": 0}, {"job": 0, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 6, "agent": 1}, {"job": 8, "agent": 1}]
 }

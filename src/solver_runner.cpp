@@ -115,6 +115,10 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
 
         result.mrgap_objective = mrgap_obj;
 		result.mrgap_x = x_mrgap;
+        
+		have_best = true;
+        result.mpmrsgap_x = x_mrgap;
+        result.nlbbd_objective = mrgap_obj;
 
         // Update LB directly using MRGAP solution (since recourse cost = 0)
         master.LB = mrgap_obj;

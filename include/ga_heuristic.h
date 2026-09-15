@@ -415,8 +415,8 @@ namespace ga_recourse {
 } // namespace ga_recourse
 
 struct GAHeuristicParams {
-    int ga_population_size = 20;
-    int ga_generations = 30;
+    int ga_population_size = 10;
+    int ga_generations = 50;
     std::uint64_t ga_random_seed = 12345;
     bool ga_aggregate_trivial_paths = true;   // forwarded to RecourseEstimator::set_aggregate_trivial_paths
 
@@ -424,6 +424,6 @@ struct GAHeuristicParams {
     // RecourseEstimator::set_max_backtrack_attempts_per_node() /
     // set_max_total_backtracks() -- see ga_heuristic.h's file header
     // "BOUNDED BACKTRACKING" section for what these bound.
-    int ga_max_backtrack_attempts_per_node = 3;
-    int ga_max_total_backtracks = 50;
+    int ga_max_backtrack_attempts_per_node = 10;
+    int ga_max_total_backtracks = 100;
 };
