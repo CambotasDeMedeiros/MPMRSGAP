@@ -55,75 +55,24 @@
 //   reallocate: local cost is exactly 0 and no GA instance is ever
 //   built for that node (mirrors Subproblem::trivial_).
 //
-// STRUCTURAL INFEASIBILITY, AND WHY IT'S NOT ALWAYS A DEAD END:
+// STRUCTURAL INFEASIBILITY:
 //   If a node is over capacity but has no materialized jobs of its own
 //   left to shed (everything over the limit arrived as inbound, which
 //   -- like Subproblem -- is never eligible for a SECOND reallocation)
-//   or has no later agent at all to push to, no LOCAL policy at this
-//   node can fix it.
-//
-//   Unlike the exact method (Subproblem/TreeSolver), this class does
-//   NOT solve a joint MIP with cuts feeding back automatically -- each
-//   node's local GA is solved independently, forward-only. So a node
-//   found structurally infeasible here is frequently just a symptom of
-//   *which ancestor pushed what inbound*, not a proof that no
-//   non-anticipative policy exists for this x at all: a DIFFERENT
-//   choice by the ancestor that produced the offending inbound could
-//   easily avoid the overflow.
-//
-//   BOUNDED BACKTRACKING (mirrors, in spirit, Subproblem's no-good-cut
-//   escalation to its parent -- see subproblem.h/tree_solver.h -- but
-//   implemented here as a simple forbidden-move list instead of a MIP
-//   cut, since there is no CPLEX model to add a row to):
-//     1. When node n is found structurally infeasible, walk n's
-//        ancestor chain to find the nearest ancestor whose own solved
-//        local GA pushed a job into n's owner agent (see find_culprit()
-//        in the .cpp). That ancestor's choice is blamed for n's
-//        infeasibility.
-//     2. That specific (job, target agent) pair is added to the
-//        culprit's own forbidden-pairs set (forbidden_pairs_), and the
-//        WHOLE forward sweep for this solve() call is restarted from
-//        the root, with every node's build_node_instance() now honoring
-//        the accumulated forbidden pairs (build_node_instance() encodes
-//        "forbidden" as effectively infinite resource usage for that
-//        (job, target) pair in the local GA model -- see the .cpp --
-//        so ordinary GA feasibility/penalty logic naturally avoids it,
-//        no changes needed to the GA machinery itself).
-//     3. Each culprit node gets a small, bounded number of such retries
-//        (GAHeuristicParams::max_backtrack_attempts_per_node), and the
-//        whole solve() call has an overall retry budget
-//        (GAHeuristicParams::max_total_backtracks), so this always
-//        terminates.
-//     4. If a node is STILL infeasible after its culprit's retry budget
-//        is exhausted (or no culprit could be identified -- e.g. the
-//        node's own baseline demand alone already exceeds capacity, an
-//        even rarer case given the master's own capacity constraints):
-//          - If the node is at level 0 (no ancestor to blame at all,
-//            mirroring TreeSolver::classify_level's level-0 special
-//            case), the WHOLE x is reported infeasible (-infinity),
-//            exactly as before.
-//          - Otherwise, the sweep does NOT fail the whole x outright.
-//            Instead a large, path-probability-weighted PENALTY is
-//            added to the total (mirroring calculate_penalty()'s own
-//            spirit, just promoted to the cross-node level), the node
-//            is treated as a zero-decision leaf, and the sweep
-//            continues. This keeps a merely-marginal x usable by the
-//            outer heuristic loop (heuristic_runner.h) instead of
-//            discarding it entirely the moment one node's local GA
-//            choice turns out to be a poor fit.
+//   or has no later agent at all to push to, no policy can fix it: this
+//   mirrors Subproblem's structurally_infeasible_/capacity_is_degenerate_
+//   case, and is reported back as infeasibility of the whole x, not
+//   estimated at 0.
 //
 // TOTAL COST:
 //   total = sum over EVERY node visited of
 //           ScenarioTree::path_probability(node) * local_cost(node)
-//           + (path_probability-weighted penalty terms, if any -- see
-//             above)
 //   This is the same rho-weighted-sum identity tree_solver.h derives for
 //   the exact method (see its "WHY THE OBJECTIVE = rho *
 //   total_recourse_cost" section) -- it only relies on how probability
 //   decomposes over the tree, not on how each node's own decision was
 //   computed, so it holds unchanged for a heuristic (GA-decided) node
-//   policy too, and unchanged again with a penalty term folded in the
-//   same way.
+//   policy too.
 //
 // ASSUMPTION (same as Subproblem/master_problem.h): exactly one agent
 // per period. Throws if a level has more than one active agent.
@@ -171,11 +120,11 @@
 #include "../include/read_instance.h"
 #include "../include/scenario_tree.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <random>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 namespace ga_recourse {
@@ -215,12 +164,59 @@ namespace ga_recourse {
     Solution uniform_crossover(const Instance& inst, const Solution& p1, const Solution& p2, std::mt19937_64& rng);
     void mutate(const Instance& inst, Solution& sol, std::mt19937_64& rng, double mutation_rate);
 
-    // Runs a compact grow/shrink GA cycle (same spirit as ga.cpp's
-    // gaMRGAP() outer loop, minus file logging / exclusion pools -- this
-    // is meant to be called many times, once per non-trivial node) and
-    // returns the best feasible-or-least-penalized solution found.
+    // Runs the SAME outer algorithm as ga.cpp's gaMRGAP(), structurally:
+    //   - initial population = population_size random + population_size
+    //     semi-greedy solutions (2*population_size, not pre-trimmed --
+    //     see the .cpp for why);
+    //   - each of `generations` outer rounds runs an adaptive number of
+    //     grow-then-shrink refinement cycles (m, mirroring
+    //     mateAndMutateCycle: breed until the population doubles, then
+    //     breed-and-shrink back down to its starting size), then "feeds"
+    //     in k*population_size fresh candidates;
+    //   - m and k both start at 1 and grow every growth_period
+    //     generations, capped at max_m/max_k;
+    //   - solutions cut during any shrink step are captured into a local
+    //     excluded-solutions pool (capped at max_excluded) instead of
+    //     discarded outright;
+    //   - once threshold_for_worse consecutive rounds pass with no
+    //     improvement, the feed step draws from that pool instead of pure
+    //     random construction (reintroducing prior diversity rather than
+    //     blind restarting);
+    //   - the run stops early after stop_after_stagnation consecutive
+    //     non-improving rounds, or when time_limit_seconds elapses
+    //     (<= 0.0 = unlimited, i.e. `generations` is the only budget,
+    //     matching the original behavior before these parameters existed).
+    //
+    // DELIBERATE DIFFERENCES FROM ga.cpp (not bugs -- see the .cpp's
+    // anonymous-namespace comment for the reasoning):
+    //   - rng is passed in, not a process-global std::mt19937 -- this is
+    //     called once per scenario-tree node and needs to be reproducible
+    //     from RecourseEstimator::solve()'s own random_seed;
+    //   - the excluded-solutions pool is local to this call, not a global
+    //     std::vector<Solution> -- a global pool would leak solutions
+    //     across unrelated nodes/instances and rule out ever
+    //     parallelizing node solves (see README's "Future work");
+    //   - repair()'s shift-vs-swap coin flip uses a proper
+    //     uniform_real_distribution against rng, not ga.cpp's
+    //     `double p = rand(); if (p < 0.5)` (which -- since rand()
+    //     returns an int typically >> 1 -- fires almost never, so
+    //     ga.cpp's repair() calls swapLocalSearch almost every time and
+    //     shiftLocalSearch almost never; this was not reproduced here);
+    //   - is_feasible()/calculate_penalty() use the project-wide EPS
+    //     tolerance (constants.h) instead of an exact "> cap" comparison.
+    //
+    // Trailing parameters all have defaults chosen as a middle ground
+    // between the two current call sites (mrgap_ga.cpp's whole-instance
+    // solve, population/generations closer to ga.cpp's own n=50/
+    // maxOuterGen=400; and RecourseEstimator's per-node solve, much
+    // smaller) -- callers with a strong preference either way can pass
+    // their own tuned values without touching the ones already using the
+    // defaults.
     Solution solve(const Instance& inst, std::mt19937_64& rng,
-        int population_size = 20, int generations = 30, double mutation_rate = 0.2);
+        int population_size = 20, int generations = 30, double mutation_rate = 0.2,
+        double decrease_rate = 0.02, int growth_period = 10, int max_m = 5, int max_k = 3,
+        int stop_after_stagnation = 100, int threshold_for_worse = 50,
+        std::size_t max_excluded = 50, double time_limit_seconds = 0.0);
 
     // --- Node-by-node, forward-only tree walk --------------------------
     // Forward-only, non-anticipative estimate of Q(x). Wraps an
@@ -237,16 +233,6 @@ namespace ga_recourse {
         // Must be set before solve() to take effect for that call.
         void set_aggregate_trivial_paths(bool value) { aggregate_trivial_paths_ = value; }
         bool aggregate_trivial_paths() const { return aggregate_trivial_paths_; }
-
-        // Bounded-backtracking knobs -- see file header's "BOUNDED
-        // BACKTRACKING" section. Must be set before solve() to take
-        // effect for that call. Defaults match GAHeuristicParams's own
-        // defaults, so a caller that never touches these gets the same
-        // bounded-retry behavior automatically.
-        void set_max_backtrack_attempts_per_node(int value) { max_backtrack_attempts_per_node_ = value; }
-        int max_backtrack_attempts_per_node() const { return max_backtrack_attempts_per_node_; }
-        void set_max_total_backtracks(int value) { max_total_backtracks_ = value; }
-        int max_total_backtracks() const { return max_total_backtracks_; }
 
         // node_index -> path_probability() for every node collapsed into
         // a single zero-cost, zero-decision leaf by the most recent
@@ -265,37 +251,11 @@ namespace ga_recourse {
         // the class comment refers to.
         int num_ga_solves() const { return num_ga_solves_; }
 
-        // Diagnostics for the bounded-backtracking mechanism, valid
-        // after the most recent solve() call. See file header.
-        //   num_backtracks()       : total forbidden-pair retries fired
-        //                            (i.e. how many times the whole
-        //                            sweep had to restart because SOME
-        //                            node's local GA choice needed to be
-        //                            forbidden upstream).
-        //   num_penalized_nodes()  : nodes that were STILL infeasible
-        //                            after their culprit's retry budget
-        //                            was exhausted, and were therefore
-        //                            penalized instead of failing the
-        //                            whole x (see file header).
-        //   accrued_penalty()      : the total path-probability-weighted
-        //                            penalty folded into the most recent
-        //                            solve()'s returned value. 0.0 if no
-        //                            node was ever penalized.
-        int num_backtracks() const { return total_backtracks_; }
-        int num_penalized_nodes() const { return num_penalized_nodes_; }
-        double accrued_penalty() const { return accrued_penalty_; }
-
         // Runs the sweep and returns the rho-weighted total recourse
-        // cost estimate (INCLUDING any accrued penalty -- see file
-        // header), or -infinity if some node is structurally infeasible
-        // under x with no ancestor left to blame and no backtracking
-        // budget remaining (see file header's BOUNDED BACKTRACKING
-        // section for exactly when this still happens). random_seed
-        // makes the whole run reproducible: every node's GA draws from
-        // the same engine, consumed as the sweep proceeds -- restarted
-        // fresh (same seed) at the start of every backtrack retry, so a
-        // repeated solve() call with the same seed and forbidden-pair
-        // history is itself reproducible.
+        // cost estimate, or -infinity if some node is structurally
+        // infeasible under x regardless of policy (see file header).
+        // random_seed makes the whole run reproducible: every node's GA
+        // draws from the same engine, consumed as the sweep proceeds.
         double solve(int ga_population_size = 20, int ga_generations = 30,
             std::uint64_t random_seed = 12345, bool verbose = false);
 
@@ -336,25 +296,6 @@ namespace ga_recourse {
         std::unordered_map<int, double> aggregated_leaves_;
         int num_ga_solves_ = 0;
 
-        // --- Bounded-backtracking state (see file header) -------------
-        int max_backtrack_attempts_per_node_ = 3;
-        int max_total_backtracks_ = 50;
-
-        // node_index -> (job_id, target_agent) pairs this node's local
-        // GA must treat as structurally infeasible. Accumulated across
-        // backtrack attempts WITHIN one solve() call; cleared at the
-        // start of every solve().
-        std::unordered_map<int, std::vector<std::pair<int, int>>> forbidden_pairs_;
-
-        // culprit node_index -> number of forbidden pairs added to it so
-        // far this solve() call (i.e. retries already spent blaming this
-        // node specifically).
-        std::unordered_map<int, int> backtrack_attempts_;
-
-        int total_backtracks_ = 0;       // whole-solve() retry budget consumed so far
-        int num_penalized_nodes_ = 0;    // nodes penalized instead of failing outright
-        double accrued_penalty_ = 0.0;   // total penalty folded into the last solve()'s return value
-
         // True iff, treating EVERY job owned by this level's agent(s) as
         // materializing simultaneously (the worst case, independent of
         // any actual branch), that agent's capacity still holds. A
@@ -388,42 +329,14 @@ namespace ga_recourse {
         InboundMap compute_inbound(int node_index,
             const std::unordered_map<int, InboundMap>& outbound_by_node) const;
 
-        // forbidden : (job_id, target_agent) pairs that must be treated
-        // as structurally impossible in THIS node's local model (see
-        // file header's BOUNDED BACKTRACKING section) -- encoded as
-        // effectively infinite resource usage for that (job, target)
-        // slot, so ordinary GA feasibility/penalty logic naturally
-        // avoids it without any change to the GA machinery itself.
-        NodeBuild build_node_instance(int node_index, const InboundMap& inbound,
-            const std::vector<std::pair<int, int>>& forbidden) const;
-
-        // Walks node_index's ancestor chain (nearest first) looking for
-        // the most recent ancestor whose already-computed outbound
-        // decision (outbound_by_node) pushed a job into node_index's own
-        // owner agent -- i.e. the ancestor decision responsible for
-        // node_index's structural infeasibility. Returns
-        // {ancestor_node_index, job_id} of the (somewhat arbitrarily
-        // chosen -- see .cpp) offending job, or {-1, -1} if no such
-        // ancestor exists (node_index's own level has no active agent,
-        // or truly nothing was ever pushed here -- see file header for
-        // why this should be rare given the master's own capacity
-        // constraints).
-        std::pair<int, int> find_culprit(int node_index,
-            const std::unordered_map<int, InboundMap>& outbound_by_node) const;
+        NodeBuild build_node_instance(int node_index, const InboundMap& inbound) const;
     };
 
 } // namespace ga_recourse
 
 struct GAHeuristicParams {
-    int ga_population_size = 10;
-    int ga_generations = 50;
+    int ga_population_size = 20;
+    int ga_generations = 30;
     std::uint64_t ga_random_seed = 12345;
     bool ga_aggregate_trivial_paths = true;   // forwarded to RecourseEstimator::set_aggregate_trivial_paths
-
-    // Bounded-backtracking knobs, forwarded to
-    // RecourseEstimator::set_max_backtrack_attempts_per_node() /
-    // set_max_total_backtracks() -- see ga_heuristic.h's file header
-    // "BOUNDED BACKTRACKING" section for what these bound.
-    int ga_max_backtrack_attempts_per_node = 10;
-    int ga_max_total_backtracks = 100;
 };

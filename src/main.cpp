@@ -10,6 +10,7 @@ int main() {
 
 	// TO DO:
 	// Remove the seed from the GA and the SA. There should be only one seed for the whole program. The seed should be set in the main function and passed to the GA and SA. This will allow to have a reproducible behavior of the code.
+	// Check if the recourese GA does simulate the sourdough starter as in the original file.
 
 	// CORE ASSUMPTIONS:
 	// Thre must only be one agent per period. If more than one agent is in a period, then the model is not valid. The W variables were not designed for this case. Changes in the code must be made.
@@ -47,17 +48,17 @@ int main() {
 	const double time_limit_seconds = 300.0;
 
 	std::vector<std::string> instance_names = {
-		//"benchmark_2_15_3-1",
-		//"benchmark_2_15_3-2",
-		//"benchmark_2_15_3-3",
+		"benchmark_2_15_3-1",
+		"benchmark_2_15_3-2",
+		"benchmark_2_15_3-3",
 		"benchmark_2_15_3-4",
-		//"benchmark_2_15_3-5",
+		"benchmark_2_15_3-5",
 	};
 
-	for (const auto& name : instance_names) {
-		std::cout << "\n========== Running instance: " << name << " ==========\n";
+	/*for (const auto& name : instance_names) {
+		std::cout << "\n========== running instance: " << name << " ==========\n";
 		run_nested_lbbd(name, export_models, aggregate_trivial_paths, time_limit_seconds);
-	}
+	}*/
 
 	// ================ HEURISTIC SOLVER ================
 

@@ -2,15 +2,17 @@
 // -----------------------------------------------------------------------
 // See ga_recourse.h for the design rationale (non-anticipativity via
 // per-node solving, "infinite" target capacity, trivial-node skipping,
-// the rho-weighted total-cost identity, and the bounded-backtracking /
-// penalty-fallback mechanism for structurally infeasible nodes).
+// the rho-weighted total-cost identity).
 // -----------------------------------------------------------------------
 #include "../include/ga_heuristic.h"
 #include "../include/constants.h"
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <iostream>
 #include <limits>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 
@@ -330,47 +332,290 @@ namespace ga_recourse {
         }
     }
 
-    Solution solve(const Instance& inst, std::mt19937_64& rng,
-        int population_size, int generations, double mutation_rate) {
+    // ------------------------------------------------------------------
+    // Population-management helpers mirroring ga.cpp's own free functions
+    // (constructPopulation[Excluded], select/addExcluded, mateAndMutate/
+    // mateAndMutateCycle), adapted to take rng and an excluded-solutions
+    // pool as EXPLICIT parameters instead of ga.cpp's global
+    // std::mt19937 rng / global excludedSolutions vector. Kept file-local
+    // (anonymous namespace): solve() below is the only public entry
+    // point, exactly as before -- these are implementation details of
+    // it, not separately useful to a caller the way the building blocks
+    // above (semi_greedy, mutate, repair, ...) are.
+    //
+    // WHY NOT GLOBAL STATE, LIKE ga.cpp: ga.cpp's excludedSolutions is a
+    // single process-wide pool shared across every call to gaMRGAP().
+    // Here, solve() is invoked once per scenario-tree NODE (see
+    // RecourseEstimator::solve()), often many times per tree and
+    // interleaved across many different x* candidates in the outer
+    // Nested-LBBD or SA/GA heuristic loop -- a global pool would leak
+    // solutions from one node's local reallocation problem into a
+    // completely unrelated node's, and would rule out ever parallelizing
+    // node solves (flagged as future work in the README). A local,
+    // per-call pool keeps every solve() call self-contained and
+    // reproducible from its own rng seed alone, at the cost of never
+    // reusing diversity across nodes/rounds -- exactly the trade-off
+    // already made for rng itself.
+    // ------------------------------------------------------------------
+    namespace {
 
-        std::vector<Solution> pop;
-        pop.reserve(static_cast<std::size_t>(population_size) * 2);
-        for (int i = 0; i < population_size; ++i) pop.push_back(random_construct(inst, rng));
-        for (int i = 0; i < population_size; ++i) pop.push_back(semi_greedy(inst, rng));
+        bool is_same_solution(const Solution& a, const Solution& b) {
+            return a.assign == b.assign;
+        }
 
-        auto by_cost = [](const Solution& a, const Solution& b) { return a.cost < b.cost; };
-        std::sort(pop.begin(), pop.end(), by_cost);
+        // Inserts s into excluded_pool (kept sorted ascending by cost,
+        // capped at max_excluded), deduplicating against an existing
+        // entry with the identical assignment (keeping whichever is
+        // cheaper) -- same logic as ga.cpp's addExcluded(), just against
+        // an explicit pool instead of the global excludedSolutions.
+        void add_excluded(std::vector<Solution>& excluded_pool, Solution s, std::size_t max_excluded) {
+            auto cost_less = [](const Solution& a, const Solution& b) { return a.cost < b.cost; };
 
-        auto tournament = [&](const std::vector<Solution>& p) -> const Solution& {
-            std::uniform_int_distribution<int> pick(0, static_cast<int>(p.size()) - 1);
-            int best = pick(rng);
-            for (int t = 1; t < 4; ++t) {
-                const int challenger = pick(rng);
-                if (p[challenger].cost < p[best].cost) best = challenger;
+            auto dup = std::find_if(excluded_pool.begin(), excluded_pool.end(),
+                [&](const Solution& e) { return is_same_solution(e, s); });
+            if (dup != excluded_pool.end()) {
+                if (s.cost < dup->cost) {
+                    *dup = std::move(s);
+                    std::sort(excluded_pool.begin(), excluded_pool.end(), cost_less);
+                }
+                return;
             }
-            return p[best];
-            };
 
-        for (int gen = 0; gen < generations; ++gen) {
-            const Solution& p1 = tournament(pop);
-            const Solution& p2 = tournament(pop);
+            if (excluded_pool.size() < max_excluded) {
+                auto pos = std::lower_bound(excluded_pool.begin(), excluded_pool.end(), s, cost_less);
+                excluded_pool.insert(pos, std::move(s));
+            }
+            else if (!excluded_pool.empty() && s.cost < excluded_pool.back().cost) {
+                excluded_pool.pop_back();
+                auto pos = std::lower_bound(excluded_pool.begin(), excluded_pool.end(), s, cost_less);
+                excluded_pool.insert(pos, std::move(s));
+            }
+        }
 
+        // Truncates pop to target_size (or just sorts it, if it's already
+        // that size or smaller), feeding every solution cut off the top
+        // into excluded_pool -- provided it isn't itself penalty-laden
+        // (cost >= penalty_factor, i.e. still capacity-infeasible), same
+        // "only keep what's actually useful diversity" rule as ga.cpp's
+        // select().
+        std::vector<Solution> select_and_capture(std::vector<Solution> pop, int target_size,
+            std::vector<Solution>& excluded_pool, double penalty_factor, std::size_t max_excluded) {
+            auto cost_less = [](const Solution& a, const Solution& b) { return a.cost < b.cost; };
+
+            if (static_cast<int>(pop.size()) > target_size) {
+                std::partial_sort(pop.begin(), pop.begin() + target_size, pop.end(), cost_less);
+                for (auto it = pop.begin() + target_size; it != pop.end(); ++it) {
+                    if (it->cost < penalty_factor) {
+                        add_excluded(excluded_pool, std::move(*it), max_excluded);
+                    }
+                }
+                pop.resize(target_size);
+            }
+            else {
+                std::sort(pop.begin(), pop.end(), cost_less);
+            }
+            return pop;
+        }
+
+        std::vector<Solution> construct_population(const Instance& inst, std::mt19937_64& rng, int size) {
+            std::vector<Solution> pop;
+            pop.reserve(static_cast<std::size_t>(size) * 2);
+            for (int i = 0; i < size; ++i) pop.push_back(random_construct(inst, rng));
+            for (int i = 0; i < size; ++i) pop.push_back(semi_greedy(inst, rng));
+            return pop;
+        }
+
+        // Mirrors ga.cpp's constructPopulationExcluded(): mostly fresh
+        // random/semi-greedy solutions, topped up with a shuffled sample
+        // of previously-excluded ones -- used as the "feed" step once the
+        // search has been stagnant for a while, to reintroduce diversity
+        // instead of just throwing more blind random search at it.
+        std::vector<Solution> construct_population_excluded(const Instance& inst, std::mt19937_64& rng,
+            int size, const std::vector<Solution>& excluded_pool) {
+            std::vector<Solution> pop;
+            pop.reserve(static_cast<std::size_t>(size) * 2);
+
+            const int available = static_cast<int>(excluded_pool.size());
+            const int m = std::min(available, static_cast<int>(1.5 * size));
+            const int n = (2 * size - m) / 2;
+            const int remainder = 2 * size - (2 * n + m);
+
+            for (int i = 0; i < n; ++i) pop.push_back(random_construct(inst, rng));
+            for (int i = 0; i < n; ++i) pop.push_back(semi_greedy(inst, rng));
+            if (remainder > 0) pop.push_back(random_construct(inst, rng));
+
+            std::vector<int> indices(available);
+            std::iota(indices.begin(), indices.end(), 0);
+            std::shuffle(indices.begin(), indices.end(), rng);
+            for (int i = 0; i < m; ++i) {
+                pop.push_back(excluded_pool[indices[i]]);
+            }
+            return pop;
+        }
+
+        const Solution& tournament_pick(const std::vector<Solution>& pop, std::mt19937_64& rng, int tournament_size = 4) {
+            std::uniform_int_distribution<int> pick(0, static_cast<int>(pop.size()) - 1);
+            int best = pick(rng);
+            for (int t = 1; t < tournament_size; ++t) {
+                const int challenger = pick(rng);
+                if (pop[challenger].cost < pop[best].cost) best = challenger;
+            }
+            return pop[best];
+        }
+
+        // One child, bred from two tournament-picked parents -- mirrors
+        // ga.cpp's mateAndMutate(), minus the "next = pop" copy (the
+        // caller already owns pop and just appends the returned child
+        // itself).
+        Solution mate_and_mutate_step(const std::vector<Solution>& pop, const Instance& inst,
+            std::mt19937_64& rng, double mutation_rate) {
+            const Solution& p1 = tournament_pick(pop, rng);
+            const Solution& p2 = tournament_pick(pop, rng);
             Solution child = uniform_crossover(inst, p1, p2, rng);
             mutate(inst, child, rng, mutation_rate);
             repair(inst, child, rng);
-
-            pop.push_back(std::move(child));
-            std::sort(pop.begin(), pop.end(), by_cost);
-            if (static_cast<int>(pop.size()) > population_size) pop.resize(population_size);
+            return child;
         }
 
-        return pop.front();
+        // Grow-then-shrink cycle -- mirrors ga.cpp's mateAndMutateCycle()
+        // exactly: a divergent phase breeds children (uncut) until the
+        // population has doubled, then a convergent phase keeps breeding
+        // while shrinking back down to the starting size, a small
+        // decrease_rate fraction at a time (at least 2 per step), feeding
+        // every solution cut along the way into excluded_pool.
+        std::vector<Solution> mate_and_mutate_cycle(std::vector<Solution> P, const Instance& inst,
+            std::mt19937_64& rng, double mutation_rate, double decrease_rate,
+            std::vector<Solution>& excluded_pool, double penalty_factor, std::size_t max_excluded) {
+            const int starter_size = static_cast<int>(P.size());
+
+            while (static_cast<int>(P.size()) < 2 * starter_size) {
+                P.push_back(mate_and_mutate_step(P, inst, rng, mutation_rate));
+            }
+
+            while (static_cast<int>(P.size()) > starter_size) {
+                P.push_back(mate_and_mutate_step(P, inst, rng, mutation_rate));
+                const int new_size = static_cast<int>(P.size())
+                    - std::max(static_cast<int>(std::ceil(P.size() * decrease_rate)), 2);
+                P = select_and_capture(P, new_size, excluded_pool, penalty_factor, max_excluded);
+            }
+
+            return P;
+        }
+
+    } // namespace
+
+    Solution solve(const Instance& inst, std::mt19937_64& rng,
+        int population_size, int generations, double mutation_rate,
+        double decrease_rate, int growth_period, int max_m, int max_k,
+        int stop_after_stagnation, int threshold_for_worse,
+        std::size_t max_excluded, double time_limit_seconds) {
+
+        const double penalty_factor = 1e6;   // matches calculate_penalty()'s own default
+
+        const auto t0 = std::chrono::steady_clock::now();
+        auto elapsed_seconds = [&]() {
+            return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            };
+
+        // Initial population: population_size random + population_size
+        // semi-greedy, size 2*population_size -- deliberately NOT trimmed
+        // down to population_size here, mirroring ga.cpp's gaMRGAP()
+        // (whose own equivalent `P = select(P, n);` right after
+        // construction is left commented out). The first
+        // mate_and_mutate_cycle() call below treats whatever size it's
+        // handed as its own "starter size" to grow from and shrink back
+        // to, so this is a real behavioral choice, not an oversight.
+        std::vector<Solution> P = construct_population(inst, rng, population_size);
+
+        // Local pool of decent-but-cut solutions, fed by every trim below
+        // (select_and_capture / mate_and_mutate_cycle) and consulted only
+        // once the search has gone stagnant for a while -- see the
+        // anonymous-namespace comment above for why this is per-call
+        // rather than ga.cpp's global excludedSolutions.
+        std::vector<Solution> excluded_pool;
+
+        double best_ever = std::min_element(P.begin(), P.end(),
+            [](const Solution& a, const Solution& b) { return a.cost < b.cost; })->cost;
+        int no_improvement_streak = 0;
+
+        // Sticky, one-way switch, exactly mirroring ga.cpp's own
+        // `if (k > 1) decreaseRate = 0.01;` (which reassigns the OUTER
+        // decreaseRate variable, not just this generation's local copy) --
+        // once k first exceeds 1, every later generation's convergent
+        // phase shrinks by this smaller step for the rest of the run.
+        double effective_decrease_rate = decrease_rate;
+
+        for (int outer_gen = 0; outer_gen < generations; ++outer_gen) {
+            if (time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds) {
+                break;
+            }
+
+            // m and k both start at 1 and grow with time (capped),
+            // exactly mirroring gaMRGAP()'s own "sourdough starter"
+            // schedule: bigger, less frequent feedings as the run
+            // matures.
+            int m = 1 + outer_gen / growth_period;
+            int k = 1 + outer_gen / growth_period;
+            if (k > 1) {
+                effective_decrease_rate = std::min(effective_decrease_rate, 0.01);
+            }
+            m = std::min(m, max_m);
+            k = std::min(k, max_k);
+
+            // Inner refinement loop: work the current population m times.
+            for (int i = 0; i < m; ++i) {
+                P = mate_and_mutate_cycle(P, inst, rng, mutation_rate, effective_decrease_rate,
+                    excluded_pool, penalty_factor, max_excluded);
+
+                // Re-cap the excluded pool itself to (k+1)*population_size,
+                // mirroring gaMRGAP()'s own
+                // `excludedSolutions = select(excludedSolutions, (k + 1) * n);`
+                // (simplified here to a plain sort+resize, since capturing
+                // overflow from the pool back into itself -- as ga.cpp's
+                // self-referential call technically does -- could only
+                // ever rediscover solutions already in it).
+                std::sort(excluded_pool.begin(), excluded_pool.end(),
+                    [](const Solution& a, const Solution& b) { return a.cost < b.cost; });
+                const std::size_t cap = static_cast<std::size_t>((k + 1) * population_size);
+                if (excluded_pool.size() > cap) {
+                    excluded_pool.resize(cap);
+                }
+            }
+
+            // Feed: bring in k*population_size brand-new candidates --
+            // reintroducing previously-excluded solutions instead of pure
+            // random ones once stagnation has dragged on, exactly like
+            // gaMRGAP()'s own noImprovementStreak >= THRESHOLD_FOR_WORSE
+            // branch.
+            std::vector<Solution> Q = (no_improvement_streak >= threshold_for_worse && !excluded_pool.empty())
+                ? construct_population_excluded(inst, rng, k * population_size, excluded_pool)
+                : construct_population(inst, rng, k * population_size);
+
+            P = select_and_capture(P, population_size, excluded_pool, penalty_factor, max_excluded);
+            P.insert(P.end(), Q.begin(), Q.end());
+
+            const double best_now = std::min_element(P.begin(), P.end(),
+                [](const Solution& a, const Solution& b) { return a.cost < b.cost; })->cost;
+
+            if (best_now < best_ever - 1e-9) {
+                best_ever = best_now;
+                no_improvement_streak = 0;
+            }
+            else {
+                ++no_improvement_streak;
+            }
+
+            if (no_improvement_streak >= stop_after_stagnation) {
+                break;
+            }
+        }
+
+        return *std::min_element(P.begin(), P.end(),
+            [](const Solution& a, const Solution& b) { return a.cost < b.cost; });
     }
 
     // ------------------------------------------------------------------
-    // RecourseEstimator: forward-only, node-by-node sweep, with bounded
-    // backtracking + penalty fallback for structurally infeasible nodes
-    // (see ga_heuristic.h's file header).
+    // RecourseEstimator: forward-only, node-by-node sweep.
     // ------------------------------------------------------------------
 
     RecourseEstimator::RecourseEstimator(const ::Instance& instance, ScenarioTree& tree)
@@ -503,43 +748,8 @@ namespace ga_recourse {
         return result;
     }
 
-    std::pair<int, int> RecourseEstimator::find_culprit(int node_index,
-        const std::unordered_map<int, InboundMap>& outbound_by_node) const {
-
-        const ScenarioNode& node = tree_.nodes()[node_index];
-        const LevelInfo& lvl = tree_.levels()[node.level_index];
-        if (lvl.agents.empty()) {
-            return { -1, -1 };
-        }
-        // Same one-agent-per-level assumption used everywhere else in
-        // this class (build_node_instance() throws otherwise).
-        const int owner = lvl.agents[0];
-
-        int current = node.parent;
-        while (current != -1) {
-            auto it = outbound_by_node.find(current);
-            if (it != outbound_by_node.end()) {
-                auto target_it = it->second.find(owner);
-                if (target_it != it->second.end() && !target_it->second.empty()) {
-                    // Nearest ancestor that pushed SOMETHING into this
-                    // node's owner agent. Blame its first such job --
-                    // an arbitrary but deterministic choice; forbidding
-                    // any one offending (job, target) pair is enough to
-                    // force that ancestor's local GA to reconsider on
-                    // the next retry (its capacity bookkeeping will
-                    // naturally find another job to push instead, if
-                    // one exists).
-                    return { current, target_it->second.front() };
-                }
-            }
-            current = tree_.nodes()[current].parent;
-        }
-        return { -1, -1 };   // no ancestor ever pushed into this node's owner
-    }
-
     RecourseEstimator::NodeBuild RecourseEstimator::build_node_instance(
-        int node_index, const InboundMap& inbound,
-        const std::vector<std::pair<int, int>>& forbidden) const {
+        int node_index, const InboundMap& inbound) const {
 
         const ScenarioNode& node = tree_.nodes()[node_index];
         const LevelInfo& lvl = tree_.levels()[node.level_index];
@@ -597,9 +807,7 @@ namespace ga_recourse {
             // shed (everything over the limit is either fixed inbound --
             // never eligible for a second reallocation, same as
             // Subproblem -- or there's simply nowhere later to push to).
-            // No LOCAL policy can fix this (backtracking one ancestor's
-            // choice is the caller's -- solve()'s -- job, not this
-            // function's; see file header).
+            // No policy can fix this.
             result.kind = NodeKind::Infeasible;
             return result;
         }
@@ -629,35 +837,8 @@ namespace ga_recourse {
             for (int a = 1; a < gi.m; ++a) {
                 const int target = later_agents[a - 1];
                 gi.cost[a][j] = instance_.c[owner][target][r];
-                // use[a][j] stays 0 by default: target capacity is
-                // checked later, at the target's OWN node -- never here
-                // (see file header) -- UNLESS this exact (job, target)
-                // pair has been forbidden by a backtrack (see below).
-            }
-        }
-
-        // Apply forbidden (job, target) pairs: encode as effectively
-        // infinite resource usage for that slot, so is_feasible()/
-        // calculate_penalty()/semi_greedy()/repair() all reject it
-        // exactly like a real capacity violation, with no change to any
-        // of the GA machinery itself. cap[a] for a >= 1 is already
-        // +infinity, so the usage itself must be +infinity too (a large
-        // finite number would never be "infeasible" against an infinite
-        // cap).
-        if (!forbidden.empty()) {
-            for (int j = 0; j < gi.n; ++j) {
-                const int r = materialized_jobs[j];
-                for (int a = 1; a < gi.m; ++a) {
-                    const int target = later_agents[a - 1];
-                    for (const auto& [forbidden_job, forbidden_target] : forbidden) {
-                        if (forbidden_job == r && forbidden_target == target) {
-                            for (int h = 0; h < nH; ++h) {
-                                gi.use[a][j][h] = std::numeric_limits<double>::infinity();
-                            }
-                            break;
-                        }
-                    }
-                }
+                // use[a][j] stays 0: target capacity is checked later,
+                // at the target's OWN node -- never here (see file header).
             }
         }
 
@@ -668,18 +849,22 @@ namespace ga_recourse {
         std::uint64_t random_seed, bool verbose) {
 
         tree_.build_levels();
+        std::mt19937_64 rng(random_seed);
+        num_ga_solves_ = 0;
 
-        // Fresh bounded-backtracking state for this solve() call (see
-        // file header -- these must never leak across separate solve()
-        // calls, e.g. for a different x, or a repeated evaluation).
-        forbidden_pairs_.clear();
-        backtrack_attempts_.clear();
-        total_backtracks_ = 0;
-        num_penalized_nodes_ = 0;
-        accrued_penalty_ = 0.0;
-
+        // Aggregated leaves contribute exactly 0 cost by construction
+        // (see file header) -- their probability mass still counts
+        // towards the total probability accounted for, but never
+        // touches a GA. build_tree() already excludes them from the
+        // per-level node lists returned below, so nothing further is
+        // needed here for them besides (optionally) reporting.
         const std::vector<std::vector<int>> level_nodes = build_tree();
         const int num_levels = static_cast<int>(level_nodes.size());
+
+        std::unordered_map<int, InboundMap> outbound_by_node;   // node -> {target agent -> jobs it pushed there}
+
+        double total = 0.0;
+        bool infeasible = false;
 
         if (verbose && aggregate_trivial_paths_ && !aggregated_leaves_.empty()) {
             double merged_probability = 0.0;
@@ -689,127 +874,49 @@ namespace ga_recourse {
                 << " probability mass -- no GA needed there.\n";
         }
 
-        bool restart;
-        double total = 0.0;
-        bool hard_infeasible = false;   // true infeasibility: no ancestor left to blame, or hit at level 0
+        for (int level_index = 0; level_index < num_levels && !infeasible; ++level_index) {
+            for (int node_index : level_nodes[level_index]) {
+                const InboundMap inbound = compute_inbound(node_index, outbound_by_node);
+                NodeBuild build = build_node_instance(node_index, inbound);
 
-        do {
-            restart = false;
-            total = 0.0;
-            num_ga_solves_ = 0;
-            std::mt19937_64 rng(random_seed);   // same seed every retry -> reproducible given a forbidden-pair history
-            std::unordered_map<int, InboundMap> outbound_by_node;
+                double local_cost = 0.0;
 
-            for (int level_index = 0; level_index < num_levels && !restart; ++level_index) {
-                for (int node_index : level_nodes[level_index]) {
-                    const InboundMap inbound = compute_inbound(node_index, outbound_by_node);
-
-                    auto forbidden_it = forbidden_pairs_.find(node_index);
-                    static const std::vector<std::pair<int, int>> kNoForbidden;
-                    const std::vector<std::pair<int, int>>& forbidden =
-                        (forbidden_it != forbidden_pairs_.end()) ? forbidden_it->second : kNoForbidden;
-
-                    NodeBuild build = build_node_instance(node_index, inbound, forbidden);
-
-                    if (build.kind == NodeKind::Infeasible) {
-                        const auto [culprit, culprit_job] = find_culprit(node_index, outbound_by_node);
-
-                        const bool have_culprit = (culprit != -1);
-                        const bool culprit_budget_left = have_culprit
-                            && backtrack_attempts_[culprit] < max_backtrack_attempts_per_node_;
-                        const bool total_budget_left = total_backtracks_ < max_total_backtracks_;
-
-                        if (have_culprit && culprit_budget_left && total_budget_left) {
-                            const LevelInfo& lvl = tree_.levels()[tree_.nodes()[node_index].level_index];
-                            const int owner = lvl.agents[0];   // node_index's own owner agent (target of the push)
-
-                            forbidden_pairs_[culprit].push_back({ culprit_job, owner });
-                            ++backtrack_attempts_[culprit];
-                            ++total_backtracks_;
-
-                            if (verbose) {
-                                std::cout << "  [ga_recourse] node " << node_index
-                                    << " structurally infeasible -> forbidding job " << culprit_job
-                                    << " -> agent " << owner << " at ancestor node " << culprit
-                                    << " (attempt " << backtrack_attempts_[culprit]
-                                    << "/" << max_backtrack_attempts_per_node_
-                                    << ", total " << total_backtracks_ << "/" << max_total_backtracks_ << ")\n";
-                            }
-
-                            restart = true;   // re-run the whole sweep with the new exclusion in effect
-                            break;
-                        }
-
-                        // Backtracking exhausted or unavailable (no
-                        // culprit found at all). A level-0 node has no
-                        // ancestor whose decision could ever be blamed
-                        // -- mirrors TreeSolver::classify_level's
-                        // level-0 special case, where an infeasible
-                        // level-0 node means the WHOLE TREE (hence this
-                        // whole x) is infeasible, full stop.
-                        if (tree_.nodes()[node_index].parent == -1 || !have_culprit) {
-                            hard_infeasible = true;
-                            if (verbose) {
-                                std::cout << "  [ga_recourse] node " << node_index
-                                    << " structurally infeasible with no ancestor left to blame "
-                                    "(or at the tree root) -> reporting x as infeasible.\n";
-                            }
-                            restart = false;
-                            break;
-                        }
-
-                        // A culprit exists but its own retry budget (or
-                        // the whole-solve budget) is exhausted: don't
-                        // fail the whole x over one stubborn node.
-                        // Charge a large, path-probability-weighted
-                        // penalty instead (mirrors calculate_penalty()'s
-                        // own spirit, promoted to the cross-node level)
-                        // and continue the sweep treating this node as a
-                        // zero-decision leaf.
-                        constexpr double kInfeasibilityPenaltyPerUnit = 1e6;
-                        const double penalty_here = tree_.path_probability(node_index) * kInfeasibilityPenaltyPerUnit;
-                        accrued_penalty_ += penalty_here;
-                        ++num_penalized_nodes_;
-
-                        if (verbose) {
-                            std::cout << "  [ga_recourse] node " << node_index
-                                << " still infeasible after exhausting its backtracking budget -> "
-                                "penalizing (+" << penalty_here << ") instead of failing the whole x.\n";
-                        }
-                        continue;   // local_cost 0 for this node; nothing pushed onward from it
+                if (build.kind == NodeKind::Infeasible) {
+                    infeasible = true;
+                    if (verbose) {
+                        std::cout << "  [ga_recourse] node " << node_index << " structurally infeasible.\n";
                     }
-
-                    double local_cost = 0.0;
-                    if (build.kind == NodeKind::NeedsGA) {
-                        const Solution sol = ga_recourse::solve(build.instance, rng, ga_population_size, ga_generations);
-                        local_cost = sol.cost;
-                        ++num_ga_solves_;
-
-                        InboundMap out;
-                        for (int j = 0; j < build.instance.n; ++j) {
-                            const int a = sol.assign[j];
-                            if (a > 0) {
-                                const int target = build.instance.target_agent[a - 1];
-                                out[target].push_back(build.instance.job_id[j]);
-                            }
-                        }
-                        outbound_by_node[node_index] = std::move(out);
-
-                        if (verbose) {
-                            std::cout << "  [ga_recourse] node " << node_index << ": local cost = " << local_cost << "\n";
-                        }
-                    }
-                    // NodeKind::Trivial: local_cost stays 0, nothing pushed.
-
-                    total += tree_.path_probability(node_index) * local_cost;
+                    break;
                 }
-            }
-        } while (restart && !hard_infeasible);
+                else if (build.kind == NodeKind::NeedsGA) {
+                    const Solution sol = ga_recourse::solve(build.instance, rng, ga_population_size);
+                    local_cost = sol.cost;
+                    ++num_ga_solves_;
 
-        if (hard_infeasible) {
+                    InboundMap out;
+                    for (int j = 0; j < build.instance.n; ++j) {
+                        const int a = sol.assign[j];
+                        if (a > 0) {
+                            const int target = build.instance.target_agent[a - 1];
+                            out[target].push_back(build.instance.job_id[j]);
+                        }
+                    }
+                    outbound_by_node[node_index] = std::move(out);
+
+                    if (verbose) {
+                        std::cout << "  [ga_recourse] node " << node_index << ": local cost = " << local_cost << "\n";
+                    }
+                }
+                // NodeKind::Trivial: local_cost stays 0, nothing pushed.
+
+                total += tree_.path_probability(node_index) * local_cost;
+            }
+        }
+
+        if (infeasible) {
             return -std::numeric_limits<double>::infinity();
         }
-        return total + accrued_penalty_;
+        return total;
     }
 
 } // namespace ga_recourse
