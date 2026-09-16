@@ -55,14 +55,64 @@
 //   reallocate: local cost is exactly 0 and no GA instance is ever
 //   built for that node (mirrors Subproblem::trivial_).
 //
-// STRUCTURAL INFEASIBILITY:
+// STRUCTURAL INFEASIBILITY AND BOUNDED BACKTRACKING:
 //   If a node is over capacity but has no materialized jobs of its own
 //   left to shed (everything over the limit arrived as inbound, which
 //   -- like Subproblem -- is never eligible for a SECOND reallocation)
-//   or has no later agent at all to push to, no policy can fix it: this
-//   mirrors Subproblem's structurally_infeasible_/capacity_is_degenerate_
-//   case, and is reported back as infeasibility of the whole x, not
-//   estimated at 0.
+//   or has no later agent at all to push to, no LOCAL policy at THAT
+//   node can fix it. Rather than failing the whole x outright the
+//   moment this is discovered, solve() blames the nearest ancestor
+//   whose CURRENT decision actually pushed a job into this node's
+//   owner (see find_culprit()) and asks that ancestor to try a
+//   different one of its own already-computed candidate solutions
+//   instead -- see "NODE-LEVEL SOLUTION MEMORY / BOUNDED BACKTRACKING"
+//   below. Only when there is no ancestor to blame at all (the node is
+//   at level 0, or nothing was ever pushed into it -- its own realized
+//   demand alone is already over capacity) is the whole x reported
+//   infeasible (-infinity), same as before this mechanism existed.
+//
+// NODE-LEVEL SOLUTION MEMORY / BOUNDED BACKTRACKING:
+//   Each node's local GA solve doesn't just return ONE best assignment
+//   -- solve() keeps a whole ranked CandidatePool of distinct
+//   alternatives for it (via ga_recourse::solve()'s top_solutions_out
+//   parameter), so a later node's infeasibility can be answered by
+//   picking the blamed node's next-best DIFFERENT candidate, instead of
+//   either failing the whole x outright or paying for a brand-new GA
+//   run every single time this happens:
+//     1. The blamed ("culprit") node's CURRENTLY active candidate is
+//        marked bad: a fixed penalty (kNodePenaltyFactor) is added to
+//        its own cost and remembered (penalties_), so every future pool
+//        built for that node -- including a later full regeneration --
+//        re-applies it. This is a DEMOTION, not an exclusion: a
+//        penalized candidate can still end up chosen again if nothing
+//        better is ever found, but then it visibly carries that large
+//        cost into the total, discouraging (not forbidding) the search
+//        from reusing this x.
+//     2. The pool is re-sorted; its new best entry (rank 0) becomes the
+//        culprit's active choice, and the WHOLE forward sweep restarts
+//        from the root -- cheaply, since every node's pool computed so
+//        far is memoized and simply re-selected without another GA
+//        call, EXCEPT for the culprit's own proper descendants (their
+//        inbound may now differ, since the culprit's outbound may have
+//        changed) -- those pools are invalidated and rebuilt fresh on
+//        the next attempt.
+//     3. Once GAHeuristicParams::ga_max_backtrack_attempts_per_node
+//        distinct candidates at one node have each been tried and
+//        penalized this way (the "top 5", by default), that node's pool
+//        is thrown away and regenerated from scratch via a fresh GA run
+//        (a "full resolve") instead of continuing to cycle through an
+//        exhausted pool -- existing penalties are still re-applied to
+//        the new pool, so previously-blamed assignments stay demoted
+//        even across a regeneration.
+//     4. GAHeuristicParams::ga_max_total_backtracks bounds the OVERALL
+//        number of backtrack events across one solve() call,
+//        guaranteeing termination: if exceeded, x is reported
+//        infeasible (-infinity), same as a node with no ancestor to
+//        blame.
+//   All of this state (candidate_pools_, current_choice_, penalties_,
+//   num_backtracks_, accrued_penalty_) is local to one solve() call --
+//   cleared at its start, never carried over to the next call (e.g. the
+//   next round's different x in heuristic_runner.cpp).
 //
 // TOTAL COST:
 //   total = sum over EVERY node visited of
@@ -72,7 +122,8 @@
 //   total_recourse_cost" section) -- it only relies on how probability
 //   decomposes over the tree, not on how each node's own decision was
 //   computed, so it holds unchanged for a heuristic (GA-decided) node
-//   policy too.
+//   policy too, penalized candidates included (a penalty is just an
+//   inflated local_cost at the node it was applied to).
 //
 // ASSUMPTION (same as Subproblem/master_problem.h): exactly one agent
 // per period. Throws if a level has more than one active agent.
@@ -205,6 +256,19 @@ namespace ga_recourse {
     //   - is_feasible()/calculate_penalty() use the project-wide EPS
     //     tolerance (constants.h) instead of an exact "> cap" comparison.
     //
+    // top_solutions_out / top_solutions_count (NEW): when
+    // top_solutions_out is non-null, it is filled with up to
+    // top_solutions_count DISTINCT (by assignment; cheapest instance of
+    // each duplicate kept) solutions drawn from the SAME final
+    // population used to pick the single returned best, sorted ascending
+    // by cost -- i.e. (*top_solutions_out)[0] always equals the returned
+    // Solution when top_solutions_count >= 1. This is what lets a caller
+    // (RecourseEstimator's node-level candidate pool -- see this file's
+    // "NODE-LEVEL SOLUTION MEMORY" section) fall back to a genuinely
+    // different alternative without paying for another full GA run.
+    // Left at nullptr (default), this call behaves byte-for-byte as
+    // before this parameter existed.
+    //
     // Trailing parameters all have defaults chosen as a middle ground
     // between the two current call sites (mrgap_ga.cpp's whole-instance
     // solve, population/generations closer to ga.cpp's own n=50/
@@ -216,7 +280,8 @@ namespace ga_recourse {
         int population_size = 20, int generations = 30, double mutation_rate = 0.2,
         double decrease_rate = 0.02, int growth_period = 10, int max_m = 5, int max_k = 3,
         int stop_after_stagnation = 100, int threshold_for_worse = 50,
-        std::size_t max_excluded = 50, double time_limit_seconds = 0.0);
+        std::size_t max_excluded = 50, double time_limit_seconds = 0.0,
+        std::vector<Solution>* top_solutions_out = nullptr, std::size_t top_solutions_count = 3);
 
     // --- Node-by-node, forward-only tree walk --------------------------
     // Forward-only, non-anticipative estimate of Q(x). Wraps an
@@ -244,20 +309,57 @@ namespace ga_recourse {
         const std::unordered_map<int, double>& aggregated_leaves() const { return aggregated_leaves_; }
 
         // Number of real GA instances actually solved by the most
-        // recent solve() call -- i.e. nodes that were neither
-        // aggregated away nor individually trivial once their exact
-        // inbound was known. This is the count of "scenarios (or
-        // scenario segments) where some agent is actually overassigned"
-        // the class comment refers to.
+        // recent solve() call -- every FRESH population build (a
+        // node's first visit, or a "full resolve" triggered by bounded
+        // backtracking -- see the file header) counts once; simply
+        // re-selecting an already-computed candidate from an existing
+        // pool does NOT.
         int num_ga_solves() const { return num_ga_solves_; }
 
+        // Number of backtrack EVENTS (one node's child found infeasible,
+        // triggering a penalize-and-retry step at the blamed ancestor --
+        // see the file header's "NODE-LEVEL SOLUTION MEMORY" section)
+        // during the most recent solve() call.
+        int num_backtracks() const { return num_backtracks_; }
+
+        // Number of distinct (node, candidate assignment) pairs
+        // penalized across every node touched by the most recent
+        // solve() call (i.e. the total size of the penalties_ memory --
+        // see the file header). A high count relative to the tree's own
+        // size is a signal that this x is landing close to infeasible.
+        int num_penalized_solutions() const;
+
+        // Total penalty mass (num_penalized_solutions() * kNodePenaltyFactor,
+        // computed incrementally) added across every DISTINCT (node,
+        // candidate) pair penalized during the most recent solve() call.
+        // Does not, by itself, mean the returned total is unreliable --
+        // a penalized candidate only actually contributes this cost to
+        // the returned total if it ends up chosen as some node's final
+        // active solution (see the file header).
+        double accrued_penalty() const { return accrued_penalty_; }
+
         // Runs the sweep and returns the rho-weighted total recourse
-        // cost estimate, or -infinity if some node is structurally
-        // infeasible under x regardless of policy (see file header).
-        // random_seed makes the whole run reproducible: every node's GA
-        // draws from the same engine, consumed as the sweep proceeds.
+        // cost estimate, or -infinity if the backtracking mechanism
+        // above (see the file header's "NODE-LEVEL SOLUTION MEMORY /
+        // BOUNDED BACKTRACKING" section) could not find any way to make
+        // x feasible -- either because some infeasible node has no
+        // ancestor left to blame, or because max_total_backtracks was
+        // exhausted first. random_seed makes the whole run reproducible:
+        // every node's GA (and every later full resolve of it) draws
+        // from the same engine, consumed as the sweep proceeds.
+        //
+        // max_backtrack_attempts_per_node: how many of a blamed node's
+        // own distinct candidate solutions are tried (penalize, re-rank,
+        // retry the sweep) before that node's pool is thrown away and
+        // regenerated from scratch via a fresh GA run (a "full
+        // resolve"). Mirrors GAHeuristicParams::ga_max_backtrack_attempts_per_node.
+        //
+        // max_total_backtracks: hard cap on the total number of
+        // backtrack events across the whole call, guaranteeing
+        // termination. Mirrors GAHeuristicParams::ga_max_total_backtracks.
         double solve(int ga_population_size = 20, int ga_generations = 30,
-            std::uint64_t random_seed = 12345, bool verbose = false);
+            std::uint64_t random_seed = 12345, bool verbose = false,
+            int max_backtrack_attempts_per_node = 5, int max_total_backtracks = 50);
 
         // Inspection-only convenience: enumerates and returns the
         // root-to-leaf SCENARIOS a subsequent solve() call would need to
@@ -288,6 +390,41 @@ namespace ga_recourse {
             Instance instance;   // valid only when kind == NeedsGA
         };
 
+        // --- NODE-LEVEL SOLUTION MEMORY (see file header) -------------------
+
+        // One node's memoized GA output: a ranked (ascending, possibly
+        // penalized, cost) pool of distinct candidate solutions, plus
+        // enough bookkeeping to know when to re-rank vs. regenerate it.
+        struct CandidatePool {
+            Instance gi;                        // this node's own local reallocation instance -- fixed as long as this node's inbound doesn't change; cached so a "full resolve" doesn't need the caller to reconstruct it
+            std::vector<Solution> candidates;   // ascending by (possibly penalized) cost, deduplicated by assignment -- see ga_recourse::solve()'s top_solutions_out parameter
+            std::size_t active_index = 0;       // index into candidates currently in use as this node's chosen decision
+            int attempts = 0;                   // distinct active_index values tried since this pool was last (re)generated -- compared against max_backtrack_attempts_per_node in solve()
+        };
+
+        // Hash functor for a Solution's assign vector, so it can key
+        // penalties_ (std::vector has no default std::hash
+        // specialization). Same order-sensitive combine used elsewhere
+        // in this project (see sa_heuristic.h's OwnerOfHash) -- fine
+        // here since assign[job] is always positional.
+        struct VectorIntHash {
+            std::size_t operator()(const std::vector<int>& v) const noexcept {
+                std::size_t seed = v.size();
+                for (int x : v) {
+                    seed ^= static_cast<std::size_t>(x) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+                }
+                return seed;
+            }
+        };
+
+        // Fixed penalty added to a blamed candidate's own cost the first
+        // time it's marked bad (see the file header) -- matches
+        // ga_recourse::solve()'s own internal penalty_factor magnitude
+        // (see the .cpp's calculate_penalty() default), so a penalized
+        // node-level candidate and a capacity-infeasible whole-instance
+        // GA solution are penalized on the same order of magnitude.
+        static constexpr double kNodePenaltyFactor = 1e6;
+
         const ::Instance& instance_;
         ScenarioTree& tree_;
 
@@ -295,6 +432,33 @@ namespace ga_recourse {
         std::vector<bool> suffix_safe_;                    // see level_max_demand_fits()/compute_suffix_safe()
         std::unordered_map<int, double> aggregated_leaves_;
         int num_ga_solves_ = 0;
+
+        // node_index -> its current candidate pool, populated the first
+        // time this node is visited during a solve() call and kept (or
+        // regenerated -- see the backtrack step in solve()) for the
+        // remainder of that call. Cleared at the start of every solve().
+        std::unordered_map<int, CandidatePool> candidate_pools_;
+
+        // node_index -> the Solution actually chosen for it during the
+        // most recently completed pass over it in the current sweep
+        // attempt (i.e. candidate_pools_[node].candidates[active_index]
+        // at the moment it was last used). Kept so a backtrack step can
+        // look up exactly which assignment to blame at the culprit node.
+        std::unordered_map<int, Solution> current_choice_;
+
+        // node_index -> {assignment -> penalty}. An assignment appearing
+        // here for a node means: choosing it at that node has, at some
+        // point during this solve() call, led to a downstream node being
+        // structurally infeasible. Every candidate pool (freshly built
+        // or regenerated) for that node has this penalty added to that
+        // exact assignment's cost (see apply_penalties_and_sort()), so
+        // it naturally sinks toward the bottom of the ranking --
+        // DISCOURAGED, not excluded (see the file header). Persists for
+        // the entire solve() call; never cleared by a backtrack.
+        std::unordered_map<int, std::unordered_map<std::vector<int>, double, VectorIntHash>> penalties_;
+
+        int num_backtracks_ = 0;
+        double accrued_penalty_ = 0.0;
 
         // True iff, treating EVERY job owned by this level's agent(s) as
         // materializing simultaneously (the worst case, independent of
@@ -330,6 +494,39 @@ namespace ga_recourse {
             const std::unordered_map<int, InboundMap>& outbound_by_node) const;
 
         NodeBuild build_node_instance(int node_index, const InboundMap& inbound) const;
+
+        // --- NODE-LEVEL SOLUTION MEMORY helpers -----------------------------
+
+        // Adds any stored penalty (penalties_[node_index][s.assign]) to
+        // each solution's own cost, in place, then re-sorts `candidates`
+        // ascending by the resulting (possibly-penalized) cost. Called
+        // every time a node's pool is (re)built, so a previously-blamed
+        // assignment stays demoted even across a full regeneration.
+        void apply_penalties_and_sort(int node_index, std::vector<Solution>& candidates) const;
+
+        // Runs a fresh ga_recourse::solve() for `gi` (a "full resolve"
+        // -- see file header), keeps up to `top_k` distinct candidates,
+        // applies penalties_[node_index], and stores the result into
+        // `pool` (also caching `gi` itself, so a LATER regeneration of
+        // this same node doesn't need the caller to reconstruct it).
+        // Increments num_ga_solves_.
+        void regenerate_pool(int node_index, const Instance& gi, std::mt19937_64& rng,
+            int ga_population_size, int ga_generations, int top_k, CandidatePool& pool);
+
+        // True iff node_index is a strict descendant of ancestor (walks
+        // the parent chain via tree_.nodes()[...].parent).
+        bool is_descendant_of(int node_index, int ancestor) const;
+
+        // Finds the nearest strict ancestor of infeasible_node whose
+        // CURRENTLY active outbound decision (outbound_by_node) pushes
+        // at least one job into infeasible_node's own owning agent --
+        // the node to blame for infeasible_node's infeasibility (see
+        // file header). Returns -1 if no such ancestor exists
+        // (infeasible_node is at level 0, or nothing was ever pushed
+        // into it -- the latter meaning the infeasibility is intrinsic
+        // to its own realized demand alone, with no one to blame).
+        int find_culprit(int infeasible_node,
+            const std::unordered_map<int, InboundMap>& outbound_by_node) const;
     };
 
 } // namespace ga_recourse
@@ -339,4 +536,19 @@ struct GAHeuristicParams {
     int ga_generations = 30;
     std::uint64_t ga_random_seed = 12345;
     bool ga_aggregate_trivial_paths = true;   // forwarded to RecourseEstimator::set_aggregate_trivial_paths
+
+    // Bounded backtracking / per-node solution memory, forwarded to
+    // RecourseEstimator::solve() -- see that class's own file header,
+    // "NODE-LEVEL SOLUTION MEMORY / BOUNDED BACKTRACKING" section, for
+    // the full mechanism.
+    //
+    // ga_max_backtrack_attempts_per_node: how many of a blamed node's
+    // own distinct candidate solutions are tried (penalized, re-ranked,
+    // retried) before that node is fully resolved (a fresh GA run)
+    // instead.
+    //
+    // ga_max_total_backtracks: hard cap on the total number of
+    // backtrack events for one solve() call -- guarantees termination.
+    int ga_max_backtrack_attempts_per_node = 5;
+    int ga_max_total_backtracks = 50;
 };

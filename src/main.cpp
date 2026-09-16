@@ -48,30 +48,29 @@ int main() {
 	const double time_limit_seconds = 300.0;
 
 	std::vector<std::string> instance_names = {
-		"benchmark_2_15_3-1",
+		//"benchmark_2_11_3-2",
+		//"benchmark_2_11_3-3",
+		//"benchmark_2_11_3-4",
 		"benchmark_2_15_3-2",
-		"benchmark_2_15_3-3",
-		"benchmark_2_15_3-4",
-		"benchmark_2_15_3-5",
 	};
 
-	/*for (const auto& name : instance_names) {
+	for (const auto& name : instance_names) {
 		std::cout << "\n========== running instance: " << name << " ==========\n";
 		run_nested_lbbd(name, export_models, aggregate_trivial_paths, time_limit_seconds);
-	}*/
+	}
 
 	// ================ HEURISTIC SOLVER ================
 
-	//const std::vector<std::string> instance_names = {
-	//	"benchmark_2_05_3-1",
-	//};
-	//
-	//const double time_limit_seconds = 300.0;
+	/*const std::vector<std::string> instance_names = {
+		"benchmark_2_05_3-1",
+	};
+	
+	const double time_limit_seconds = 300.0;*/
 
-	for (const auto& name : instance_names) {
+	/*for (const auto& name : instance_names) {
 		std::cout << "\n========== Running instance: " << name << " ==========\n";
 		run_heuristic(name, HeuristicRunnerParams(), time_limit_seconds);
-	}
+	}*/
 
 
 	return 0;

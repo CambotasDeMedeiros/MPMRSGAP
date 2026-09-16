@@ -95,7 +95,7 @@
 struct SAHeuristicParams {
     double initial_temperature = 100.0;    // T0
     double cooling_rate = 0.995;          // geometric: T <- T * cooling_rate, applied once per outer iteration
-    int max_iterations = 1000;            // number of candidate moves attempted
+    int max_iterations = 100;            // number of candidate moves attempted
     int max_infeasible_redraws = 50;      // per iteration, how many times to redraw a move that violates the hard last-period capacity constraint before giving up on that iteration entirely
     std::uint64_t random_seed = 12345;
     bool verbose = true;                  // print progress every 50 iterations

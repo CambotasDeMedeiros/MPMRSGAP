@@ -151,6 +151,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
             if (effective_params.verbose) {
                 std::cout << "  [round " << round << "] x is structurally infeasible under the TRUE "
                     "(non-anticipative) recourse model -- discarding this round's incumbent.\n";
+				std::cout << "    (revenue = " << sa_result.revenue << ", TRUE recourse = " << true_recourse << ")\n";
             }
         }
         else {
@@ -167,6 +168,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
                 result.revenue = sa_result.revenue;
                 result.recourse_cost = true_recourse;
                 result.objective_value = true_objective;
+                current_x = sa_result.x;
             }
         }
 
@@ -185,7 +187,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
         have_previous_owner_of = true;
 
         // Seed the next round from this round's x.
-        current_x = sa_result.x;
+        //current_x = 
     }
 
     result.feasible = have_best;

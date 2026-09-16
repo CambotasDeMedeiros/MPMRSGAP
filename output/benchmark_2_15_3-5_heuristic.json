@@ -5,13 +5,13 @@
     "revenue": 502,
     "recourse_cost": 0,
     "objective": 502,
-    "outer_rounds_run": 17,
-    "cache_size": 16,
-    "time_sec": 158.3025243
+    "outer_rounds_run": 2,
+    "cache_size": 1,
+    "time_sec": 3.2894763
   },
   "mrgap": {
     "objective": 502,
-    "time_sec": 0.0017603
+    "time_sec": 1.3657166
   },
   "MPMRSGAP assignment": [],
   "MRGAP assignment": [{"job": 0, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 6, "agent": 0}, {"job": 7, "agent": 0}, {"job": 10, "agent": 0}, {"job": 12, "agent": 0}, {"job": 14, "agent": 0}, {"job": 1, "agent": 1}, {"job": 2, "agent": 1}, {"job": 5, "agent": 1}, {"job": 8, "agent": 1}, {"job": 9, "agent": 1}, {"job": 11, "agent": 1}, {"job": 13, "agent": 1}]

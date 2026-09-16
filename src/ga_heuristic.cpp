@@ -2,7 +2,8 @@
 // -----------------------------------------------------------------------
 // See ga_recourse.h for the design rationale (non-anticipativity via
 // per-node solving, "infinite" target capacity, trivial-node skipping,
-// the rho-weighted total-cost identity).
+// the rho-weighted total-cost identity, and -- new in this revision --
+// node-level solution memory / bounded backtracking).
 // -----------------------------------------------------------------------
 #include "../include/ga_heuristic.h"
 #include "../include/constants.h"
@@ -508,7 +509,8 @@ namespace ga_recourse {
         int population_size, int generations, double mutation_rate,
         double decrease_rate, int growth_period, int max_m, int max_k,
         int stop_after_stagnation, int threshold_for_worse,
-        std::size_t max_excluded, double time_limit_seconds) {
+        std::size_t max_excluded, double time_limit_seconds,
+        std::vector<Solution>* top_solutions_out, std::size_t top_solutions_count) {
 
         const double penalty_factor = 1e6;   // matches calculate_penalty()'s own default
 
@@ -610,12 +612,45 @@ namespace ga_recourse {
             }
         }
 
+        // --- Optional: report up to `top_solutions_count` distinct (by
+        // assignment) solutions from the SAME final population P used to
+        // pick the single best below, ascending by cost -- so
+        // (*top_solutions_out)[0] always equals the returned Solution
+        // when top_solutions_count >= 1. This is what lets a caller
+        // (RecourseEstimator's node-level candidate pool -- see
+        // ga_heuristic.h) fall back to a genuinely different alternative
+        // without paying for another full GA run. Left untouched when
+        // top_solutions_out is nullptr (the default) -- this call is
+        // then byte-for-byte identical to before this parameter existed.
+        if (top_solutions_out) {
+            std::vector<Solution> unique_sorted;
+            unique_sorted.reserve(P.size());
+            for (const Solution& s : P) {
+                auto it = std::find_if(unique_sorted.begin(), unique_sorted.end(),
+                    [&](const Solution& u) { return is_same_solution(u, s); });
+                if (it == unique_sorted.end()) {
+                    unique_sorted.push_back(s);
+                }
+                else if (s.cost < it->cost) {
+                    *it = s;
+                }
+            }
+            std::sort(unique_sorted.begin(), unique_sorted.end(),
+                [](const Solution& a, const Solution& b) { return a.cost < b.cost; });
+            if (unique_sorted.size() > top_solutions_count) {
+                unique_sorted.resize(top_solutions_count);
+            }
+            *top_solutions_out = std::move(unique_sorted);
+        }
+
         return *std::min_element(P.begin(), P.end(),
             [](const Solution& a, const Solution& b) { return a.cost < b.cost; });
     }
 
     // ------------------------------------------------------------------
-    // RecourseEstimator: forward-only, node-by-node sweep.
+    // RecourseEstimator: forward-only, node-by-node sweep, with
+    // node-level solution memory / bounded backtracking -- see
+    // ga_heuristic.h's file header for the full design.
     // ------------------------------------------------------------------
 
     RecourseEstimator::RecourseEstimator(const ::Instance& instance, ScenarioTree& tree)
@@ -807,7 +842,10 @@ namespace ga_recourse {
             // shed (everything over the limit is either fixed inbound --
             // never eligible for a second reallocation, same as
             // Subproblem -- or there's simply nowhere later to push to).
-            // No policy can fix this.
+            // No LOCAL policy can fix this -- see build node's own
+            // NODE-LEVEL SOLUTION MEMORY / BOUNDED BACKTRACKING doc in
+            // ga_heuristic.h for how solve() handles this by blaming an
+            // ancestor instead of failing outright.
             result.kind = NodeKind::Infeasible;
             return result;
         }
@@ -845,26 +883,104 @@ namespace ga_recourse {
         return result;
     }
 
+    // --- NODE-LEVEL SOLUTION MEMORY helpers ---------------------------------
+
+    void RecourseEstimator::apply_penalties_and_sort(int node_index, std::vector<Solution>& candidates) const {
+        auto pen_it = penalties_.find(node_index);
+        if (pen_it != penalties_.end()) {
+            for (Solution& s : candidates) {
+                auto it = pen_it->second.find(s.assign);
+                if (it != pen_it->second.end()) {
+                    s.cost += it->second;
+                }
+            }
+        }
+        std::sort(candidates.begin(), candidates.end(),
+            [](const Solution& a, const Solution& b) { return a.cost < b.cost; });
+    }
+
+    void RecourseEstimator::regenerate_pool(int node_index, const Instance& gi, std::mt19937_64& rng,
+        int ga_population_size, int ga_generations, int top_k, CandidatePool& pool) {
+
+        pool.gi = gi;
+
+        std::vector<Solution> top;
+        // Same defaults ga_recourse::solve()'s own header declares for
+        // every parameter this call doesn't otherwise override --
+        // passed explicitly here only because top_solutions_out/
+        // top_solutions_count sit after them.
+        ga_recourse::solve(gi, rng, ga_population_size, ga_generations,
+            /*mutation_rate=*/0.2, /*decrease_rate=*/0.02, /*growth_period=*/10,
+            /*max_m=*/5, /*max_k=*/3, /*stop_after_stagnation=*/100, /*threshold_for_worse=*/50,
+            /*max_excluded=*/50, /*time_limit_seconds=*/0.0,
+            &top, static_cast<std::size_t>(std::max(1, top_k)));
+
+        apply_penalties_and_sort(node_index, top);
+
+        pool.candidates = std::move(top);
+        pool.active_index = 0;
+        pool.attempts = 1;
+
+        ++num_ga_solves_;
+    }
+
+    bool RecourseEstimator::is_descendant_of(int node_index, int ancestor) const {
+        int current = tree_.nodes()[node_index].parent;
+        while (current != -1) {
+            if (current == ancestor) return true;
+            current = tree_.nodes()[current].parent;
+        }
+        return false;
+    }
+
+    int RecourseEstimator::find_culprit(int infeasible_node,
+        const std::unordered_map<int, InboundMap>& outbound_by_node) const {
+
+        const ScenarioNode& node = tree_.nodes()[infeasible_node];
+        const LevelInfo& lvl = tree_.levels()[node.level_index];
+        if (lvl.agents.empty()) {
+            return -1;   // shouldn't happen -- build_node_instance() only returns Infeasible for a real owner
+        }
+        const int owner = lvl.agents[0];
+
+        int current = node.parent;
+        while (current != -1) {
+            auto it = outbound_by_node.find(current);
+            if (it != outbound_by_node.end()) {
+                auto tgt_it = it->second.find(owner);
+                if (tgt_it != it->second.end() && !tgt_it->second.empty()) {
+                    return current;
+                }
+            }
+            current = tree_.nodes()[current].parent;
+        }
+        return -1;
+    }
+
+    int RecourseEstimator::num_penalized_solutions() const {
+        int count = 0;
+        for (const auto& [node_index, per_node] : penalties_) {
+            count += static_cast<int>(per_node.size());
+        }
+        return count;
+    }
+
     double RecourseEstimator::solve(int ga_population_size, int ga_generations,
-        std::uint64_t random_seed, bool verbose) {
+        std::uint64_t random_seed, bool verbose,
+        int max_backtrack_attempts_per_node, int max_total_backtracks) {
 
         tree_.build_levels();
         std::mt19937_64 rng(random_seed);
         num_ga_solves_ = 0;
+        num_backtracks_ = 0;
+        accrued_penalty_ = 0.0;
+        candidate_pools_.clear();
+        current_choice_.clear();
+        penalties_.clear();
 
-        // Aggregated leaves contribute exactly 0 cost by construction
-        // (see file header) -- their probability mass still counts
-        // towards the total probability accounted for, but never
-        // touches a GA. build_tree() already excludes them from the
-        // per-level node lists returned below, so nothing further is
-        // needed here for them besides (optionally) reporting.
         const std::vector<std::vector<int>> level_nodes = build_tree();
         const int num_levels = static_cast<int>(level_nodes.size());
-
-        std::unordered_map<int, InboundMap> outbound_by_node;   // node -> {target agent -> jobs it pushed there}
-
-        double total = 0.0;
-        bool infeasible = false;
+        const int top_k = std::max(1, max_backtrack_attempts_per_node);
 
         if (verbose && aggregate_trivial_paths_ && !aggregated_leaves_.empty()) {
             double merged_probability = 0.0;
@@ -874,49 +990,162 @@ namespace ga_recourse {
                 << " probability mass -- no GA needed there.\n";
         }
 
-        for (int level_index = 0; level_index < num_levels && !infeasible; ++level_index) {
-            for (int node_index : level_nodes[level_index]) {
-                const InboundMap inbound = compute_inbound(node_index, outbound_by_node);
-                NodeBuild build = build_node_instance(node_index, inbound);
+        // --- Attempt loop: each iteration is one full forward sweep of
+        // the tree. It succeeds (returns) the moment no node is found
+        // infeasible; otherwise it backtracks to the nearest ancestor
+        // responsible (see find_culprit()), penalizes that ancestor's
+        // current choice, and retries -- see ga_heuristic.h's file
+        // header for the full "NODE-LEVEL SOLUTION MEMORY / BOUNDED
+        // BACKTRACKING" design. Every node whose pool is still valid
+        // from a prior attempt is re-selected for free (no new GA call)
+        // -- only a node visited for the first time, or a proper
+        // descendant of the most recently backtracked-to culprit, pays
+        // for one.
+        while (true) {
+            std::unordered_map<int, InboundMap> outbound_by_node;
+            double total = 0.0;
+            int infeasible_node = -1;
 
-                double local_cost = 0.0;
+            for (int level_index = 0; level_index < num_levels && infeasible_node == -1; ++level_index) {
+                for (int node_index : level_nodes[level_index]) {
+                    const InboundMap inbound = compute_inbound(node_index, outbound_by_node);
+                    NodeBuild build = build_node_instance(node_index, inbound);
 
-                if (build.kind == NodeKind::Infeasible) {
-                    infeasible = true;
-                    if (verbose) {
-                        std::cout << "  [ga_recourse] node " << node_index << " structurally infeasible.\n";
+                    double local_cost = 0.0;
+
+                    if (build.kind == NodeKind::Infeasible) {
+                        infeasible_node = node_index;
+                        if (verbose) {
+                            std::cout << "  [ga_recourse] node " << node_index
+                                << " structurally infeasible given current inbound -- backtracking.\n";
+                        }
+                        break;
                     }
-                    break;
-                }
-                else if (build.kind == NodeKind::NeedsGA) {
-                    const Solution sol = ga_recourse::solve(build.instance, rng, ga_population_size);
-                    local_cost = sol.cost;
-                    ++num_ga_solves_;
+                    else if (build.kind == NodeKind::NeedsGA) {
+                        auto pool_it = candidate_pools_.find(node_index);
+                        if (pool_it == candidate_pools_.end()) {
+                            CandidatePool new_pool;
+                            regenerate_pool(node_index, build.instance, rng,
+                                ga_population_size, ga_generations, top_k, new_pool);
+                            pool_it = candidate_pools_.emplace(node_index, std::move(new_pool)).first;
+                        }
 
-                    InboundMap out;
-                    for (int j = 0; j < build.instance.n; ++j) {
-                        const int a = sol.assign[j];
-                        if (a > 0) {
-                            const int target = build.instance.target_agent[a - 1];
-                            out[target].push_back(build.instance.job_id[j]);
+                        CandidatePool& pool = pool_it->second;
+                        const Solution& chosen = pool.candidates[pool.active_index];
+                        current_choice_[node_index] = chosen;
+                        local_cost = chosen.cost;
+
+                        InboundMap out;
+                        for (int j = 0; j < build.instance.n; ++j) {
+                            const int a = chosen.assign[j];
+                            if (a > 0) {
+                                const int target = build.instance.target_agent[a - 1];
+                                out[target].push_back(build.instance.job_id[j]);
+                            }
+                        }
+                        outbound_by_node[node_index] = std::move(out);
+
+                        if (verbose) {
+                            std::cout << "  [ga_recourse] node " << node_index << ": local cost = " << local_cost
+                                << " (candidate rank " << pool.active_index << " of " << pool.candidates.size() << ")\n";
                         }
                     }
-                    outbound_by_node[node_index] = std::move(out);
+                    // NodeKind::Trivial: local_cost stays 0, nothing pushed.
 
-                    if (verbose) {
-                        std::cout << "  [ga_recourse] node " << node_index << ": local cost = " << local_cost << "\n";
-                    }
+                    total += tree_.path_probability(node_index) * local_cost;
                 }
-                // NodeKind::Trivial: local_cost stays 0, nothing pushed.
+            }
 
-                total += tree_.path_probability(node_index) * local_cost;
+            if (infeasible_node == -1) {
+                return total;   // this attempt's sweep is fully feasible -- done
+            }
+
+            // --- Backtrack ---------------------------------------------
+            const int culprit = find_culprit(infeasible_node, outbound_by_node);
+            if (culprit == -1) {
+                if (verbose) {
+                    std::cout << "  [ga_recourse] node " << infeasible_node
+                        << " has no ancestor to blame (level 0, or its own realized demand alone "
+                        "is already over capacity) -- x is structurally infeasible.\n";
+                }
+                return -std::numeric_limits<double>::infinity();
+            }
+
+            ++num_backtracks_;
+            if (num_backtracks_ > max_total_backtracks) {
+                if (verbose) {
+                    std::cout << "  [ga_recourse] backtrack budget (" << max_total_backtracks
+                        << ") exhausted -- giving up on this x.\n";
+                }
+                return -std::numeric_limits<double>::infinity();
+            }
+
+            CandidatePool& culprit_pool = candidate_pools_.at(culprit);
+            const Solution bad_solution = culprit_pool.candidates[culprit_pool.active_index];   // copy: pool may be replaced below
+
+            // Mark this exact (node, assignment) pair bad, permanently,
+            // for the rest of this solve() call -- idempotent: a repeat
+            // offender (the same candidate blamed again later, e.g.
+            // after reappearing in a regenerated pool) is not
+            // re-penalized a second time.
+            double& penalty = penalties_[culprit][bad_solution.assign];
+            if (penalty == 0.0) {
+                penalty = kNodePenaltyFactor;
+                accrued_penalty_ += kNodePenaltyFactor;
+                culprit_pool.candidates[culprit_pool.active_index].cost += kNodePenaltyFactor;
+            }
+
+            // Re-rank: the penalized entry sinks toward the bottom, and
+            // whatever is now cheapest (rank 0) becomes the culprit's
+            // new active choice -- this IS "the next best DIFFERENT
+            // solution" the caller asked for, with no extra GA call.
+            std::sort(culprit_pool.candidates.begin(), culprit_pool.candidates.end(),
+                [](const Solution& a, const Solution& b) { return a.cost < b.cost; });
+            culprit_pool.active_index = 0;
+            ++culprit_pool.attempts;
+
+            if (verbose) {
+                std::cout << "  [ga_recourse] node " << culprit << ": penalized a candidate solution "
+                    "(child node " << infeasible_node << " was infeasible under it); "
+                    << culprit_pool.attempts << "/" << max_backtrack_attempts_per_node
+                    << " alternates tried since the last full resolve.\n";
+            }
+
+            if (culprit_pool.attempts > max_backtrack_attempts_per_node) {
+                // Top-K alternates all penalized -- resolve: throw the
+                // pool away and regenerate it from scratch via a fresh
+                // GA run. Existing penalties (including the one just
+                // added above) are re-applied to the new pool by
+                // regenerate_pool() -> apply_penalties_and_sort(), so a
+                // previously-blamed assignment stays demoted even if the
+                // GA rediscovers it.
+                if (verbose) {
+                    std::cout << "  [ga_recourse] node " << culprit << ": top "
+                        << max_backtrack_attempts_per_node << " alternates all penalized -- "
+                        "resolving (fresh GA run) instead.\n";
+                }
+                CandidatePool fresh;
+                regenerate_pool(culprit, culprit_pool.gi, rng, ga_population_size, ga_generations, top_k, fresh);
+                culprit_pool = std::move(fresh);
+            }
+
+            // Any already-computed pool for a proper descendant of
+            // culprit was built against inbound that may no longer
+            // hold (culprit's own outbound may have changed) -- discard
+            // it so the next attempt recomputes it from scratch under
+            // the NEW inbound. Every node NOT descended from culprit
+            // (including every node visited before it this sweep) is
+            // completely unaffected and gets reused for free.
+            for (auto it = candidate_pools_.begin(); it != candidate_pools_.end(); ) {
+                if (it->first != culprit && is_descendant_of(it->first, culprit)) {
+                    current_choice_.erase(it->first);
+                    it = candidate_pools_.erase(it);
+                }
+                else {
+                    ++it;
+                }
             }
         }
-
-        if (infeasible) {
-            return -std::numeric_limits<double>::infinity();
-        }
-        return total;
     }
 
 } // namespace ga_recourse

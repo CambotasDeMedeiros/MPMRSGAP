@@ -133,7 +133,6 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
                 + std::to_string(owners_found) + ").");
         }
     }
-
     const std::vector<int> last_period_agents = identify_last_period_agents(instance);
     std::unordered_map<int, std::vector<double>> usage =
         compute_last_period_usage(instance, owner_of, last_period_agents);
@@ -157,6 +156,7 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     // only fall back to the cheap RelaxedSubproblem estimate otherwise
     // (see sa_heuristic.h's "OPTIONAL RECOURSE CACHE" section).
     double current_revenue = compute_revenue(instance, owner_of);
+
     double initial_q_hat;
     bool initial_is_true = try_cache_lookup(recourse_cache, owner_of, &initial_q_hat);
     if (!initial_is_true) {
