@@ -9,8 +9,10 @@
 int main() {
 
 	// TO DO:
-	// Remove the seed from the GA and the SA. There should be only one seed for the whole program. The seed should be set in the main function and passed to the GA and SA. This will allow to have a reproducible behavior of the code.
-	// Check if the recourese GA does simulate the sourdough starter as in the original file.
+	// Have a hard constraint for time limit in the heuristic solver.
+	// Update README.
+	// Have a single global seed for the heuristic solver. The current code has two different seeds for the SA and GA heuristics. This is not ideal because it makes it difficult to reproduce results. The global seed should be used to seed both the SA and GA heuristics.
+	// Update the parameters of the GA. The GA heuristic takes many parameters as arguments but many of them are not defined in the parameters of the heuristic solver. This makes it difficult to reproduce results. The parameters of the GA should be defined in the parameters of the heuristic solver.
 
 	// CORE ASSUMPTIONS:
 	// Thre must only be one agent per period. If more than one agent is in a period, then the model is not valid. The W variables were not designed for this case. Changes in the code must be made.
@@ -45,12 +47,12 @@ int main() {
 	
 	const bool export_models = false;
 	const bool aggregate_trivial_paths = true;
-	const double time_limit_seconds = 300.0;
+	double time_limit_seconds = 60 * 60 * 3;
 
 	std::vector<std::string> instance_names = {
-		//"benchmark_2_11_3-2",
-		//"benchmark_2_11_3-3",
-		//"benchmark_2_11_3-4",
+		"benchmark_2_11_3-2",
+		"benchmark_2_11_3-3",
+		"benchmark_2_11_3-4",
 		"benchmark_2_15_3-2",
 	};
 
@@ -63,14 +65,14 @@ int main() {
 
 	/*const std::vector<std::string> instance_names = {
 		"benchmark_2_05_3-1",
-	};
+	};*/
 	
-	const double time_limit_seconds = 300.0;*/
+	time_limit_seconds = 60 * 5;
 
-	/*for (const auto& name : instance_names) {
+	for (const auto& name : instance_names) {
 		std::cout << "\n========== Running instance: " << name << " ==========\n";
 		run_heuristic(name, HeuristicRunnerParams(), time_limit_seconds);
-	}*/
+	}
 
 
 	return 0;

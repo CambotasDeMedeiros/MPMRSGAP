@@ -55,9 +55,6 @@
     <ClInclude Include="include\subproblem.h" />
     <ClInclude Include="include\tree_solver.h" />
   </ItemGroup>
-  <ItemGroup>
-    <Text Include="instances\mpmrsgap_01.txt" />
-  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

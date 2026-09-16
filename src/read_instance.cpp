@@ -20,7 +20,7 @@ Instance read_instance(const std::string& instance_name) {
     // See generate_instance.py for the full description of every parameter.
     // -----------------------------------------------------------------------
 
-    const std::string path = "instances\\" + instance_name + ".txt";
+    const std::string path = "instances/" + instance_name + ".txt";
 
     std::ifstream in(path);
     if (!in.is_open()) {
@@ -39,7 +39,7 @@ Instance read_instance(const std::string& instance_name) {
     // t_i
     inst.t.resize(nN);
     for (int i = 0; i < nN; ++i) {
-        inst.t[i] = read_token<int>(in, "t_i");
+        inst.t[i] = read_token<int>(in, "t_i"); 
     }
 
     // p_r
