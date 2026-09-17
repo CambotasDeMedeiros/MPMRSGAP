@@ -452,6 +452,8 @@ bool Subproblem::solve() {
         throw std::logic_error("Subproblem::solve() called before build().");
     }
 
+    //std::cout << "Subproblem::solve(): solving subproblem " << id_.i << ", " << id_.s << "...\n";
+
     if (!has_variables_) {
         // Nothing for CPLEX to decide: no w (this level owns no jobs, or
         // has nowhere later to push them) and no theta_t (no children).

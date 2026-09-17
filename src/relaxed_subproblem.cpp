@@ -232,6 +232,8 @@ double RelaxedSubproblem::solve(const std::vector<std::vector<double>>& x_soluti
     reset_environment();
     build(x_solution);
 
+	//std::cout << "RelaxedSubproblem::solve() solving...\n";
+
     const int nN = instance_.nN;
     const int nR = instance_.nR;
 

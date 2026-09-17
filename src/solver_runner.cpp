@@ -168,9 +168,9 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         }
 
         const MasterSolution* sol = &master.get_solution();
-        std::cout << "\n\nIteration " << iteration
-            << " | master objective = " << sol->objective_value
-            << " | cuts so far = " << master.num_cuts() << "\n";
+        //std::cout << "\n\nIteration " << iteration
+        //    << " | master objective = " << sol->objective_value
+        //    << " | cuts so far = " << master.num_cuts() << "\n";
 
         // --- UB: master's own relaxed objective is always a valid upper
         // bound on the true optimum, since theta is only ever
@@ -180,9 +180,9 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         master.UB = std::min(master.UB, sol->objective_value);
         master.converged = (master.UB - master.LB <= gap_tolerance);
 
-        std::cout << "\tLB = " << master.LB << ", UB = " << master.UB << " Gap = "
-            << (master.UB - master.LB) / master.LB * 100.0 << "% "
-            << (master.converged ? "  (converged)" : "") << "\n\n";
+        std::cout << "\nIteration " << iteration << "| LB = " << master.LB << ", UB = " 
+            << master.UB << " | Gap = " << (master.UB - master.LB) / master.LB * 100.0 
+            << "% " << (master.converged ? "  (converged)" : "") << "\n\n";
 
         if (master.converged) {
             have_best = true;   // the incumbent best_x is still valid, no need to re-evaluate it
@@ -275,6 +275,9 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
             sol = &master.get_solution();
             master.UB = std::min(master.UB, sol->objective_value);
             master.converged = (master.UB - master.LB <= gap_tolerance);
+            std::cout << "\nIteration " << iteration << "| LB = " << master.LB << ", UB = "
+                << master.UB << " | Gap = " << (master.UB - master.LB) / master.LB * 100.0
+                << "% " << (master.converged ? "  (converged)" : "") << "\n\n";
 
             /*std::cout << "  -> re-solved master after pruning cut #" << prune_iter
                 << " | objective = " << sol->objective_value

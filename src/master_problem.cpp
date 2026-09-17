@@ -115,6 +115,7 @@ void MasterProblem::build() {
     model_.add(capacity_constraints_);
 
     cplex_.extract(model_);
+    cplex_.setParam(IloCplex::Param::Advance, 0);
     set_verbose(false);
 
     built_ = true;
@@ -286,6 +287,8 @@ bool MasterProblem::solve() {
     if (!built_) {
         throw std::logic_error("MasterProblem::solve() called before build().");
     }
+
+	//std::cout << "MasterProblem::solve(): solving...\n";
 
     bool ok = cplex_.solve();
     last_solution_.feasible = ok;

@@ -7,7 +7,7 @@
 // -----------------------------------------------------------------------
 #include "../include/tree_solver.h"
 #include "../include/constants.h"
-#include "../include/master_problem.h"   // full definition needed here to read get_solution()/LB/UB
+#include "../include/master_problem.h"
 
 #include <cmath>
 #include <iostream>
@@ -350,6 +350,16 @@ void TreeSolver::process_backward(int level_index) {
         if (is_aggregated(node_index)) {
             // No Subproblem exists for this node (or anything below
             // it) -- nothing to re-solve or cut here.
+            continue;
+        }
+
+        auto sp_it = subproblems_.find(node_index);
+        if (sp_it == subproblems_.end()) {
+            // Never built -- blocked by an infeasible ancestor at the time
+            // process_forward ran on this level (see classify_level's
+            // blocked_by_ancestor handling). Nothing to backward-process
+            // yet; it'll get built once the ancestor becomes feasible
+            // again and this level is redescended into.
             continue;
         }
 
