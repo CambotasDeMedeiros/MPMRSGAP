@@ -13,6 +13,7 @@ int main() {
 	// Update README.
 	// Have a single global seed for the heuristic solver. The current code has two different seeds for the SA and GA heuristics. This is not ideal because it makes it difficult to reproduce results. The global seed should be used to seed both the SA and GA heuristics.
 	// Update the parameters of the GA. The GA heuristic takes many parameters as arguments but many of them are not defined in the parameters of the heuristic solver. This makes it difficult to reproduce results. The parameters of the GA should be defined in the parameters of the heuristic solver.
+	// Delete nodes in the heuristic.
 
 	// KNOWN (POTENTIAL) BUGS:
 	// For instance "benchmark_4_15_3-1", an error is thrown when the leaf nodes are reached and the algorithm is trying to go back. ERROR:  terminate called after throwing an instance of 'std::out_of_range' \n what() : unordered_map::at \n srun : error: mem001: task 0 : Aborted(core dumped)
@@ -70,12 +71,12 @@ int main() {
 		"benchmark_2_05_3-1",
 	};*/
 	
-	//time_limit_seconds = 60 * 5;
-	//
-	//for (const auto& name : instance_names) {
-	//	std::cout << "\n========== Running instance: " << name << " ==========\n";
-	//	run_heuristic(name, HeuristicRunnerParams(), time_limit_seconds);
-	//}
+	time_limit_seconds = 60 * 5;
+	
+	for (const auto& name : instance_names) {
+		std::cout << "\n========== Running instance: " << name << " ==========\n";
+		run_heuristic(name, HeuristicRunnerParams(), time_limit_seconds);
+	}
 
 
 	return 0;

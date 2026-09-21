@@ -13,108 +13,131 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="Header Files\nlbbd">
+      <UniqueIdentifier>{74e779de-2bfc-44ad-9850-af27b33adb01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\heuristic">
+      <UniqueIdentifier>{a00cff02-40be-4012-9f8a-f9a3339bd8b1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\data">
+      <UniqueIdentifier>{3767b82e-953d-4dff-a5f9-52c0e8b8d226}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\data">
+      <UniqueIdentifier>{e426f1bc-8bdc-4ff1-a3f9-edc812b16f7f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\nlbbd">
+      <UniqueIdentifier>{77d1e0aa-2468-4a25-a616-606dd603e24e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\heuristic">
+      <UniqueIdentifier>{0fe9fd47-cf8d-4230-906c-e43d331a28cb}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\read_instance.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="src\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\read_instance.cpp">
+      <Filter>Source Files\data</Filter>
+    </ClCompile>
     <ClCompile Include="src\master_problem.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\scenario_tree.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\subproblem.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\tree_solver.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\solution_printer.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\nlbbd</Filter>
     </ClCompile>
     <ClCompile Include="src\mrgap.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\relaxed_subproblem.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\solver_runner.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\results_export.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\sa_heuristic.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\heuristic_runner.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\ga_heuristic.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\heuristic_results_export.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\nlbbd</Filter>
     </ClCompile>
     <ClCompile Include="src\mrgap_ga.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\relaxed_subproblem.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\results_export.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scenario_tree.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\solution_printer.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\solver_runner.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\subproblem.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\tree_solver.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sa_heuristic.cpp">
+      <Filter>Source Files\heuristic</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ga_heuristic.cpp">
+      <Filter>Source Files\heuristic</Filter>
+    </ClCompile>
+    <ClCompile Include="src\heuristic_results_export.cpp">
+      <Filter>Source Files\heuristic</Filter>
+    </ClCompile>
+    <ClCompile Include="src\heuristic_runner.cpp">
+      <Filter>Source Files\heuristic</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\read_instance.h">
-      <Filter>Header Files</Filter>
+    <ClInclude Include="include\cut_types.h">
+      <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
     <ClInclude Include="include\master_problem.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\constants.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\scenario_tree.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\subproblem.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\cut_types.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\tree_solver.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\solution_printer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
     <ClInclude Include="include\mrgap.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\relaxed_subproblem.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\solver_runner.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\results_export.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\sa_heuristic.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\heuristic_runner.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\ga_heuristic.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\heuristic_results_export.h">
-      <Filter>Header Files</Filter>
+      <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
     <ClInclude Include="include\mrgap_ga.h">
-      <Filter>Header Files</Filter>
+      <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
+    <ClInclude Include="include\relaxed_subproblem.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\results_export.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\scenario_tree.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\solution_printer.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\solver_runner.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\subproblem.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\tree_solver.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ga_heuristic.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\heuristic_results_export.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\heuristic_runner.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\sa_heuristic.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\constants.h">
+      <Filter>Header Files\data</Filter>
+    </ClInclude>
+    <ClInclude Include="include\read_instance.h">
+      <Filter>Header Files\data</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
 </Project>

@@ -325,6 +325,12 @@ void TreeSolver::process_forward(int level_index) {
             // objective already IS the exact cost.
             sp.UB = sp.LB;
             sp.converged = true;
+            if (release_converged_environments_) {
+                sp.release_environment();
+            }
+            if (sp.converged && release_converged_environments_) {
+                sp.release_environment();
+            }
         }
         else {
             // Can't know yet -- this level's children haven't been
@@ -457,6 +463,10 @@ void TreeSolver::process_backward(int level_index) {
             // summed here from their real solved values.
             sp.UB = sp.get_local_cost() + children_sum;
             sp.converged = std::abs(sp.UB - sp.LB) < EPS;
+        }
+
+        if (sp.converged && release_converged_environments_) {
+            sp.release_environment();
         }
 
         // --- Report: reads only already-finalized fields ---
@@ -804,4 +814,10 @@ std::vector<ScenarioSolution> TreeSolver::per_scenario_solutions() const {
     }
 
     return result;
+}
+
+void TreeSolver::release_all_environments() {
+    for (auto& [node_index, sp] : subproblems_) {
+        if (!sp->is_environment_released()) sp->release_environment();
+    }
 }

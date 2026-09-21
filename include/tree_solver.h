@@ -333,6 +333,34 @@ public:
     // collide.
     void export_all_subproblems(const std::string& dir, const std::string& prefix = "") const;
 
+    // ON by default (unlike aggregate_trivial_paths_): the moment a node
+    // is proven converged, its Subproblem's CPLEX environment is ended
+    // immediately (Subproblem::release_environment()) instead of staying
+    // resident until this whole TreeSolver is destroyed. This bounds the
+    // number of SIMULTANEOUSLY open CPLEX environments by the sweep's
+    // current frontier width rather than the total nodes ever visited
+    // (up to 2^nR -- see README's Complexity section) -- the number that
+    // actually matters against a cluster's open-file/memory ulimits.
+    //
+    // Safe by construction: a converged node's own children are ALWAYS
+    // already converged before it (convergence percolates strictly
+    // upward), so it is guaranteed never to be rebuilt/resolved/cut
+    // again this solve() call (see process_forward's "already converged
+    // -- skip" check) -- nothing needed afterward is lost, since every
+    // remaining accessor reads plain data, not a live CPLEX handle.
+    // Infeasible nodes are deliberately NOT released this way: unlike a
+    // converged node, an infeasible one can still be legitimately
+    // rebuilt if an ancestor later picks a different w*.
+    //
+    // Turn off only if export_all_subproblems() must still dump a FINAL
+    // .lp for every node that converged mid-sweep (a released node's
+    // export_model() silently no-ops -- see subproblem.h).
+    void set_release_converged_environments(bool value) { release_converged_environments_ = value; }
+
+    bool release_converged_environments() const { return release_converged_environments_; }
+
+    void release_all_environments();
+
 private:
     // agent -> job indices reassigned into that agent by some ancestor
     // subproblem's w* (accumulated along a root-to-node path).
@@ -348,6 +376,7 @@ private:
 
     int last_subproblem_level_ = -1;   // == tree_.levels().size() - 1 (every period gets a subproblem)
     bool verbose_ = false;
+    bool release_converged_environments_ = true;
 
     // --- Optional trivial-path aggregation (see class comment) ---------
     bool aggregate_trivial_paths_ = false;

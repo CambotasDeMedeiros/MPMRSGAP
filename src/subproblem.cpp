@@ -25,7 +25,9 @@ Subproblem::Subproblem(const Instance& instance, const ScenarioTree& tree, Subpr
     cuts_(env_) {}
 
 Subproblem::~Subproblem() {
-    env_.end();
+    if (!env_released_) {
+        env_.end();
+    }
 }
 
 void Subproblem::set_verbose(bool verbose) {
@@ -273,6 +275,11 @@ void Subproblem::update_inbound_jobs(const std::unordered_map<int, std::vector<i
     if (!built_) {
         throw std::logic_error("Subproblem::update_inbound_jobs called before build().");
     }
+    if (env_released_) {
+        throw std::logic_error("Subproblem::update_inbound_jobs called after release_environment() -- "
+            "this node was already proven converged and permanently done.");
+    }
+
     if (trivial_) {
         // A trivial subproblem (built with capacity already satisfied and
         // no inbound at construction time) has no capacity_constraints_
@@ -335,6 +342,10 @@ void Subproblem::update_inbound_jobs(const std::unordered_map<int, std::vector<i
 void Subproblem::add_feasibility_cut(const std::vector<CutSubproblemTerm>& terms, double rhs, CutSense sense) {
     if (!built_) {
         throw std::logic_error("Subproblem::add_feasibility_cut called before build().");
+    }
+    if (env_released_) {
+        throw std::logic_error("Subproblem::add_feasibility_cut called after release_environment() -- "
+            "this node was already proven converged and permanently done.");
     }
 
     IloExpr expr(env_);
@@ -403,6 +414,10 @@ void Subproblem::add_optimality_cut(int t, double objective_value,
     if (!built_) {
         throw std::logic_error("Subproblem::add_optimality_cut called before build().");
     }
+    if (env_released_) {
+        throw std::logic_error("Subproblem::add_optimality_cut called after release_environment() -- "
+            "this node was already proven converged and permanently done.");
+    }
     if (t < 0 || t >= num_children_) {
         throw std::out_of_range("Subproblem::add_optimality_cut: t out of range.");
     }
@@ -451,6 +466,10 @@ bool Subproblem::solve() {
     if (!built_) {
         throw std::logic_error("Subproblem::solve() called before build().");
     }
+    if (env_released_) {
+        throw std::logic_error("Subproblem::solve() called after release_environment() -- "
+            "this node was already proven converged and permanently done.");
+    }
 
     //std::cout << "Subproblem::solve(): solving subproblem " << id_.i << ", " << id_.s << "...\n";
 
@@ -473,6 +492,14 @@ bool Subproblem::solve() {
 
         //print_debug_info(last_solution_.feasible);
         return last_solution_.feasible;
+    }
+
+    if (trivial_) {
+        // Every w_jr here is fixed to 0 by build() -- see
+        // solve_trivial_analytically() for why every accumulated cut
+        // can (almost always) be evaluated directly instead of paying
+        // for a CPLEX solve just to rediscover the same fixed point.
+        return solve_trivial_analytically();
     }
 
     bool ok = cplex_.solve();
@@ -608,8 +635,65 @@ void Subproblem::export_model(const std::string& filename) {
     if (!built_) {
         throw std::logic_error("Subproblem::export_model called before build().");
     }
-    if (!has_variables_) {
-        return;   // nothing was ever extracted for this node -- see build()
+    if (!has_variables_ || env_released_) {
+        return;   // nothing extracted, or the environment was already released --
+        // either way there's no live model left to export.
     }
     cplex_.exportModel(filename.c_str());
+}
+
+bool Subproblem::solve_trivial_analytically() {
+    for (const CutSubproblemInfo& info : cut_info_) {
+        if (info.type == CutType::Feasibility) {
+            bool ok = cplex_.solve();
+            last_solution_.feasible = ok;
+            if (ok) {
+                extract_solution();
+            }
+            else {
+                last_solution_.objective_value = 0.0;
+                last_solution_.w.clear();
+                last_solution_.theta.clear();
+            }
+            return ok;
+        }
+    }
+
+    std::vector<double> theta_value(num_children_, 0.0);   // theta_t's own declared lower bound
+    for (const CutSubproblemInfo& info : cut_info_) {
+        const int t = info.subproblem_index;
+        const double Q = info.objective_value;
+        const double M = Q + EPS;
+
+        int n1 = 0;
+        for (int i : current_agents_)
+            for (int j : later_agents_)
+                for (int r : jobs_)
+                    if (info.w_solution[i][j][r] > 0.5) ++n1;
+
+        theta_value[t] = std::max(theta_value[t], Q - M * static_cast<double>(n1));
+    }
+
+    double total = 0.0;
+    for (int t = 0; t < num_children_; ++t) total += theta_value[t];
+
+    last_solution_.feasible = true;
+    last_solution_.objective_value = total;   // rho * 0 (w == 0 everywhere) + sum_t theta_t
+    last_solution_.theta = std::move(theta_value);
+    last_solution_.w.assign(instance_.nN,
+        std::vector<std::vector<double>>(instance_.nN, std::vector<double>(instance_.nR, 0.0)));
+
+    return true;
+
+}
+
+void Subproblem::release_environment() {
+    if (!built_) {
+        throw std::logic_error("Subproblem::release_environment called before build().");
+    }
+    if (env_released_) {
+        return;   // idempotent
+    }
+    env_.end();
+    env_released_ = true;
 }

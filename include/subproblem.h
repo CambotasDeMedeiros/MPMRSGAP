@@ -251,6 +251,30 @@ public:
     // extracted a model for CPLEX in that case.
     void export_model(const std::string& filename);
 
+    // Ends this subproblem's CPLEX environment (env_) early, freeing
+    // every Concert object built against it -- the exact cleanup
+    // ~Subproblem() would eventually do anyway, just triggered the
+    // moment the caller can PROVE this node will never be
+    // built/solved/cut again this solve() call (see tree_solver.h's
+    // release_converged_environments_ doc comment for that proof),
+    // instead of waiting for the whole tree (up to 2^nR nodes -- see
+    // README's Complexity section) to finish. Idempotent.
+    //
+    // Every accessor still needed afterward (get_solution(),
+    // get_objective_value(), get_local_cost(), is_trivial(), id(),
+    // converged/LB/UB, cut_info()) reads only plain data populated once
+    // by extract_solution(), never a live Concert handle -- all remain
+    // valid and correct after this call. build(), solve(),
+    // add_feasibility_cut(), add_optimality_cut(), add_no_good_cut(),
+    // and update_inbound_jobs() throw if called afterward (defensive --
+    // TreeSolver's own invariants make this unreachable in practice);
+    // export_model() silently no-ops instead, mirroring the existing
+    // !has_variables_ convention.
+    void release_environment();
+
+    // Whether release_environment() has already been called.
+    bool is_environment_released() const { return env_released_; }
+
 private:
     const Instance& instance_;
     const ScenarioTree& tree_;
@@ -294,6 +318,7 @@ private:
     int num_cuts_ = 0;
     bool built_ = false;
     bool trivial_ = false;   // true if the "force w=0" branch applies
+    bool env_released_ = false;
 
     // capacity_is_degenerate_: true when EVERY (agent, resource) capacity
     // row for this level would have zero w-terms in it -- i.e. jobs_ is
@@ -338,4 +363,23 @@ private:
     // objective that's absent). Only reads members set up by build(),
     // so this is safe as long as build() has already run.
     void print_debug_info(bool ok) const;
+
+   // Analytic fast path for solve() when trivial_ is true (every w_jr
+   // in this subproblem is forced to 0 by build()) and it has at least
+   // one child (num_children_ > 0) -- otherwise it would still pay for
+   // a full cplex_.solve() just to re-derive theta_t from cuts whose
+   // left-hand side is always zero here. Every accumulated OPTIMALITY
+   // cut, evaluated at w = 0, collapses to the plain bound
+   // theta_t >= Q - (Q+EPS)*n1 (see add_optimality_cut for the cut's
+   // general form), so theta_t's LP-optimal value (minimized, lower-
+   // bounded at 0) is just max(0, that bound) over every cut targeting
+   // it -- computed directly from cut_info_, no CPLEX involved.
+   //
+   // FEASIBILITY CUTS AREN'T COVERED: CutSubproblemInfo only retains a
+   // feasibility cut's type, not its terms/rhs/sense, so there's no
+   // provenance to replay one here. If any feasibility cut exists on
+   // this subproblem (e.g. add_no_good_cut(), called on this exact
+   // node because one of its children was found infeasible), this
+   // falls back to a normal cplex_.solve() instead of guessing.
+    bool solve_trivial_analytically();
 };

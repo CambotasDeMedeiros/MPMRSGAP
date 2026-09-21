@@ -18,7 +18,7 @@ struct Instance {
     std::vector<std::vector<int>> a;   // a[i][r]        : revenue
     std::vector<std::vector<int>> Q;   // Q[i][h]        : capacity
 
-    // q[i][h][r] : consumption of resource h by job r at agent i
+    // q[i][h][r] : consumption of resource h by job r at agent i - NOTE: physically stored as [agent][resource][job], despite the q_ir^h notation used in comments elsewhere
     std::vector<std::vector<std::vector<int>>> q;
 
     // c[i][j][r] : cost of reassigning job r from agent i to agent j

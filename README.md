@@ -1,8 +1,13 @@
 # MPMRSGAP: Nested Logic-Based Benders Decomposition
 
-A C++/CPLEX implementation of a **Nested Logic-Based Benders Decomposition (LBBD)**
-algorithm (using the fast forward heuristic) for the **Multi-Period Multi-Resource Stochastic Generalized Assignment
-Problem (MPMRSGAP)**.
+A C++/CPLEX implementation of a **Nested Logic-Based Benders Decomposition
+(NLBBD)** algorithm (using the Fast Forward heuristic) for the
+**Multi-Period Multi-Resource Stochastic Generalized Assignment Problem
+(MPMRSGAP)**.
+
+A heuristic approach based on **Simulated Annealing** for solving the master
+problems and a **Genetic Algorithm** for solving the subproblems is also
+implemented, using the same branching strategy as the NLBBD algorithm.
 
 Jobs are assigned to agents up front, but each job only "materializes" (actually
 needs to be done) with some probability, revealed period by period depending on
@@ -198,6 +203,28 @@ job-materialization scenarios.
   distinguishes "infeasible" (terminal — only an ancestor's new decision can
   fix it) from "pending" (needs its children revisited), to avoid infinite,
   non-progressing loops between levels.
+
+## Complexity
+
+Both the outer Nested-LBBD loop and the scenario-tree sweep it drives are
+worst-case exponential, since each layer wraps an NP-hard decision: the
+master and every `Subproblem`/`RelaxedSubproblem` are MIPs, and the number
+of outer Benders rounds is bounded only by the number of distinct
+assignments `x` (each round's cut permanently removes at least one). The
+one *exact*, solver-independent combinatorial term is the scenario tree
+itself: since job-materialization branches are enumerated independently
+per period and every job belongs to exactly one agent, a fully expanded
+tree has exactly `2^nR` leaves regardless of how jobs are distributed
+across periods — this is the actual driver of runtime on non-trivial
+instances, not the MIP solves themselves. `aggregate_trivial_paths` and
+`Subproblem`'s trivial/degenerate fast paths (skipping CPLEX whenever a
+node's `w` is fixed to 0, either because nothing needs reallocating or an
+inbound-plus-baseline check proves it directly) attack this term
+directly, by proving whole subtrees need no branching or solve at all,
+rather than trying to speed up individual solves. `RelaxedSubproblem`
+attacks the outer loop's analogous blowup the same way, pruning a
+candidate `x*` before a tree is ever built for it. Neither changes the
+worst-case bound; both are what keep typical instances far below it.
 
 ---
 

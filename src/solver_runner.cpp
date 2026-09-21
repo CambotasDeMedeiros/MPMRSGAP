@@ -373,24 +373,27 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         if (!any_infeasible) {
             // --- LB: best known feasible value f(x*) - Q(x*), where
             const double candidate_lb = sol->objective_value - recourse_cost;
-            master.LB = std::max(master.LB, candidate_lb);
-
-            if (master.LB == candidate_lb) {
-                best_x = sol->x;   // owned copy -- see the comment above best_x's declaration
+            if (candidate_lb > master.LB) {
+                master.LB = candidate_lb;
+                best_x = sol->x;
                 best_recourse_cost = recourse_cost;
+                // Extracted HERE, while `solver` (and every Subproblem/CPLEX
+                // environment underneath it) is still alive for this round.
+                // This is a plain-data snapshot (see ScenarioSolution in
+                // tree_solver.h) -- it does not keep `solver`/`tree` or any
+                // CPLEX object resident, only the small per-scenario w
+                // tensors and probabilities. This is what lets us print the
+                // final solution later WITHOUT re-solving best_x's tree from
+                // scratch.
+                best_scenarios = solver.per_scenario_solutions();   // only when it's the new incumbent
+                have_best = true;
             }
-            // Extracted HERE, while `solver` (and every Subproblem/CPLEX
-            // environment underneath it) is still alive for this round.
-            // This is a plain-data snapshot (see ScenarioSolution in
-            // tree_solver.h) -- it does not keep `solver`/`tree` or any
-            // CPLEX object resident, only the small per-scenario w
-            // tensors and probabilities. This is what lets us print the
-            // final solution later WITHOUT re-solving best_x's tree from
-            // scratch.
-            best_scenarios = solver.per_scenario_solutions();
-            have_best = true;
         }
 
+        // Nothing further is needed from the CPLEX side: recourse_cost and best_scenarios
+        // are plain data. export_all_subproblems (above) and the any_infeasible scan (above)
+        // have already run.
+        solver.release_all_environments();
         //master.converged = (master.UB - master.LB <= gap_tolerance);
 
         // Tighten the master's own feasible region using the best bounds
@@ -458,7 +461,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
     result.iterations = iteration;
     result.lb = master.LB;
     result.ub = master.UB;
-    result.gap = (std::abs(master.UB) > EPS) ? (master.UB - master.LB) / master.UB : 0.0;
+    result.gap = (std::abs(master.LB) > EPS) ? (master.UB - master.LB) / master.LB : 0.0;
     result.nlbbd_feasible = have_best;
 
     if (time_limit_hit) {
@@ -489,7 +492,8 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
     // above, inside the loop, at the moment best_x was last updated --
     // so printing now needs no re-solve at all.
     if (have_best) {
-        print_final_solution(inst, best_x, best_recourse_cost, best_scenarios);
+        std::cout << "\nSkipping printing the final solution.\n";
+        //print_final_solution(inst, best_x, best_recourse_cost, best_scenarios);
     }
     else {
         std::cout << "\nNo feasible x* was ever evaluated against the real subproblems -- nothing to print.\n";
