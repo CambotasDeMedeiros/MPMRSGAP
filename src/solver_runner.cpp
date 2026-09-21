@@ -317,9 +317,6 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         // single step in a round, so worth its own check rather than
         // only catching the overrun at the top of the next round. ---
         if (time_limit_exceeded()) {
-            std::cout << "  Time limit of " << time_limit_seconds << "s reached ("
-                << elapsed_seconds() << "s elapsed) before the tree sweep at round "
-                << iteration << "; stopping.\n";
             time_limit_hit = true;
             break;
         }
@@ -330,7 +327,20 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
 
         TreeSolver solver(inst, tree);
         solver.set_aggregate_trivial_paths(aggregate_trivial_paths);
+        if (time_limit_seconds > 0.0) {
+            solver.set_deadline(nlbbd_start_time +
+                std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    std::chrono::duration<double>(time_limit_seconds)));
+        }
         const TreeSolverResult tree_result = solver.solve(master, /*verbose=*/false); //Setting to true prints more informaiton in the console
+
+        //if (tree_result.status == TreeSolverStatus::TimeLimit) {
+        //    std::cout << "  Time limit of " << time_limit_seconds << "s reached ("
+        //        << elapsed_seconds() << "s elapsed) during the tree sweep at round "
+        //        << iteration << "; stopping.\n";
+        //    time_limit_hit = true;
+        //    break;   // no cut, no incumbent update: this x* was never fully evaluated
+        //}
 
         if (tree_result.status != TreeSolverStatus::Converged) {
             // Aborted before convergence: the level-0 LB/UB bounds

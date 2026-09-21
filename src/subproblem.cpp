@@ -265,6 +265,7 @@ void Subproblem::build() {
     // with zero variables; solve() short-circuits to match.
     if (has_variables_) {
         cplex_.extract(model_);
+        cplex_.setParam(IloCplex::Param::Advance, 0);
         set_verbose(false);
     }
 

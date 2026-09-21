@@ -183,6 +183,8 @@
 #include <memory>
 #include <unordered_map>
 #include <vector>
+#include <chrono>
+#include <optional>
 
 // Forward-declared rather than #include "master_problem.h": TreeSolver
 // only ever holds/reads a const reference to one (see solve() below), it
@@ -217,7 +219,7 @@ class MasterProblem;
 // level-0 LB/UB bounds already proved x* can't beat the master's current
 // bounds -- see the class comment's "EARLY PRUNING DURING THE SWEEP"
 // section. recourse_cost is not meaningful (left at 0.0) in that case.
-enum class TreeSolverStatus { Converged, PrunedByLB, PrunedByUB };
+enum class TreeSolverStatus { Converged, PrunedByLB, PrunedByUB, TimeLimit};
 
 struct TreeSolverResult {
     TreeSolverStatus status = TreeSolverStatus::Converged;
@@ -361,6 +363,14 @@ public:
 
     void release_all_environments();
 
+    // Optional wall-clock deadline. Polled between levels of tree
+    // construction, at the top of every node visit in process_forward/
+    // process_backward, and at the top of every sweep iteration. If it
+    // passes, solve() returns status == TimeLimit (recourse_cost is
+    // meaningless, and the partially-solved tree must not be used).
+    // Not enforced inside a single CPLEX solve.
+    void set_deadline(std::chrono::steady_clock::time_point deadline) { deadline_ = deadline; }
+
 private:
     // agent -> job indices reassigned into that agent by some ancestor
     // subproblem's w* (accumulated along a root-to-node path).
@@ -499,4 +509,11 @@ private:
     // each instance job belongs to exactly one owning agent, so two
     // different ancestors' w* entries can never name the same job).
     InboundMap merge_inbound(const InboundMap& a, const InboundMap& b) const;
+
+    std::optional<std::chrono::steady_clock::time_point> deadline_;
+    bool timed_out_ = false;
+
+    bool deadline_passed() const {
+        return deadline_.has_value() && std::chrono::steady_clock::now() >= *deadline_;
+    }
 };

@@ -3,16 +3,16 @@
   "nlbbd": {
     "feasible": true,
     "objective": 155.69624,
-    "time_sec": 0.1071835,
+    "time_sec": 0.0584058,
     "iterations": 3,
     "lb": 155.69624,
     "ub": 155.69624,
-    "gap": 1.825458947e-16
+    "gap": 0
   },
   "mrgap": {
     "feasible": true,
     "objective": 137,
-    "time_sec": 0.0040173
+    "time_sec": 0.0043614
   },
   "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
   "scenarios": [

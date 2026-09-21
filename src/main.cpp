@@ -50,14 +50,14 @@ int main() {
 	
 	const bool export_models = false;
 	const bool aggregate_trivial_paths = true;
-	double time_limit_seconds = 60 * 60 * 3;
+	double time_limit_seconds = 60 * 3;
 
 	std::vector<std::string> instance_names = {
-		//"benchmark_2_05_3-1",
-		//"benchmark_2_05_3-2",
-		"benchmark_2_05_3-3",
-		//"benchmark_2_05_3-4",
-		//"benchmark_2_05_3-5",
+		//"benchmark_3_10_3-1",
+		"benchmark_3_10_3-2",
+		"benchmark_3_10_3-3",
+		"benchmark_3_10_3-4",
+		"benchmark_3_10_3-5",
 	};
 
 	for (const auto& name : instance_names) {

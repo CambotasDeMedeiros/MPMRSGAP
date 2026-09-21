@@ -31,6 +31,9 @@
     <Filter Include="Source Files\heuristic">
       <UniqueIdentifier>{0fe9fd47-cf8d-4230-906c-e43d331a28cb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Resource Files\instances">
+      <UniqueIdentifier>{a8d6b5d5-f9a7-4e51-9eaa-aa5b4bcc0413}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp">
@@ -119,9 +122,6 @@
     <ClInclude Include="include\ga_heuristic.h">
       <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
-    <ClInclude Include="include\heuristic_results_export.h">
-      <Filter>Header Files\nlbbd</Filter>
-    </ClInclude>
     <ClInclude Include="include\heuristic_runner.h">
       <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
@@ -134,10 +134,195 @@
     <ClInclude Include="include\read_instance.h">
       <Filter>Header Files\data</Filter>
     </ClInclude>
+    <ClInclude Include="include\heuristic_results_export.h">
+      <Filter>Header Files\heuristic</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md">
       <Filter>Resource Files</Filter>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="instances\benchmark_2_05_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_05_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_05_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_05_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_05_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_08_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_08_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_08_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_08_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_08_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_11_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_11_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_11_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_11_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_11_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_15_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_15_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_15_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_15_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_2_15_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_08_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_08_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_08_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_08_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_08_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_10_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_10_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_10_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_10_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_10_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_12_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_12_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_12_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_12_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_12_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_15_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_15_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_15_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_15_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_3_15_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_08_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_08_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_08_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_08_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_08_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_10_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_10_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_10_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_10_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_10_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_12_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_12_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_12_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_12_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_12_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_15_3-1.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_15_3-2.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_15_3-3.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_15_3-4.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
+    <Text Include="instances\benchmark_4_15_3-5.txt">
+      <Filter>Resource Files\instances</Filter>
+    </Text>
   </ItemGroup>
 </Project>

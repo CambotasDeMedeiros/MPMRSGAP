@@ -84,6 +84,10 @@ void TreeSolver::build_tree() {
 
     std::vector<int> frontier = { -1 };   // the root
     for (int level_index = 0; level_index < num_levels; ++level_index) {
+        if (deadline_passed()) {
+            timed_out_ = true;
+            return;
+        }
         level_nodes_[level_index] = tree_.expand_level(level_index, frontier);
 
         if (!aggregate_trivial_paths_) {
@@ -239,6 +243,10 @@ void TreeSolver::process_forward(int level_index) {
     std::unordered_set<int> parents_with_new_infeasibility;
 
     for (int node_index : level_nodes_[level_index]) {
+        if (deadline_passed()) {
+            timed_out_ = true;
+            return;
+        }
         if (is_aggregated(node_index)) {
             // Root of a proven fully-trivial subtree -- no Subproblem
             // was ever built for it and none of its (unenumerated)
@@ -353,6 +361,10 @@ void TreeSolver::process_forward(int level_index) {
 
 void TreeSolver::process_backward(int level_index) {
     for (int node_index : level_nodes_[level_index]) {
+        if (deadline_passed()) {
+            timed_out_ = true;
+            return;
+        }
         if (is_aggregated(node_index)) {
             // No Subproblem exists for this node (or anything below
             // it) -- nothing to re-solve or cut here.
@@ -585,7 +597,11 @@ double TreeSolver::sum_level0_bound(bool use_upper) const {
 
 TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
     verbose_ = verbose;
+    timed_out_ = false;
     build_tree();
+    if (timed_out_) {
+        return TreeSolverResult{ TreeSolverStatus::TimeLimit, 0.0 };
+    }
 
     // Read once, up front: master must not be re-solved (which would
     // change get_solution()/LB/UB out from under this call) between
@@ -616,6 +632,9 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
     bool descending = true;
 
     while (true) {
+        if (timed_out_) {
+            return TreeSolverResult{ TreeSolverStatus::TimeLimit, 0.0 };
+        }
 
         if (descending) {
             //std::cout << "Decision: descending \n";
@@ -624,6 +643,10 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
         else {
             //std::cout << "Decision: ascending \n";
             process_backward(current_level);
+        }
+
+        if (timed_out_) {
+            return TreeSolverResult{ TreeSolverStatus::TimeLimit, 0.0 };
         }
 
         if (current_level == 0) {

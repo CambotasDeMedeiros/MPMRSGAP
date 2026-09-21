@@ -58,6 +58,68 @@
   <ItemGroup>
     <None Include="README.md" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="instances\benchmark_2_05_3-1.txt" />
+    <Text Include="instances\benchmark_2_05_3-2.txt" />
+    <Text Include="instances\benchmark_2_05_3-3.txt" />
+    <Text Include="instances\benchmark_2_05_3-4.txt" />
+    <Text Include="instances\benchmark_2_05_3-5.txt" />
+    <Text Include="instances\benchmark_2_08_3-1.txt" />
+    <Text Include="instances\benchmark_2_08_3-2.txt" />
+    <Text Include="instances\benchmark_2_08_3-3.txt" />
+    <Text Include="instances\benchmark_2_08_3-4.txt" />
+    <Text Include="instances\benchmark_2_08_3-5.txt" />
+    <Text Include="instances\benchmark_2_11_3-1.txt" />
+    <Text Include="instances\benchmark_2_11_3-2.txt" />
+    <Text Include="instances\benchmark_2_11_3-3.txt" />
+    <Text Include="instances\benchmark_2_11_3-4.txt" />
+    <Text Include="instances\benchmark_2_11_3-5.txt" />
+    <Text Include="instances\benchmark_2_15_3-1.txt" />
+    <Text Include="instances\benchmark_2_15_3-2.txt" />
+    <Text Include="instances\benchmark_2_15_3-3.txt" />
+    <Text Include="instances\benchmark_2_15_3-4.txt" />
+    <Text Include="instances\benchmark_2_15_3-5.txt" />
+    <Text Include="instances\benchmark_3_08_3-1.txt" />
+    <Text Include="instances\benchmark_3_08_3-2.txt" />
+    <Text Include="instances\benchmark_3_08_3-3.txt" />
+    <Text Include="instances\benchmark_3_08_3-4.txt" />
+    <Text Include="instances\benchmark_3_08_3-5.txt" />
+    <Text Include="instances\benchmark_3_10_3-1.txt" />
+    <Text Include="instances\benchmark_3_10_3-2.txt" />
+    <Text Include="instances\benchmark_3_10_3-3.txt" />
+    <Text Include="instances\benchmark_3_10_3-4.txt" />
+    <Text Include="instances\benchmark_3_10_3-5.txt" />
+    <Text Include="instances\benchmark_3_12_3-1.txt" />
+    <Text Include="instances\benchmark_3_12_3-2.txt" />
+    <Text Include="instances\benchmark_3_12_3-3.txt" />
+    <Text Include="instances\benchmark_3_12_3-4.txt" />
+    <Text Include="instances\benchmark_3_12_3-5.txt" />
+    <Text Include="instances\benchmark_3_15_3-1.txt" />
+    <Text Include="instances\benchmark_3_15_3-2.txt" />
+    <Text Include="instances\benchmark_3_15_3-3.txt" />
+    <Text Include="instances\benchmark_3_15_3-4.txt" />
+    <Text Include="instances\benchmark_3_15_3-5.txt" />
+    <Text Include="instances\benchmark_4_08_3-1.txt" />
+    <Text Include="instances\benchmark_4_08_3-2.txt" />
+    <Text Include="instances\benchmark_4_08_3-3.txt" />
+    <Text Include="instances\benchmark_4_08_3-4.txt" />
+    <Text Include="instances\benchmark_4_08_3-5.txt" />
+    <Text Include="instances\benchmark_4_10_3-1.txt" />
+    <Text Include="instances\benchmark_4_10_3-2.txt" />
+    <Text Include="instances\benchmark_4_10_3-3.txt" />
+    <Text Include="instances\benchmark_4_10_3-4.txt" />
+    <Text Include="instances\benchmark_4_10_3-5.txt" />
+    <Text Include="instances\benchmark_4_12_3-1.txt" />
+    <Text Include="instances\benchmark_4_12_3-2.txt" />
+    <Text Include="instances\benchmark_4_12_3-3.txt" />
+    <Text Include="instances\benchmark_4_12_3-4.txt" />
+    <Text Include="instances\benchmark_4_12_3-5.txt" />
+    <Text Include="instances\benchmark_4_15_3-1.txt" />
+    <Text Include="instances\benchmark_4_15_3-2.txt" />
+    <Text Include="instances\benchmark_4_15_3-3.txt" />
+    <Text Include="instances\benchmark_4_15_3-4.txt" />
+    <Text Include="instances\benchmark_4_15_3-5.txt" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

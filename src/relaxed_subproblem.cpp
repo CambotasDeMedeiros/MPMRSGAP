@@ -225,6 +225,8 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
 
     if (has_variables_) {
         cplex_.extract(model_);
+        //cplex_.setWarning(cplex_.getEnv().getNullStream());
+        cplex_.setParam(IloCplex::Param::Advance, 0);
     }
 }
 
