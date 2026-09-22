@@ -6,7 +6,7 @@
 
 #include "../include/read_instance.h"
 #include "../include/sa_heuristic.h"
-#include "../include/mrgap.h"
+#include "../include/ga_mrgap.h"
 #include "../include/scenario_tree.h"
 #include "../include/ga_heuristic.h"
 #include "../include/heuristic_results_export.h"
@@ -21,6 +21,17 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
 
     std::filesystem::create_directories("output");
 
+    // --- Local, possibly-adjusted copy of params: if global_seed is
+    // set, it overrides BOTH sa_params.random_seed and
+    // ga_params.ga_random_seed here, once, up front -- so every later
+    // read of either seed in this function (including the per-round
+    // advancement below) already sees a single, consistent base seed.
+    // See HeuristicRunnerParams::global_seed's own doc comment. ---
+    HeuristicRunnerParams effective_params = params;
+    std::mt19937_64 rng(effective_params.global_seed.value_or(std::random_device{}()));
+
+    Instance inst = read_instance(instance_name);
+
     // --- Wall-clock budget for the whole run (covers the initial MRGAP
     // solve, every SA round, and every GA recourse evaluation). See
     // solver_runner.cpp for the identical pattern. ---
@@ -31,20 +42,6 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
     auto time_limit_exceeded = [&]() {
         return time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds;
         };
-
-    // --- Local, possibly-adjusted copy of params: if global_seed is
-    // set, it overrides BOTH sa_params.random_seed and
-    // ga_params.ga_random_seed here, once, up front -- so every later
-    // read of either seed in this function (including the per-round
-    // advancement below) already sees a single, consistent base seed.
-    // See HeuristicRunnerParams::global_seed's own doc comment. ---
-    HeuristicRunnerParams effective_params = params;
-    if (effective_params.global_seed.has_value()) {
-        effective_params.sa_params.random_seed = *effective_params.global_seed;
-        effective_params.ga_params.ga_random_seed = *effective_params.global_seed;
-    }
-
-    Instance inst = read_instance(instance_name);
 
     HeuristicRunnerResult result;
 	MRGAPHeuristicResult mrgap_result;
@@ -58,7 +55,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
 	std::vector<std::vector<double>> current_x;
     try {
         const auto mrgap_start = std::chrono::steady_clock::now();
-        mrgap_result = solve_mrgap_ga(inst, effective_params.mrgap_ga_params);
+        mrgap_result = solve_mrgap_ga(inst, rng, effective_params.mrgap_ga_params);
         const auto mrgap_end = std::chrono::steady_clock::now();
         result.mrgap_time_sec = std::chrono::duration<double>(mrgap_end - mrgap_start).count();
 		current_x = mrgap_result.x;
@@ -107,10 +104,9 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
         // consecutive rounds don't just replay the same search
         // trajectory. ---
         SAHeuristicParams sa_params = effective_params.sa_params;
-        sa_params.random_seed += static_cast<std::uint64_t>(round - 1);
         sa_params.verbose = effective_params.verbose;
 
-        SAHeuristicResult sa_result = solve_sa_heuristic(inst, relaxed, current_x, sa_params, &recourse_cache);
+        SAHeuristicResult sa_result = solve_sa_heuristic(inst, relaxed, current_x, rng, sa_params, &recourse_cache);
 
         const std::vector<int> owner_of = owner_of_from_x(inst, sa_result.x);
 
@@ -137,9 +133,8 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
             ga_recourse::RecourseEstimator estimator(inst, tree);
             estimator.set_aggregate_trivial_paths(effective_params.ga_params.ga_aggregate_trivial_paths);
 
-            true_recourse = estimator.solve(effective_params.ga_params.ga_population_size,
+            true_recourse = estimator.solve(rng, effective_params.ga_params.ga_population_size,
                 effective_params.ga_params.ga_generations,
-                effective_params.ga_params.ga_random_seed + static_cast<std::uint64_t>(round),
                 effective_params.verbose);
 
             // --- Step 3: cache it, for every future round (this

@@ -1,0 +1,5135 @@
+{
+  "instance": "benchmark_3_10_3-4",
+  "deterministic_equivalent": {
+    "feasible": true,
+    "objective": 358,
+    "time_sec": 43.7409002,
+    "iterations": 1,
+    "lb": 358,
+    "ub": 358,
+    "gap": 0
+  },
+  "assignment": [{"job": 0, "agent": 0}, {"job": 4, "agent": 0}, {"job": 7, "agent": 0}, {"job": 1, "agent": 1}, {"job": 2, "agent": 1}, {"job": 3, "agent": 2}, {"job": 5, "agent": 2}, {"job": 6, "agent": 2}, {"job": 8, "agent": 2}, {"job": 9, "agent": 2}],
+  "scenarios": [
+    {
+      "probability": 1.432445389e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.144392317e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.570620957e-06,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.222819235e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000128920085,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.829953086e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.013558862e-05,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.100537311e-05,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002721646239,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.974345403e-05,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001058417982,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.323356546e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002449481615,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005376910863,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009525761837,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002091020891,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000128920085,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.829953086e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.013558862e-05,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.100537311e-05,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001160280765,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002546957777,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004512202976,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.9048358e-05,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002449481615,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005376910863,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009525761837,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002091020891,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.02204533454,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004839219777,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.008573185654,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001881918802,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.158257405e-06,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.010349187e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.561544547e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.818024614e-07,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.242431665e-05,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.809314268e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.205390092e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.036222153e-06,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001740068907,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.819663454e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.766934638e-05,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.485424677e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001566062016,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003437697109,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006090241175,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001336882209,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.242431665e-05,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.809314268e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.205390092e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.036222153e-06,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007418188498,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001628382841,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002884851083,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.332599938e-05,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001566062016,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003437697109,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006090241175,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001336882209,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01409455815,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003093927398,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.005481217057,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001203193988,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.078184701e-06,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.366746906e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.192940506e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.204015744e-08,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.703662313e-06,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.130072215e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.773646455e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.28361417e-07,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.048550933e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.496819121e-06,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.966586961e-06,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.748762991e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001843695839,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.047137209e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.169928265e-05,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.573886692e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.703662313e-06,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.130072215e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.773646455e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.28361417e-07,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.733296082e-05,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.917064994e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.39628181e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.455252753e-06,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001843695839,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.047137209e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.169928265e-05,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.573886692e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001659326256,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003642423488,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006452935438,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001416498023,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.893312026e-07,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.513166054e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.680732454e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.884534656e-08,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.203980823e-06,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.361849449e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.412659209e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.29608119e-07,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.309729285e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.875015503e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.093391663e-06,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.118061585e-06,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001178756356,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.587513953e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.584052497e-05,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.006255426e-05,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.203980823e-06,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.361849449e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.412659209e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.29608119e-07,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.583582741e-05,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.225664504e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.171393288e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.766473071e-06,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001178756356,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.587513953e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.584052497e-05,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.006255426e-05,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001060880721,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002328762558,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004125647247,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.056298836e-05,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.220231257e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.678556419e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.745343779e-06,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.041660829e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001098208132,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.410700777e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.270809401e-05,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.374947465e-06,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002318439389,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.089257195e-05,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.016153179e-05,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.979155576e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00208659545,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004580331476,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008114537861,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001781240018,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001098208132,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.410700777e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.270809401e-05,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.374947465e-06,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009883873184,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002169630699,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003843728461,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.437452718e-05,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00208659545,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004580331476,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008114537861,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001781240018,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01877935905,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004122298328,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.007303084075,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001603116017,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.801478531e-06,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.712519677e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.033908317e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.659798746e-07,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.021330678e-05,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.54126771e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.730517486e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.993818871e-06,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001482280921,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.253787387e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.764425803e-05,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.265361762e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001334052829,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002928408648,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005187983223,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001138825585,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.021330678e-05,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.54126771e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.730517486e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.993818871e-06,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000631919761,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001387140939,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002457465737,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.394436984e-05,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001334052829,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002928408648,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005187983223,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001138825585,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01200647546,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002635567784,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004669184901,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001024943027,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.184536346e-07,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.016117734e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.571764134e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.840457856e-08,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.266082711e-06,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.814505961e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.214587721e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.05641207e-07,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.745061906e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.830623695e-06,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.786351855e-06,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.489686993e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001570555715,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.447561326e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.10771667e-05,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.340718293e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.266082711e-06,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.814505961e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.214587721e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.05641207e-07,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.43947444e-05,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.633055365e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.893128949e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.350770863e-06,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001570555715,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.447561326e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.10771667e-05,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.340718293e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001413500144,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003102805193,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005496945003,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001206646464,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.872080614e-07,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.288993306e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.283586906e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.012751744e-08,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.284872553e-06,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.160093975e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.055228215e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.51147657e-07,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.115695317e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.449087281e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.338815121e-06,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.524228314e-07,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001004125785,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.204178553e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.904933609e-05,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.571805482e-06,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.284872553e-06,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.160093975e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.055228215e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.51147657e-07,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.756385298e-05,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.044084578e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.849705394e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.060328913e-06,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001004125785,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.204178553e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.904933609e-05,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.571805482e-06,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009037132066,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001983760697,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003514440248,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.714624934e-05,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.823112313e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.001953859e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.089881219e-06,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.556315389e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001640801082,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.601758473e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.380893097e-05,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.40068385e-05,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003463913395,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.603712331e-05,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001347077432,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.95699924e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003117522056,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006843341098,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001212369688,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002661299316,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001640801082,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.601758473e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.380893097e-05,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.40068385e-05,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001476720974,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003241582625,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005742803787,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001260615465,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003117522056,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006843341098,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001212369688,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002661299316,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0280576985,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.006159006988,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0109113272,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002395169384,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.165596397e-05,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.558626237e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.532874877e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.950213146e-07,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001049036757,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.302763614e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.07958739e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.955191831e-06,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002214633154,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.861389851e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.612462267e-05,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.890540498e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001993169839,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004375250866,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000775121604,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001701486448,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001049036757,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.302763614e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.07958739e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.955191831e-06,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009441330816,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002072487252,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003671628651,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.059672648e-05,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001993169839,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004375250866,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000775121604,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001701486448,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01793852855,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003937725779,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.006976094436,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001531337803,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.372235075e-06,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.012223334e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.336469734e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.171420186e-07,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.235011567e-05,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.711001001e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.802822761e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.054278167e-06,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.607246642e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.723224335e-06,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.01392925e-05,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.225698353e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002346521977,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.150901902e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.125363246e-05,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.003128517e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.235011567e-05,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.711001001e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.802822761e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.054278167e-06,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000111151041,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.439900901e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.322540485e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.488503503e-06,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002346521977,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.150901902e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.125363246e-05,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.003128517e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00211186978,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004635811712,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008212826921,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001802815666,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.773306214e-07,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.925847706e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.411841306e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.489407744e-08,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.895975593e-06,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.733262935e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.070657175e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.74046697e-07,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.666928181e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.659110641e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.482498481e-06,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.422987471e-06,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001500235363,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.293199577e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.834248633e-05,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.280688724e-05,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.895975593e-06,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.733262935e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.070657175e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.74046697e-07,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.106378034e-05,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.559936642e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.763591458e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.066420273e-06,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001500235363,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.293199577e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.834248633e-05,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.280688724e-05,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001350211826,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002963879619,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005250823769,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001152619852,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 0, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.5530216e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.409071805e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.039528445e-06,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.325750147e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000139771944,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.068164625e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.435575601e-05,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.193175132e-05,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000295074104,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.47723643e-05,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001147510405,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.518925278e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002655666936,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005829512787,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001032759364,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002267032751,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000139771944,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.068164625e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.435575601e-05,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.193175132e-05,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001257947496,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002761348162,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004892018041,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001073857619,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002655666936,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005829512787,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001032759364,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002267032751,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.02390100243,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.005246561509,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.009294834278,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002040329476,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.929154493e-06,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.179570499e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.861337859e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.476107494e-07,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.936239044e-05,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.961613449e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.475204073e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.628496745e-06,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001886539354,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.141183947e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.336541931e-05,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.610460424e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001697885418,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003727065553,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006602887738,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001449414382,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.936239044e-05,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.961613449e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.475204073e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.628496745e-06,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000804261514,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001765452104,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003127683665,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.86564707e-05,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001697885418,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003727065553,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006602887738,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001449414382,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01528096877,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003354358997,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.005942598964,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001304472943,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.168940989e-06,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.565968026e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.545881626e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.978764544e-08,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.05204689e-05,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.309371223e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.091293463e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.98088809e-07,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.22098788e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.875339249e-06,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.637175089e-06,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.895965263e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001998889092,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.387805324e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.77345758e-05,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.706368737e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.05204689e-05,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.309371223e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.091293463e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.98088809e-07,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.468422014e-05,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.078434101e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.682164117e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 8.082799281e-06,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001998889092,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.387805324e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.77345758e-05,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.706368737e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001799000183,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003949024791,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006996111822,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001535731863,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 7.473557146e-07,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.640536934e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.906383334e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.379865856e-08,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.726201431e-06,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.476483241e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.615745001e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.74187927e-07,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.419975858e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 3.117020175e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.522128335e-06,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.212174513e-06,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001277978272,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.805318158e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.969915502e-05,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.090957061e-05,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.726201431e-06,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.476483241e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.615745001e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.74187927e-07,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 6.053581288e-05,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.328834917e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.354170501e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 5.167691343e-06,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001277978272,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.805318158e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 4.969915502e-05,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 1.090957061e-05,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001150180445,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002524786342,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004472923952,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 9.818613552e-05,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+      "reassignments": []
+    },
+    {
+      "probability": 2.546569581e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.590030787e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.903326147e-06,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.173900861e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002291912622,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.031027708e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.912993532e-05,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.956510775e-05,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004838482203,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001062105849,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001881631968,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.130411637e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004354633983,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009558952645,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001693468771,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003717370473,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002291912622,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.031027708e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.912993532e-05,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.956510775e-05,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00206272136,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004527924937,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008021694179,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001760859698,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004354633983,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009558952645,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001693468771,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003717370473,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.03919170584,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.008603057381,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01524121894,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003345633426,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.62813465e-05,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.573954109e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.331634749e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.389871043e-06,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001465321185,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.216558698e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.698471274e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.250883938e-05,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003093455835,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.790512808e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001203010602,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.640754981e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002784110251,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006111461527,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001082709542,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002376679483,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001465321185,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.216558698e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.698471274e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.250883938e-05,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001318789066,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002894902829,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005128624147,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001125795544,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002784110251,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006111461527,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001082709542,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002376679483,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.02505699226,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.005500315374,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.009744385879,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002139011534,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.916772803e-06,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.207550054e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.454116454e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.636269466e-07,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.725095522e-05,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.786795049e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.708704809e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.472642519e-06,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.641868325e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.994345103e-06,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.416282126e-05,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.108911985e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003277681492,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.194910593e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001274653914,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.798020786e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.725095522e-05,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.786795049e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.708704809e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.472642519e-06,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000155258597,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.408115544e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.037834328e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.325378267e-05,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003277681492,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.194910593e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001274653914,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.798020786e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002949913343,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006475419534,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001147188522,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002518218708,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.225477693e-06,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.690072986e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.765746586e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.046139494e-07,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.102929924e-05,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.421065687e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.289171927e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.41525545e-07,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.328407618e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.111138673e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.054918513e-06,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.987665039e-06,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002095566856,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.600024805e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.149426661e-05,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.788898535e-05,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.102929924e-05,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.421065687e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.289171927e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.41525545e-07,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.926369317e-05,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.178959118e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.860254734e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.473729905e-06,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002095566856,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.600024805e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.149426661e-05,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.788898535e-05,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00188601017,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004140022325,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007334483995,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001610008682,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 0, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.169300013e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.761878077e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.436166717e-06,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.851841475e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001952370012,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.28569027e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.592550046e-05,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.666657327e-05,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004121670025,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.047568347e-05,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001602871676,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.518498802e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003709503022,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008142811512,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001442584509,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003166648921,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001952370012,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.28569027e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.592550046e-05,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.666657327e-05,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001757133011,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003857121243,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006833295041,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001499991594,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003709503022,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008142811512,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001442584509,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003166648921,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0333855272,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.007328530361,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01298326058,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002849984029,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.386929517e-05,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.044479427e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.393614787e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.183964221e-06,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001248236565,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.740031484e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.854253308e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.065567799e-05,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002635166081,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.78451091e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001024786809,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.249532021e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002371649473,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005206059819,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009223081285,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002024578819,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001248236565,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.740031484e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.854253308e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.065567799e-05,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001123412908,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002466028336,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004368827977,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.590110194e-05,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002371649473,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005206059819,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009223081285,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002024578819,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.02134484526,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004685453837,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.008300773157,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001822120937,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.632806461e-06,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.584209306e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.349802906e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.393859174e-07,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.469525815e-05,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.225788375e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.714822615e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.254473257e-06,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.102332277e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.809997681e-06,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.206462552e-05,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.648332431e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002792099049,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.128997913e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001085816297,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.383499188e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.469525815e-05,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.225788375e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.714822615e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.254473257e-06,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001322573234,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.903209538e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.143340354e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.129025931e-05,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002792099049,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.128997913e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001085816297,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.383499188e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002512889144,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005516098121,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009772346672,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002145149269,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.043925443e-06,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.291543654e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.059710054e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.911558656e-08,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.395328983e-06,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.062389289e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.653739049e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.02040279e-07,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.983458341e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.353932943e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.713449103e-06,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.693196145e-06,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001785112507,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.918539649e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.942104193e-05,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.52387653e-05,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.395328983e-06,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.062389289e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.653739049e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.02040279e-07,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.455796085e-05,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.85615036e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.288365144e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.218362511e-06,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001785112507,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.918539649e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.942104193e-05,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.52387653e-05,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001606601256,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003526685684,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006247893774,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001371488877,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.241088557e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.114584637e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.260423328e-05,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.766782915e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002916979701,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.403126174e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001134380995,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.490104623e-05,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006158068258,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001351771081,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002394804323,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.256887538e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.005542261433,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001216593973,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00215532389,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004731198784,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002916979701,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.403126174e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001134380995,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.490104623e-05,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002625281731,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005762813556,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001020942895,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002241094161,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.005542261433,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001216593973,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00215532389,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004731198784,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.04988035289,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01094934576,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01939791501,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004258078906,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.072171373e-05,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.548668867e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.058444227e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.768926781e-06,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001864954235,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.09380198e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.252599804e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.592034103e-05,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003937125608,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.642470846e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001531104403,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.360960885e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003543413047,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007778223762,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001377993963,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003024864796,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001864954235,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.09380198e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.252599804e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.592034103e-05,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001678458812,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003684421782,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006527339824,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001432830693,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003543413047,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007778223762,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001377993963,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003024864796,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.03189071742,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.007000401386,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01240194566,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002722378317,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.439529021e-06,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.355063706e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.487057306e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.082524774e-07,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.195576119e-05,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.819557335e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.538351575e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.874272297e-06,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.635105141e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.017462104e-05,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.802540888e-05,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.956797071e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004171594627,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.157158937e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001622286799,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.561117364e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.195576119e-05,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.819557335e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.538351575e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.874272297e-06,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001976018507,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.337601602e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.684516418e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.686845067e-05,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004171594627,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.157158937e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001622286799,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.561117364e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003754435164,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008241443043,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001460058119,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003205005628,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.559698883e-06,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.423729254e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.065495654e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.331450266e-07,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.403728994e-05,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.081356329e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.458946089e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.198305239e-06,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.963427877e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.505085583e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.152444174e-05,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.529755505e-06,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002667085089,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.854577025e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001037199757,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.276779954e-05,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.403728994e-05,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.081356329e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.458946089e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.198305239e-06,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001263356095,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.773220696e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.91305148e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.078474715e-05,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002667085089,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.854577025e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001037199757,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.276779954e-05,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00240037658,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005269119323,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009334797812,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002049101959,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 0, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.760927289e-05,
+      "gamma": [0, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.060572099e-06,
+      "gamma": [1, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.073693946e-05,
+      "gamma": [0, 1, 0, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.356889149e-06,
+      "gamma": [1, 1, 0, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000248483456,
+      "gamma": [0, 0, 1, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.454514889e-05,
+      "gamma": [1, 0, 1, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.663245513e-05,
+      "gamma": [0, 1, 1, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.121200234e-05,
+      "gamma": [1, 1, 1, 0, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000524576185,
+      "gamma": [0, 0, 0, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001151508699,
+      "gamma": [1, 0, 0, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002040018497,
+      "gamma": [0, 1, 0, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.478089384e-05,
+      "gamma": [1, 1, 0, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004721185665,
+      "gamma": [0, 0, 1, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001036357829,
+      "gamma": [1, 0, 1, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001836016647,
+      "gamma": [0, 1, 1, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004030280446,
+      "gamma": [1, 1, 1, 1, 0, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000248483456,
+      "gamma": [0, 0, 0, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.454514889e-05,
+      "gamma": [1, 0, 0, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.663245513e-05,
+      "gamma": [0, 1, 0, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.121200234e-05,
+      "gamma": [1, 1, 0, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002236351104,
+      "gamma": [0, 0, 1, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00049090634,
+      "gamma": [1, 0, 1, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0008696920961,
+      "gamma": [0, 1, 1, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001909080211,
+      "gamma": [1, 1, 1, 0, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.004721185665,
+      "gamma": [0, 0, 0, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001036357829,
+      "gamma": [1, 0, 0, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001836016647,
+      "gamma": [0, 1, 0, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004030280446,
+      "gamma": [1, 1, 0, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.04249067098,
+      "gamma": [0, 0, 1, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00932722046,
+      "gamma": [1, 0, 1, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01652414983,
+      "gamma": [0, 1, 1, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003627252401,
+      "gamma": [1, 1, 1, 1, 1, 0, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.765183021e-05,
+      "gamma": [0, 0, 0, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.874791997e-06,
+      "gamma": [1, 0, 0, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.864600637e-06,
+      "gamma": [0, 1, 0, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.506863555e-06,
+      "gamma": [1, 1, 0, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001588664719,
+      "gamma": [0, 0, 1, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.487312798e-05,
+      "gamma": [1, 0, 1, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.178140574e-05,
+      "gamma": [0, 1, 1, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.356177199e-05,
+      "gamma": [1, 1, 1, 0, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.000335384774,
+      "gamma": [0, 0, 0, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.362104795e-05,
+      "gamma": [1, 0, 0, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001304274121,
+      "gamma": [0, 1, 0, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.863040754e-05,
+      "gamma": [1, 1, 0, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003018462966,
+      "gamma": [0, 0, 1, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006625894316,
+      "gamma": [1, 0, 1, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001173846709,
+      "gamma": [0, 1, 1, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002576736678,
+      "gamma": [1, 1, 1, 1, 0, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001588664719,
+      "gamma": [0, 0, 0, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.487312798e-05,
+      "gamma": [1, 0, 0, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.178140574e-05,
+      "gamma": [0, 1, 0, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.356177199e-05,
+      "gamma": [1, 1, 0, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001429798247,
+      "gamma": [0, 0, 1, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003138581518,
+      "gamma": [1, 0, 1, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005560326516,
+      "gamma": [0, 1, 1, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001220559479,
+      "gamma": [1, 1, 1, 0, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003018462966,
+      "gamma": [0, 0, 0, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006625894316,
+      "gamma": [1, 0, 0, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001173846709,
+      "gamma": [0, 1, 0, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002576736678,
+      "gamma": [1, 1, 0, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.02716616669,
+      "gamma": [0, 0, 1, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.005963304884,
+      "gamma": [1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.01056462038,
+      "gamma": [0, 1, 1, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.00231906301,
+      "gamma": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.078117315e-06,
+      "gamma": [0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.561720934e-07,
+      "gamma": [1, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.081567334e-07,
+      "gamma": [0, 1, 0, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.774002586e-07,
+      "gamma": [1, 1, 0, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.870305583e-05,
+      "gamma": [0, 0, 1, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.105548841e-06,
+      "gamma": [1, 0, 1, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.273410601e-06,
+      "gamma": [0, 1, 1, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.596602327e-06,
+      "gamma": [1, 1, 1, 0, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.948422898e-05,
+      "gamma": [0, 0, 0, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.667269775e-06,
+      "gamma": [1, 0, 0, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.535497794e-05,
+      "gamma": [0, 1, 0, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.370604913e-06,
+      "gamma": [1, 1, 0, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003553580608,
+      "gamma": [0, 0, 1, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.800542798e-05,
+      "gamma": [1, 0, 1, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001381948014,
+      "gamma": [0, 1, 1, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.033544421e-05,
+      "gamma": [1, 1, 1, 1, 0, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.870305583e-05,
+      "gamma": [0, 0, 0, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.105548841e-06,
+      "gamma": [1, 0, 0, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.273410601e-06,
+      "gamma": [0, 1, 0, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.596602327e-06,
+      "gamma": [1, 1, 0, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001683275025,
+      "gamma": [0, 0, 1, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.694993957e-05,
+      "gamma": [1, 0, 1, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 6.546069541e-05,
+      "gamma": [0, 1, 1, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.436942094e-05,
+      "gamma": [1, 1, 1, 0, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003553580608,
+      "gamma": [0, 0, 0, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 7.800542798e-05,
+      "gamma": [1, 0, 0, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001381948014,
+      "gamma": [0, 1, 0, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 3.033544421e-05,
+      "gamma": [1, 1, 0, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.003198222547,
+      "gamma": [0, 0, 1, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007020488518,
+      "gamma": [1, 0, 1, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.001243753213,
+      "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002730189979,
+      "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.328632381e-06,
+      "gamma": [0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.916510106e-07,
+      "gamma": [1, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.166903706e-07,
+      "gamma": [0, 1, 0, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.134198374e-07,
+      "gamma": [1, 1, 0, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.195769143e-05,
+      "gamma": [0, 0, 1, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.624859095e-06,
+      "gamma": [1, 0, 1, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.650213335e-06,
+      "gamma": [0, 1, 1, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.020778537e-06,
+      "gamma": [1, 1, 1, 0, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.524401525e-05,
+      "gamma": [0, 0, 0, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 5.541369201e-06,
+      "gamma": [1, 0, 0, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.817117041e-06,
+      "gamma": [0, 1, 0, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.154976911e-06,
+      "gamma": [1, 1, 0, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002271961372,
+      "gamma": [0, 0, 1, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.987232281e-05,
+      "gamma": [1, 0, 1, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.835405337e-05,
+      "gamma": [0, 1, 1, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.93947922e-05,
+      "gamma": [1, 1, 1, 1, 0, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.195769143e-05,
+      "gamma": [0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.624859095e-06,
+      "gamma": [1, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.650213335e-06,
+      "gamma": [0, 1, 0, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.020778537e-06,
+      "gamma": [1, 1, 0, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001076192229,
+      "gamma": [0, 0, 1, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 2.362373186e-05,
+      "gamma": [1, 0, 1, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.185192002e-05,
+      "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 9.187006833e-06,
+      "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0002271961372,
+      "gamma": [0, 0, 0, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 4.987232281e-05,
+      "gamma": [1, 0, 0, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 8.835405337e-05,
+      "gamma": [0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 1.93947922e-05,
+      "gamma": [1, 1, 0, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.002044765235,
+      "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004488509053,
+      "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007951864803,
+      "gamma": [0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0001745531298,
+      "gamma": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "reassignments": []
+    }
+  ]
+}

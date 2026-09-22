@@ -357,8 +357,7 @@ namespace ga_recourse {
         // max_total_backtracks: hard cap on the total number of
         // backtrack events across the whole call, guaranteeing
         // termination. Mirrors GAHeuristicParams::ga_max_total_backtracks.
-        double solve(int ga_population_size = 20, int ga_generations = 30,
-            std::uint64_t random_seed = 12345, bool verbose = false,
+        double solve(std::mt19937_64& rng, int ga_population_size = 20, int ga_generations = 30, bool verbose = false,
             int max_backtrack_attempts_per_node = 5, int max_total_backtracks = 50);
 
         // Inspection-only convenience: enumerates and returns the
@@ -534,7 +533,6 @@ namespace ga_recourse {
 struct GAHeuristicParams {
     int ga_population_size = 20;
     int ga_generations = 30;
-    std::uint64_t ga_random_seed = 12345;
     bool ga_aggregate_trivial_paths = true;   // forwarded to RecourseEstimator::set_aggregate_trivial_paths
 
     // Bounded backtracking / per-node solution memory, forwarded to

@@ -48,9 +48,6 @@
     <ClCompile Include="src\mrgap.cpp">
       <Filter>Source Files\nlbbd</Filter>
     </ClCompile>
-    <ClCompile Include="src\mrgap_ga.cpp">
-      <Filter>Source Files\nlbbd</Filter>
-    </ClCompile>
     <ClCompile Include="src\relaxed_subproblem.cpp">
       <Filter>Source Files\nlbbd</Filter>
     </ClCompile>
@@ -84,6 +81,15 @@
     <ClCompile Include="src\heuristic_runner.cpp">
       <Filter>Source Files\heuristic</Filter>
     </ClCompile>
+    <ClCompile Include="src\ga_mrgap.cpp">
+      <Filter>Source Files\heuristic</Filter>
+    </ClCompile>
+    <ClCompile Include="src\deterministic_equivalent.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\deterministic_equivalent_results_export.cpp">
+      <Filter>Source Files\nlbbd</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\cut_types.h">
@@ -93,9 +99,6 @@
       <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
     <ClInclude Include="include\mrgap.h">
-      <Filter>Header Files\nlbbd</Filter>
-    </ClInclude>
-    <ClInclude Include="include\mrgap_ga.h">
       <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
     <ClInclude Include="include\relaxed_subproblem.h">
@@ -119,15 +122,6 @@
     <ClInclude Include="include\tree_solver.h">
       <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
-    <ClInclude Include="include\ga_heuristic.h">
-      <Filter>Header Files\nlbbd</Filter>
-    </ClInclude>
-    <ClInclude Include="include\heuristic_runner.h">
-      <Filter>Header Files\nlbbd</Filter>
-    </ClInclude>
-    <ClInclude Include="include\sa_heuristic.h">
-      <Filter>Header Files\nlbbd</Filter>
-    </ClInclude>
     <ClInclude Include="include\constants.h">
       <Filter>Header Files\data</Filter>
     </ClInclude>
@@ -136,6 +130,24 @@
     </ClInclude>
     <ClInclude Include="include\heuristic_results_export.h">
       <Filter>Header Files\heuristic</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ga_heuristic.h">
+      <Filter>Header Files\heuristic</Filter>
+    </ClInclude>
+    <ClInclude Include="include\heuristic_runner.h">
+      <Filter>Header Files\heuristic</Filter>
+    </ClInclude>
+    <ClInclude Include="include\sa_heuristic.h">
+      <Filter>Header Files\heuristic</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ga_mrgap.h">
+      <Filter>Header Files\heuristic</Filter>
+    </ClInclude>
+    <ClInclude Include="include\deterministic_equivalent.h">
+      <Filter>Header Files\nlbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\deterministic_equivalent_results_export.h">
+      <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

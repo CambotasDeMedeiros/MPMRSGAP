@@ -70,5 +70,6 @@
 // 0.0 fallback when ub == 0). Optional -- most callers looping over many
 // instances don't need to inspect this in C++ at all, since the JSON
 // file is written unconditionally regardless.
-int run_nested_lbbd(const std::string& instance_name, bool export_models = false,
-    bool aggregate_trivial_paths = false, double time_limit_seconds = 0.0, RunResult* out_result = nullptr);
+int run_nested_lbbd(const std::string& instance_name, const double time_limit_seconds = 0.0, const bool active_pruning_condition = true, const bool active_warm_start = true, const bool export_models = false, RunResult* out_result = nullptr);
+
+int run_deterministic_equivalent(const std::string& instance_name, const double time_limit = 0.0, RunResult* out_result = nullptr);

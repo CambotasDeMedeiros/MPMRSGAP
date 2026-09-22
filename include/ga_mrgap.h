@@ -46,13 +46,13 @@
 #include "../include/read_instance.h"
 
 #include <cstdint>
+#include <random>
 #include <vector>
 
 struct MrgapGAParams {
     int population_size = 50;
     int generations = 500;
     double mutation_rate = 0.2;
-    std::uint64_t random_seed = 12345;
     bool verbose = false;   // print the GA's own best cost/revenue after conversion
 };
 
@@ -73,5 +73,5 @@ struct MRGAPHeuristicResult {
 // (see file header's FEASIBILITY note). Callers should catch this
 // exactly like a solve_mrgap() failure and proceed without a warm
 // start.
-MRGAPHeuristicResult solve_mrgap_ga(const Instance& instance,
+MRGAPHeuristicResult solve_mrgap_ga(const Instance& instance, std::mt19937_64& rng,
     const MrgapGAParams& params = MrgapGAParams());

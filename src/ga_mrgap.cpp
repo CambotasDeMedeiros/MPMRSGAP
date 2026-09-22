@@ -2,14 +2,14 @@
 // -----------------------------------------------------------------------
 // See mrgap_ga.h for the model mapping and feasibility caveat.
 // -----------------------------------------------------------------------
-#include "../include/mrgap_ga.h"
+#include "../include/ga_mrgap.h"
 #include "../include/ga_heuristic.h"
 
 #include <iostream>
 #include <random>
 #include <stdexcept>
 
-MRGAPHeuristicResult solve_mrgap_ga(const Instance& instance, const MrgapGAParams& params) {
+MRGAPHeuristicResult solve_mrgap_ga(const Instance& instance, std::mt19937_64& rng, const MrgapGAParams& params) {
 
     MRGAPHeuristicResult solution;
 
@@ -44,7 +44,6 @@ MRGAPHeuristicResult solve_mrgap_ga(const Instance& instance, const MrgapGAParam
         }
     }
 
-    std::mt19937_64 rng(params.random_seed);
     const ga_recourse::Solution sol = ga_recourse::solve(gi, rng,
         params.population_size, params.generations, params.mutation_rate);
 

@@ -46,7 +46,7 @@
 #include "../include/read_instance.h"
 #include "../include/sa_heuristic.h"
 #include "../include/ga_heuristic.h"
-#include "../include/mrgap_ga.h"
+#include "../include/ga_mrgap.h"
 
 #include <cstdint>
 #include <string>

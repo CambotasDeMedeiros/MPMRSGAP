@@ -89,6 +89,7 @@
 #include "../include/relaxed_subproblem.h"
 
 #include <cstdint>
+#include <random>
 #include <unordered_map>
 #include <vector>
 
@@ -97,7 +98,6 @@ struct SAHeuristicParams {
     double cooling_rate = 0.995;          // geometric: T <- T * cooling_rate, applied once per outer iteration
     int max_iterations = 100;            // number of candidate moves attempted
     int max_infeasible_redraws = 50;      // per iteration, how many times to redraw a move that violates the hard last-period capacity constraint before giving up on that iteration entirely
-    std::uint64_t random_seed = 12345;
     bool verbose = true;                  // print progress every 50 iterations
 };
 
@@ -180,5 +180,6 @@ using RecourseCache = std::unordered_map<std::vector<int>, double, OwnerOfHash>;
 SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     RelaxedSubproblem& relaxed,
     const std::vector<std::vector<double>>& initial_x,
+    std::mt19937_64& rng,
     const SAHeuristicParams& params = SAHeuristicParams(),
     RecourseCache* recourse_cache = nullptr);

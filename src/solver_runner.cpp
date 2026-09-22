@@ -12,6 +12,8 @@
 #include "../include/tree_solver.h"
 #include "../include/solution_printer.h"
 #include "../include/relaxed_subproblem.h"
+#include "../include/deterministic_equivalent.h"
+#include "../include/deterministic_equivalent_results_export.h"
 #include "../include/mrgap.h"
 #include <filesystem>
 
@@ -52,10 +54,12 @@ namespace {
 
 }
 
-int run_nested_lbbd(const std::string& instance_name, bool export_models, bool aggregate_trivial_paths,
-    double time_limit_seconds, RunResult* out_result) {
+int run_nested_lbbd(const std::string& instance_name, const double time_limit_seconds, const bool active_pruning_condition, const bool active_warm_start, const bool export_models, RunResult* out_result) {
 
     std::filesystem::create_directories("output");
+
+    Instance inst = read_instance(instance_name);
+    // print_summary(inst);
 
     // --- Wall-clock budget for the whole run (starts ticking here, so
     // it also covers the initial MRGAP solve below). time_limit_seconds
@@ -67,10 +71,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         };
     auto time_limit_exceeded = [&]() {
         return time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds;
-        };
-
-    Instance inst = read_instance(instance_name);
-    // print_summary(inst);  
+        };  
 
     RunResult result;
     int iteration = 0;
@@ -95,47 +96,49 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
     // evaluated against the real subproblems like any other x*) -- it
     // just gives the master's own branch-and-bound a decent incumbent to
     // start from on round 0 instead of searching from scratch.
-    try {
-        const auto mrgap_start = std::chrono::steady_clock::now();
-        const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
-        const auto mrgap_end = std::chrono::steady_clock::now();
-        result.mrgap_time_sec = std::chrono::duration<double>(mrgap_end - mrgap_start).count();
-        result.mrgap_feasible = true;
-        master.add_mip_start(x_mrgap);
+    if (active_warm_start) {
+        try {
+            const auto mrgap_start = std::chrono::steady_clock::now();
+            const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
+            const auto mrgap_end = std::chrono::steady_clock::now();
+            result.mrgap_time_sec = std::chrono::duration<double>(mrgap_end - mrgap_start).count();
+            result.mrgap_feasible = true;
+            master.add_mip_start(x_mrgap);
 
-        // Compute MRGAP first-stage objective value: sum_ir (a_ir * x_ir)
-        double mrgap_obj = 0.0;
-        for (int i = 0; i < inst.nN; ++i) {
-            for (int r = 0; r < inst.nR; ++r) {
-                if (x_mrgap[i][r] > 0.5) {
-                    mrgap_obj += inst.a[i][r];
+            // Compute MRGAP first-stage objective value: sum_ir (a_ir * x_ir)
+            double mrgap_obj = 0.0;
+            for (int i = 0; i < inst.nN; ++i) {
+                for (int r = 0; r < inst.nR; ++r) {
+                    if (x_mrgap[i][r] > 0.5) {
+                        mrgap_obj += inst.a[i][r];
+                    }
                 }
             }
+
+            result.mrgap_objective = mrgap_obj;
+            result.mrgap_x = x_mrgap;
+
+            have_best = true;
+            result.mpmrsgap_x = x_mrgap;
+            result.nlbbd_objective = mrgap_obj;
+
+            // Update LB directly using MRGAP solution (since recourse cost = 0)
+            master.LB = mrgap_obj;
+            best_x = x_mrgap;
+
+            //std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
+            //std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
+
         }
-
-        result.mrgap_objective = mrgap_obj;
-		result.mrgap_x = x_mrgap;
-        
-		have_best = true;
-        result.mpmrsgap_x = x_mrgap;
-        result.nlbbd_objective = mrgap_obj;
-
-        // Update LB directly using MRGAP solution (since recourse cost = 0)
-        master.LB = mrgap_obj;
-        best_x = x_mrgap;
-
-        //std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
-        //std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
-
-    }
-    catch (const std::exception& e) {
-        std::cerr << "MRGAP Infeasible: " << e.what() << "\n";
-        std::cout << "The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
-        result.mrgap_feasible = false;
-        result.nlbbd_feasible = false;
-        write_results_json(inst, instance_name, result);
-        if (out_result) *out_result = result;
-        return 1;
+        catch (const std::exception& e) {
+            std::cerr << "MRGAP Infeasible: " << e.what() << "\n";
+            std::cout << "The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
+            result.mrgap_feasible = false;
+            result.nlbbd_feasible = false;
+            write_results_json(inst, instance_name, result);
+            if (out_result) *out_result = result;
+            return 1;
+        }
     }
 
     // DESIGN NOTE: the master uses a single recourse variable, k = 0,
@@ -215,7 +218,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         // candidates (ok == false), or with the time limit being hit.
         // ------------------------------------------------------------------
         int prune_iter = 0;
-        while (true) {
+        while (active_pruning_condition) {
 
             // --- Time-limit checkpoint #2: before each pruning
             // iteration. This loop is otherwise unbounded (driven by how
@@ -326,7 +329,7 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
         tree.build_levels();
 
         TreeSolver solver(inst, tree);
-        solver.set_aggregate_trivial_paths(aggregate_trivial_paths);
+        solver.set_aggregate_trivial_paths(true);
         if (time_limit_seconds > 0.0) {
             solver.set_deadline(nlbbd_start_time +
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
@@ -510,4 +513,90 @@ int run_nested_lbbd(const std::string& instance_name, bool export_models, bool a
     }
 
     return 0;
+}
+
+int run_deterministic_equivalent(const std::string& instance_name, const double time_limit_seconds, RunResult* out_result) {
+
+    std::filesystem::create_directories("output");
+
+    Instance inst = read_instance(instance_name);
+
+    // --- Wall-clock budget for the whole run (starts ticking here, so
+    // it also covers the initial MRGAP solve below). time_limit_seconds
+    // <= 0.0 means unlimited -- time_limit_exceeded() is then always
+    // false and costs one comparison per call, nothing more.
+    const auto deterministic_equivalent_start_time = std::chrono::steady_clock::now();
+    auto elapsed_seconds = [&deterministic_equivalent_start_time]() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - deterministic_equivalent_start_time).count();
+        };
+
+    RunResult result;   // reused as a convenient field bag -- NOT written via write_results_json,
+    // since that would emit an "mrgap" block this pipeline has no use for;
+    // see deterministic_equivalent_results_export.h.
+
+    // Same refusal threshold as the other run_deterministic_equivalent
+    // overload (deterministic_equivalent.cpp): past nR = 20, 2^nR
+    // scenarios alone -- before even counting non-anticipativity
+    // constraints -- are no longer a "small validation instance" in any
+    // practical sense. Checked here too (rather than only inside
+    // DeterministicEquivalent::build()) so a refusal is reported and
+    // written out exactly like every other early-exit path below,
+    // instead of build() printing its own warning and then grinding
+    // ahead regardless.
+    if (inst.nR > 20) {
+        std::cerr << "Refusing to build the deterministic equivalent for '" << instance_name
+            << "': nR = " << inst.nR << " would need on the order of 2^" << inst.nR
+            << " scenarios plus a comparable multiple of non-anticipativity constraints -- "
+            "far beyond what this validation-only formulation is meant for. Use a smaller "
+            "instance instead.\n";
+        result.nlbbd_feasible = false;
+        write_deterministic_equivalent_results_json(inst, instance_name, result);
+        if (out_result) *out_result = result;
+        return 1;
+    }
+
+    DeterministicEquivalent deterministic_equivalent(inst);
+
+    if (time_limit_seconds > 0.0) {
+        deterministic_equivalent.set_time_limit(time_limit_seconds - std::chrono::duration<double>(std::chrono::steady_clock::now() - deterministic_equivalent_start_time).count());
+    }
+    deterministic_equivalent.build();
+
+    std::cout << "\n[deterministic_equivalent] '" << instance_name << "': built with "
+        << deterministic_equivalent.num_scenarios() << " scenarios; solving...\n";
+
+    const bool ok = deterministic_equivalent.solve();
+    const auto deterministic_equivalent_end_time = std::chrono::steady_clock::now();
+    const double elapsed = std::chrono::duration<double>(deterministic_equivalent_end_time - deterministic_equivalent_start_time).count();
+
+    result.nlbbd_feasible = ok;
+    result.nlbbd_time_sec = elapsed;
+    result.iterations = 1;   // one monolithic CPLEX solve, no outer Benders loop
+
+    if (ok) {
+        const DeterministicEquivalentSolution& sol = deterministic_equivalent.get_solution();
+
+        // Exact solve: the reported objective IS both the lower and
+        // upper bound (unlike NLBBD's own LB/UB, which only meet once
+        // the outer loop converges), so gap is exactly 0.
+        result.nlbbd_objective = sol.objective_value;
+        result.lb = sol.objective_value;
+        result.ub = sol.objective_value;
+        result.gap = 0.0;
+        result.mpmrsgap_x = sol.x;
+        result.scenarios = sol.scenarios;
+
+        std::cout << "[deterministic_equivalent] '" << instance_name << "': objective = "
+            << sol.objective_value << "  (solved in " << elapsed << "s)\n";
+    }
+    else {
+        std::cout << "[deterministic_equivalent] '" << instance_name
+            << "': INFEASIBLE (or no solution found within the time limit) after "
+            << elapsed << "s.\n";
+    }
+
+    write_deterministic_equivalent_results_json(inst, instance_name, result);
+    if (out_result) *out_result = result;
+
+    return ok ? 0 : 1;
 }

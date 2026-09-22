@@ -107,6 +107,7 @@ namespace {
 SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     RelaxedSubproblem& relaxed,
     const std::vector<std::vector<double>>& initial_x,
+    std::mt19937_64& rng,
     const SAHeuristicParams& params,
     RecourseCache* recourse_cache) {
 
@@ -144,7 +145,6 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     }
 
     // --- RNG -----------------------------------------------------------------
-    std::mt19937_64 rng(params.random_seed);
     std::uniform_int_distribution<int> job_dist(0, nR - 1);
     std::uniform_int_distribution<int> agent_dist(0, nN - 1);
     std::uniform_real_distribution<double> unit_dist(0.0, 1.0);

@@ -965,12 +965,10 @@ namespace ga_recourse {
         return count;
     }
 
-    double RecourseEstimator::solve(int ga_population_size, int ga_generations,
-        std::uint64_t random_seed, bool verbose,
-        int max_backtrack_attempts_per_node, int max_total_backtracks) {
+    double RecourseEstimator::solve(std::mt19937_64& rng, int ga_population_size, int ga_generations,
+        bool verbose, int max_backtrack_attempts_per_node, int max_total_backtracks) {
 
         tree_.build_levels();
-        std::mt19937_64 rng(random_seed);
         num_ga_solves_ = 0;
         num_backtracks_ = 0;
         accrued_penalty_ = 0.0;
