@@ -3,7 +3,7 @@
   "nlbbd": {
     "feasible": true,
     "objective": 372.0031977,
-    "time_sec": 92.4273308,
+    "time_sec": 124.4189951,
     "iterations": 152,
     "lb": 372.0031977,
     "ub": 372.0031977,
@@ -12,7 +12,7 @@
   "mrgap": {
     "feasible": true,
     "objective": 295,
-    "time_sec": 0.0498064
+    "time_sec": 0.1798104
   },
   "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 5, "agent": 0}, {"job": 6, "agent": 0}, {"job": 9, "agent": 0}, {"job": 10, "agent": 0}, {"job": 0, "agent": 1}, {"job": 7, "agent": 1}, {"job": 8, "agent": 1}],
   "scenarios": [
@@ -59,82 +59,82 @@
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -179,42 +179,42 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -299,42 +299,42 @@
     {
       "probability": 0,
       "gamma": [1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -499,122 +499,122 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -659,122 +659,122 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -819,42 +819,42 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -979,42 +979,42 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -1219,122 +1219,122 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 2, "from": 0, "to": 1}, {"job": 4, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -1379,42 +1379,42 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -1499,42 +1499,42 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 9, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 9, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -1859,42 +1859,42 @@
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -1979,82 +1979,82 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 4, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}]
+      "reassignments": [{"job": 5, "from": 0, "to": 1}, {"job": 6, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
@@ -2379,42 +2379,42 @@
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1],
-      "reassignments": [{"job": 6, "from": 0, "to": 1}, {"job": 10, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1}, {"job": 3, "from": 0, "to": 1}]
     },
     {
       "probability": 0,

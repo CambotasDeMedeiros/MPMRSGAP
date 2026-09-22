@@ -3,15 +3,15 @@
   "heuristic": {
     "feasible": true,
     "revenue": 308,
-    "recourse_cost": 1.227435909,
-    "objective": 306.7725641,
-    "outer_rounds_run": 11,
+    "recourse_cost": 1.506225699,
+    "objective": 306.4937743,
+    "outer_rounds_run": 12,
     "cache_size": 10,
-    "time_sec": 157.3476817
+    "time_sec": 157.9388858
   },
   "mrgap": {
     "objective": 299,
-    "time_sec": 1.3158949
+    "time_sec": 1.8479731
   },
   "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 5, "agent": 0}, {"job": 7, "agent": 0}, {"job": 9, "agent": 0}, {"job": 10, "agent": 0}, {"job": 0, "agent": 1}, {"job": 4, "agent": 1}, {"job": 6, "agent": 1}, {"job": 8, "agent": 1}],
   "MRGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 7, "agent": 0}, {"job": 9, "agent": 0}, {"job": 10, "agent": 0}, {"job": 0, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 6, "agent": 1}, {"job": 8, "agent": 1}]

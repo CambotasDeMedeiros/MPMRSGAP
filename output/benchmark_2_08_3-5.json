@@ -1,0 +1,21 @@
+{
+  "instance": "benchmark_2_08_3-5",
+  "nlbbd": {
+    "feasible": true,
+    "objective": 286,
+    "time_sec": 0.0677045,
+    "iterations": 2,
+    "lb": 286,
+    "ub": 286,
+    "gap": 0
+  },
+  "mrgap": {
+    "feasible": true,
+    "objective": 286,
+    "time_sec": 0.0496058
+  },
+  "MPMRSGAP assignment": [{"job": 0, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 6, "agent": 0}, {"job": 1, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 7, "agent": 1}],
+  "scenarios": [
+  ],
+  "MRGAP assignment": [{"job": 0, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 6, "agent": 0}, {"job": 1, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 7, "agent": 1}]
+}

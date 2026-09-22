@@ -9,7 +9,6 @@
 int main() {
 
 	// TO DO:
-	// Have a hard constraint for time limit in the heuristic solver.
 	// Update README.
 	// (to check) Have a single global seed for the heuristic solver. The current code has two different seeds for the SA and GA heuristics. This is not ideal because it makes it difficult to reproduce results. The global seed should be used to seed both the SA and GA heuristics.
 	// Update the parameters of the GA. The GA heuristic takes many parameters as arguments but many of them are not defined in the parameters of the heuristic solver. This makes it difficult to reproduce results. The parameters of the GA should be defined in the parameters of the heuristic solver.
@@ -47,10 +46,18 @@ int main() {
 
 	// ==================================================
 	
+	std::vector<std::string> instance_names = {
+		"benchmark_2_11_3-1",
+		"benchmark_2_11_3-2",
+		"benchmark_2_11_3-3",
+		"benchmark_2_11_3-4",
+		"benchmark_2_11_3-5",
+	};
+
 	const bool export_models = false;
 	const bool active_pruning_condition = true;
 	const bool active_warm_start = true;
-	const double time_limit_seconds_exact = 60 * 3;
+	const double time_limit_seconds_exact = 60 * 60 * 3;
 	const double time_limit_seconds_heuristic = 60 * 10;
 	std::string short_name = "NLBBD";
 
@@ -67,27 +74,19 @@ int main() {
 		short_name += "-CS";
 	}
 
-	std::vector<std::string> instance_names = {
-		"benchmark_3_10_3-1",
-		"benchmark_3_10_3-2",
-		"benchmark_3_10_3-3",
-		"benchmark_3_10_3-4",
-		"benchmark_3_10_3-5",
-	};
-
 	for (const auto& name : instance_names) {
 		std::cout << "\n========== running instance: " << name << " ==========\n";
 
-		// ================== EXACT SOVLER ==================
-		std::cout << "Nested Logic-Based Benders Decomposition using the Fast-Forward Heuristic - " << short_name << "\n";
+		// ===================== NLBBD ===================== 
+		std::cout << "\nNested Logic-Based Benders Decomposition using the Fast-Forward Heuristic - " << short_name << "\n";
 		run_nested_lbbd(name, time_limit_seconds_exact, active_pruning_condition, active_warm_start, export_models);
 		
 		// ============ DETERMINISTIC EQUIVALENT ============
-		std::cout << "Deterministic Equivalent\n";
+		std::cout << "\nDeterministic Equivalent\n";
 		run_deterministic_equivalent(name, time_limit_seconds_exact);
 
 		// ================ HEURISTIC SOLVER ================
-		std::cout << "Heuristic\n";
+		std::cout << "\nHeuristic\n";
 		run_heuristic(name, HeuristicRunnerParams(), time_limit_seconds_heuristic);
 	}
 

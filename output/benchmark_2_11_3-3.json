@@ -3,7 +3,7 @@
   "nlbbd": {
     "feasible": true,
     "objective": 356.5478311,
-    "time_sec": 1.9212941,
+    "time_sec": 1.7979841,
     "iterations": 13,
     "lb": 356.5478311,
     "ub": 356.5478311,
@@ -12,7 +12,7 @@
   "mrgap": {
     "feasible": true,
     "objective": 341,
-    "time_sec": 0.1294348
+    "time_sec": 0.1016941
   },
   "MPMRSGAP assignment": [{"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 5, "agent": 0}, {"job": 6, "agent": 0}, {"job": 7, "agent": 0}, {"job": 8, "agent": 0}, {"job": 9, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 2, "agent": 1}, {"job": 10, "agent": 1}],
   "scenarios": [

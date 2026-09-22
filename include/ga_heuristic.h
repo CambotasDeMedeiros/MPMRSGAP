@@ -176,6 +176,7 @@
 #include <optional>
 #include <random>
 #include <unordered_map>
+#include <chrono>
 #include <vector>
 
 namespace ga_recourse {
@@ -380,6 +381,20 @@ namespace ga_recourse {
         // same information alongside the actual computed cost.
         std::vector<int> identify_scenarios(std::unordered_map<int, double>* aggregated_trivial = nullptr);
 
+        // Optional wall-clock deadline, mirroring TreeSolver::set_deadline()
+        // (tree_solver.h). Polled at the top of every forward-sweep attempt
+        // and before each node's build/GA-solve inside solve(); also forwarded
+        // (as remaining time) into every ga_recourse::solve() call this makes,
+        // so one slow node-level GA run can't itself blow far past it either.
+        void set_deadline(std::chrono::steady_clock::time_point deadline) { deadline_ = deadline; }
+
+        // True iff the most recent solve() call returned early because the
+        // deadline passed, rather than because x was proven infeasible under
+        // the TRUE recourse model. Both cases return -infinity from solve()
+        // itself, so this is the only way to tell them apart -- callers must
+        // NOT cache a timed-out result as a proven infeasibility.
+        bool timed_out() const { return timed_out_; }
+
     private:
         using InboundMap = std::unordered_map<int, std::vector<int>>;
 
@@ -526,6 +541,18 @@ namespace ga_recourse {
         // to its own realized demand alone, with no one to blame).
         int find_culprit(int infeasible_node,
             const std::unordered_map<int, InboundMap>& outbound_by_node) const;
+
+        std::optional<std::chrono::steady_clock::time_point> deadline_;
+        bool timed_out_ = false;
+
+        bool deadline_passed() const {
+            return deadline_.has_value() && std::chrono::steady_clock::now() >= *deadline_;
+        }
+
+        // Seconds remaining until deadline_, or 0.0 ("unlimited", matching
+        // ga_recourse::solve()'s own time_limit_seconds convention) if no
+        // deadline was ever set.
+        double remaining_seconds() const;
     };
 
 } // namespace ga_recourse

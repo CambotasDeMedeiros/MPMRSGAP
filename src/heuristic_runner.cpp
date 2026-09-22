@@ -121,6 +121,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
         // right back to an x from an earlier round -- no need to pay for
         // another GA sweep). ---
         double true_recourse;
+        bool recourse_timed_out = false;
         auto cache_it = recourse_cache.find(owner_of);
         const bool already_cached = (cache_it != recourse_cache.end());
         if (already_cached) {
@@ -133,14 +134,39 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
             ga_recourse::RecourseEstimator estimator(inst, tree);
             estimator.set_aggregate_trivial_paths(effective_params.ga_params.ga_aggregate_trivial_paths);
 
+            // Same run-wide budget solve_sa_heuristic() and the outer loop
+            // already share -- a single slow GA sweep here can no longer run
+            // the whole heuristic past time_limit_seconds.
+            if (time_limit_seconds > 0.0) {
+                estimator.set_deadline(run_start_time +
+                    std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                        std::chrono::duration<double>(time_limit_seconds)));
+            }
+
             true_recourse = estimator.solve(rng, effective_params.ga_params.ga_population_size,
                 effective_params.ga_params.ga_generations,
                 effective_params.verbose);
 
-            // --- Step 3: cache it, for every future round (this
-            // round's remainder included, via the reference SA holds). ---
-            recourse_cache[owner_of] = true_recourse;
+            recourse_timed_out = estimator.timed_out();
+
+            // Cache it for every future round -- UNLESS the deadline is why
+            // solve() returned -infinity: that's not a proven infeasibility,
+            // just an unresolved evaluation, and caching -infinity here would
+            // wrongly rule x out forever.
+            if (!recourse_timed_out) {
+                recourse_cache[owner_of] = true_recourse;
+            }
         }
+
+        if (recourse_timed_out) {
+            if (effective_params.verbose) {
+                std::cout << "  [round " << round << "] time limit reached while evaluating the TRUE "
+                    "recourse cost for this round's x -- stopping without using or caching this result.\n";
+            }
+            result.outer_rounds_run = round;
+            break;
+        }
+
 
         if (true_recourse == -std::numeric_limits<double>::infinity()) {
             if (effective_params.verbose) {

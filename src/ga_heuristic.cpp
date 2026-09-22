@@ -912,7 +912,7 @@ namespace ga_recourse {
         ga_recourse::solve(gi, rng, ga_population_size, ga_generations,
             /*mutation_rate=*/0.2, /*decrease_rate=*/0.02, /*growth_period=*/10,
             /*max_m=*/5, /*max_k=*/3, /*stop_after_stagnation=*/100, /*threshold_for_worse=*/50,
-            /*max_excluded=*/50, /*time_limit_seconds=*/0.0,
+            /*max_excluded=*/50, /*time_limit_seconds=*/remaining_seconds(),
             &top, static_cast<std::size_t>(std::max(1, top_k)));
 
         apply_penalties_and_sort(node_index, top);
@@ -975,6 +975,7 @@ namespace ga_recourse {
         candidate_pools_.clear();
         current_choice_.clear();
         penalties_.clear();
+        timed_out_ = false;
 
         const std::vector<std::vector<int>> level_nodes = build_tree();
         const int num_levels = static_cast<int>(level_nodes.size());
@@ -1000,12 +1001,22 @@ namespace ga_recourse {
         // descendant of the most recently backtracked-to culprit, pays
         // for one.
         while (true) {
+            if (deadline_passed()){
+                timed_out_ = true;
+                return -std::numeric_limits<double>::infinity();
+            }
             std::unordered_map<int, InboundMap> outbound_by_node;
             double total = 0.0;
             int infeasible_node = -1;
 
             for (int level_index = 0; level_index < num_levels && infeasible_node == -1; ++level_index) {
                 for (int node_index : level_nodes[level_index]) {
+
+                    if (deadline_passed()) {
+                        timed_out_ = true;
+                        return -std::numeric_limits<double>::infinity();
+                    }
+
                     const InboundMap inbound = compute_inbound(node_index, outbound_by_node);
                     NodeBuild build = build_node_instance(node_index, inbound);
 
@@ -1144,6 +1155,14 @@ namespace ga_recourse {
                 }
             }
         }
+    }
+
+    double RecourseEstimator::remaining_seconds() const {
+        if (!deadline_.has_value()) {
+            return 0.0;   // no deadline set -- 0.0 == "unlimited" per ga_recourse::solve()'s convention
+        }
+        const double secs = std::chrono::duration<double>(*deadline_ - std::chrono::steady_clock::now()).count();
+        return secs > 0.0 ? secs : 0.0;
     }
 
 } // namespace ga_recourse

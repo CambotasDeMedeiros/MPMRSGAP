@@ -2,16 +2,12 @@ from pathlib import Path
 import json
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-# Read JSON files from the directory where this script is run
 WORKING_DIR = Path.cwd()
-
-# Output Excel file
 OUTPUT_FILE = WORKING_DIR / "summary_results.xlsx"
 
 
@@ -27,45 +23,28 @@ def load_json(path):
 
 
 def get_instance_name(data, filename):
-    """
-    Get the instance name from the JSON.
-    Prefer the 'instance' field; otherwise infer it from filename.
-    """
+    """Get the instance name from JSON or infer from filename."""
     if "instance" in data:
         return data["instance"]
 
-    # Fallback: remove common suffixes from filename
     name = Path(filename).stem
-
-    name = name.replace("_heuristic", "")
-    name = name.replace("-heuristic", "")
+    for suffix in [
+        "_heuristic",
+        "-heuristic",
+        "_deterministic_equivalent",
+        "-deterministic_equivalent",
+    ]:
+        name = name.replace(suffix, "")
 
     return name
 
 
-def is_heuristic(data, filename):
-    """
-    Determine whether a JSON file contains heuristic results.
-    """
-    filename_lower = filename.lower()
-
-    if "heuristic" in filename_lower:
-        return True
-
-    if "heuristic" in data:
-        return True
-
-    return False
-
-
 def get_section(data, section_name):
     """Safely return a section from the JSON."""
-    section = data.get(section_name, {})
-
-    if section is None:
+    if not data or not isinstance(data, dict):
         return {}
-
-    return section
+    section = data.get(section_name, {})
+    return section if section is not None else {}
 
 
 def get_value(section, key, default=None):
@@ -74,7 +53,7 @@ def get_value(section, key, default=None):
 
 
 # ============================================================
-# READ ALL JSON FILES
+# READ AND CLASSIFY JSON FILES
 # ============================================================
 
 json_files = sorted(WORKING_DIR.glob("*.json"))
@@ -85,17 +64,10 @@ if not json_files:
 print(f"Working directory: {WORKING_DIR}")
 print(f"Found {len(json_files)} JSON files.")
 
-
-# ============================================================
-# LOAD AND CLASSIFY RESULTS
-# ============================================================
-
 instances = {}
 
 for json_file in json_files:
-
     print(f"Reading: {json_file.name}")
-
     try:
         data = load_json(json_file)
     except Exception as e:
@@ -103,29 +75,21 @@ for json_file in json_files:
         continue
 
     instance = get_instance_name(data, json_file.name)
-    heuristic = is_heuristic(data, json_file.name)
+    fname_lower = json_file.name.lower()
 
     if instance not in instances:
-        instances[instance] = {"exact": None, "heuristic": None}
+        instances[instance] = {"de": None, "exact": None, "heuristic": None}
 
-    if heuristic:
-        if instances[instance]["heuristic"] is not None:
-            print(
-                f"  WARNING: Multiple heuristic files found "
-                f"for instance {instance}. "
-                f"Using {json_file.name}."
-            )
-
+    # Classify file based on content or filename
+    if (
+        "deterministic_equivalent" in fname_lower
+        or "deterministic_equivalent" in data
+        or "de" in data
+    ):
+        instances[instance]["de"] = data
+    elif "heuristic" in fname_lower or "heuristic" in data:
         instances[instance]["heuristic"] = data
-
     else:
-        if instances[instance]["exact"] is not None:
-            print(
-                f"  WARNING: Multiple exact files found "
-                f"for instance {instance}. "
-                f"Using {json_file.name}."
-            )
-
         instances[instance]["exact"] = data
 
 
@@ -139,44 +103,39 @@ ws.title = "summary"
 
 
 # ============================================================
-# HEADER
-#
-# Template structure:
-#
-# A             Instance
-#
-# B-G           MPMRSGAP
-# B-D           NLBBD
-# E-G           SA+GA
-#
-# H-M           MRGAP
-# H-J           CPLEX
-# K-M           GA
+# HEADER LAYOUT
 # ============================================================
 
-# First header row
 ws["A1"] = "Instance"
 ws["B1"] = "MPMRSGAP"
-ws["H1"] = "MRGAP"
+ws["L1"] = "MRGAP"
 
-# Second header row
-ws["B2"] = "NLBBD"
-ws["E2"] = "SA+GA"
-ws["H2"] = "CPLEX"
-ws["K2"] = "GA"
+ws["B2"] = "DE"
+ws["E2"] = "NLBBD"
+ws["I2"] = "SA+GA"
+ws["L2"] = "CPLEX"
+ws["O2"] = "GA"
 
-# Third header row
 headers = [
     "Instance",
+    # MPMRSGAP - DE (B-D)
     "Value",
     "Time",
     "Gap",
+    # MPMRSGAP - NLBBD (E-H)
+    "Value",
+    "Time",
+    "Gap (NLBBD)",
+    "Gap (DE)",
+    # MPMRSGAP - SA+GA (I-K)
     "Value",
     "Time",
     "Gap",
+    # MRGAP - CPLEX (L-N)
     "Value",
     "Time",
     "Gap",
+    # MRGAP - GA (O-Q)
     "Value",
     "Time",
     "Gap",
@@ -185,31 +144,22 @@ headers = [
 for col, header in enumerate(headers, start=1):
     ws.cell(row=3, column=col, value=header)
 
-
-# ============================================================
-# MERGE HEADER CELLS
-# ============================================================
-
+# Merge header cells
 ws.merge_cells("A1:A3")
-ws.merge_cells("B1:G1")
-ws.merge_cells("H1:M1")
+ws.merge_cells("B1:K1")
+ws.merge_cells("L1:Q1")
 
 ws.merge_cells("B2:D2")
-ws.merge_cells("E2:G2")
-ws.merge_cells("H2:J2")
-ws.merge_cells("K2:M2")
+ws.merge_cells("E2:H2")
+ws.merge_cells("I2:K2")
+ws.merge_cells("L2:N2")
+ws.merge_cells("O2:Q2")
 
-
-# ============================================================
-# HEADER FORMATTING
-# ============================================================
-
+# Header Formatting
 thin = Side(style="thin")
-
 header_border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
-for row in ws.iter_rows(min_row=1, max_row=3, min_col=1, max_col=13):
-
+for row in ws.iter_rows(min_row=1, max_row=3, min_col=1, max_col=17):
     for cell in row:
         cell.font = Font(bold=True)
         cell.alignment = Alignment(horizontal="center", vertical="center")
@@ -224,163 +174,116 @@ start_row = 4
 
 for row_number, instance_name in enumerate(sorted(instances.keys()), start=start_row):
 
-    exact = instances[instance_name]["exact"]
-    heuristic = instances[instance_name]["heuristic"]
+    de_data = instances[instance_name]["de"]
+    exact_data = instances[instance_name]["exact"]
+    heuristic_data = instances[instance_name]["heuristic"]
 
-    # --------------------------------------------------------
-    # Instance
-    # --------------------------------------------------------
-
+    # Instance Name
     ws.cell(row=row_number, column=1, value=instance_name)
 
     # --------------------------------------------------------
-    # Exact solver - NLBBD
-    # Columns B-D
+    # 1. Deterministic Equivalent (DE) - Cols B-D
     # --------------------------------------------------------
-
-    if exact is not None:
-
-        nlbbd = get_section(exact, "nlbbd")
-
-        # Value
-        ws.cell(row=row_number, column=2, value=get_value(nlbbd, "objective"))
-
-        # Time
-        ws.cell(row=row_number, column=3, value=get_value(nlbbd, "time_sec"))
-
-        # Solver gap
-        ws.cell(row=row_number, column=4, value=get_value(nlbbd, "gap"))
+    if de_data is not None:
+        de_sec = get_section(de_data, "deterministic_equivalent") or get_section(
+            de_data, "de"
+        )
+        ws.cell(row=row_number, column=2, value=get_value(de_sec, "objective"))
+        ws.cell(row=row_number, column=3, value=get_value(de_sec, "time_sec"))
+        ws.cell(row=row_number, column=4, value=get_value(de_sec, "gap", 0))
 
     # --------------------------------------------------------
-    # Heuristic - SA+GA
-    # Columns E-G
+    # 2. Exact Solver - NLBBD - Cols E-H
     # --------------------------------------------------------
+    if exact_data is not None:
+        nlbbd_sec = get_section(exact_data, "nlbbd")
+        ws.cell(row=row_number, column=5, value=get_value(nlbbd_sec, "objective"))
+        ws.cell(row=row_number, column=6, value=get_value(nlbbd_sec, "time_sec"))
+        ws.cell(row=row_number, column=7, value=get_value(nlbbd_sec, "gap", 0))
 
-    if heuristic is not None:
+        # Rel DE Gap: (DE - NLBBD) / DE
+        if de_data is not None:
+            de_sec = get_section(de_data, "deterministic_equivalent") or get_section(
+                de_data, "de"
+            )
+            de_val = get_value(de_sec, "objective")
+            nlbbd_val = get_value(nlbbd_sec, "objective")
 
-        heuristic_data = get_section(heuristic, "heuristic")
-
-        # Value
-        ws.cell(row=row_number, column=5, value=get_value(heuristic_data, "objective"))
-
-        # Time
-        ws.cell(row=row_number, column=6, value=get_value(heuristic_data, "time_sec"))
-
-        # Gap between exact and heuristic
-        #
-        # (Exact - Heuristic) / Exact
-        #
-        # If exact is unavailable, leave blank.
-        if exact is not None:
-
-            exact_nlbbd = get_section(exact, "nlbbd")
-
-            exact_value = get_value(exact_nlbbd, "objective")
-
-            heuristic_value = get_value(heuristic_data, "objective")
-
-            if (
-                exact_value is not None
-                and heuristic_value is not None
-                and exact_value != 0
-            ):
+            if de_val and nlbbd_val and de_val != 0:
                 ws.cell(
                     row=row_number,
-                    column=7,
-                    value=(f"=(B{row_number}-E{row_number})" f"/B{row_number}"),
+                    column=8,
+                    value=f"=(B{row_number}-E{row_number})/B{row_number}",
                 )
 
     # --------------------------------------------------------
-    # Exact solver - MRGAP / CPLEX
-    # Columns H-J
+    # 3. Heuristic - SA+GA - Cols I-K
     # --------------------------------------------------------
+    if heuristic_data is not None:
+        h_sec = get_section(heuristic_data, "heuristic")
+        ws.cell(row=row_number, column=9, value=get_value(h_sec, "objective"))
+        ws.cell(row=row_number, column=10, value=get_value(h_sec, "time_sec"))
 
-    if exact is not None:
-
-        mrgap = get_section(exact, "mrgap")
-
-        # Value
-        ws.cell(row=row_number, column=8, value=get_value(mrgap, "objective"))
-
-        # Time
-        ws.cell(row=row_number, column=9, value=get_value(mrgap, "time_sec"))
-
-        # MRGAP exact solver is the reference,
-        # so its comparison gap is zero.
-        ws.cell(row=row_number, column=10, value=0)
+        # Compute relative gap against max(NLBBD, DE)
+        # Formula: (MAX(DE, NLBBD) - SA+GA) / MAX(DE, NLBBD)
+        ws.cell(
+            row=row_number,
+            column=11,
+            value=f"=(MAX(B{row_number},E{row_number})-I{row_number})/MAX(B{row_number},E{row_number})",
+        )
 
     # --------------------------------------------------------
-    # Heuristic - MRGAP / GA
-    # Columns K-M
+    # 4. MRGAP / CPLEX - Cols L-N
     # --------------------------------------------------------
+    if exact_data is not None:
+        mrgap_exact = get_section(exact_data, "mrgap")
+        ws.cell(row=row_number, column=12, value=get_value(mrgap_exact, "objective"))
+        ws.cell(row=row_number, column=13, value=get_value(mrgap_exact, "time_sec"))
+        ws.cell(row=row_number, column=14, value=get_value(mrgap_exact, "gap", 0))
 
-    if heuristic is not None:
+    # --------------------------------------------------------
+    # 5. MRGAP / GA - Cols O-Q
+    # --------------------------------------------------------
+    if heuristic_data is not None:
+        mrgap_heur = get_section(heuristic_data, "mrgap")
+        ws.cell(row=row_number, column=15, value=get_value(mrgap_heur, "objective"))
+        ws.cell(row=row_number, column=16, value=get_value(mrgap_heur, "time_sec"))
 
-        mrgap = get_section(heuristic, "mrgap")
+        # Compute relative gap against CPLEX exact if available
+        if exact_data is not None:
+            mrgap_exact = get_section(exact_data, "mrgap")
+            exact_val = get_value(mrgap_exact, "objective")
+            heur_val = get_value(mrgap_heur, "objective")
 
-        # Value
-        ws.cell(row=row_number, column=11, value=get_value(mrgap, "objective"))
-
-        # Time
-        ws.cell(row=row_number, column=12, value=get_value(mrgap, "time_sec"))
-
-        # Gap between GA and CPLEX
-        if exact is not None:
-
-            exact_mrgap = get_section(exact, "mrgap")
-
-            exact_value = get_value(exact_mrgap, "objective")
-
-            heuristic_value = get_value(mrgap, "objective")
-
-            if (
-                exact_value is not None
-                and heuristic_value is not None
-                and exact_value != 0
-            ):
+            if exact_val and heur_val and exact_val != 0:
                 ws.cell(
                     row=row_number,
-                    column=13,
-                    value=(f"=(K{row_number}-H{row_number})" f"/H{row_number}"),
+                    column=17,
+                    value=f"=(O{row_number}-L{row_number})/L{row_number}",
                 )
 
 
 # ============================================================
-# NUMBER FORMATTING
+# NUMBER & DATA FORMATTING
 # ============================================================
 
 for row in range(4, ws.max_row + 1):
-
-    # Objective values
-    for col in [2, 5, 8, 11]:
+    # Objectives
+    for col in [2, 5, 9, 12, 15]:
         ws.cell(row=row, column=col).number_format = "0.000000"
-
     # Times
-    for col in [3, 6, 9, 12]:
+    for col in [3, 6, 10, 13, 16]:
         ws.cell(row=row, column=col).number_format = "0.000000"
-
     # Gaps
-    for col in [4, 7, 10, 13]:
+    for col in [4, 7, 8, 11, 14, 17]:
         ws.cell(row=row, column=col).number_format = "0.00%"
 
-
-# ============================================================
-# DATA FORMATTING
-# ============================================================
-
-for row in ws.iter_rows(min_row=4, max_row=ws.max_row, min_col=1, max_col=13):
-
+for row in ws.iter_rows(min_row=4, max_row=ws.max_row, min_col=1, max_col=17):
     for cell in row:
-
         cell.alignment = Alignment(horizontal="center", vertical="center")
-
         cell.border = header_border
 
-
-# ============================================================
-# COLUMN WIDTHS
-# ============================================================
-
+# Set Column Widths
 column_widths = {
     "A": 28,
     "B": 15,
@@ -389,37 +292,25 @@ column_widths = {
     "E": 15,
     "F": 15,
     "G": 12,
-    "H": 15,
+    "H": 12,
     "I": 15,
-    "J": 12,
-    "K": 15,
+    "J": 15,
+    "K": 12,
     "L": 15,
-    "M": 12,
+    "M": 15,
+    "N": 12,
+    "O": 15,
+    "P": 15,
+    "Q": 12,
 }
-
 for column, width in column_widths.items():
     ws.column_dimensions[column].width = width
-
-
-# ============================================================
-# ROW HEIGHTS
-# ============================================================
 
 ws.row_dimensions[1].height = 22
 ws.row_dimensions[2].height = 22
 ws.row_dimensions[3].height = 22
 
-
-# ============================================================
-# FREEZE PANES
-# ============================================================
-
 ws.freeze_panes = "B4"
-
-
-# ============================================================
-# SAVE
-# ============================================================
 
 wb.save(OUTPUT_FILE)
 
