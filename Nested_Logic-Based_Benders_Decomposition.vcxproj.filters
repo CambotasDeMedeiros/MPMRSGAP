@@ -149,6 +149,9 @@
     <ClInclude Include="include\deterministic_equivalent_results_export.h">
       <Filter>Header Files\nlbbd</Filter>
     </ClInclude>
+    <ClInclude Include="include\parallel_for.h">
+      <Filter>Header Files\data</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md">

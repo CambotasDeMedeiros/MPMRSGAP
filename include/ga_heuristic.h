@@ -114,6 +114,21 @@
 //   cleared at its start, never carried over to the next call (e.g. the
 //   next round's different x in heuristic_runner.cpp).
 //
+// PARALLELISM (see parallel_for.h, worker_threads in constants.h):
+//   Within one tree level, every node's inbound depends only on
+//   STRICTLY EARLIER levels, so solve() handles a level in three phases:
+//     A. (serial)   compute each node's inbound and local instance, and
+//                   find the first structurally infeasible node, if any;
+//     B. (parallel) run the GA for every node that needs a fresh pool
+//                   (only nodes BEFORE the first infeasible one);
+//     C. (serial)   in node order, pick each node's active candidate,
+//                   record its outbound, and accumulate the total --
+//                   exactly the same bookkeeping as the sequential sweep.
+//   Each parallel GA uses its own rng seeded from (one base seed drawn
+//   from the caller's rng, node index, backtrack count), so the result
+//   is identical for ANY thread count. (It is not identical to the
+//   pre-parallel code's results, which shared one rng stream.)
+//
 // TOTAL COST:
 //   total = sum over EVERY node visited of
 //           ScenarioTree::path_probability(node) * local_cost(node)
@@ -125,8 +140,11 @@
 //   policy too, penalized candidates included (a penalty is just an
 //   inflated local_cost at the node it was applied to).
 //
-// ASSUMPTION (same as Subproblem/master_problem.h): exactly one agent
-// per period. Throws if a level has more than one active agent.
+// MULTIPLE AGENTS PER PERIOD: supported. A level's agents are both
+// owners of their own jobs and real, capacity-checked PEER targets for
+// each other's jobs (bidirectional, same period); every agent at a
+// strictly later level is a one-directional, capacity-deferred target.
+// See build_node_instance() and Subproblem's own generalization notes.
 //
 // SCENARIO (ROOT-TO-LEAF PATH) SELECTION -- "only the paths where SOME
 // agent is overassigned actually need a GA":
@@ -179,6 +197,36 @@
 #include <chrono>
 #include <vector>
 
+// Tuning parameters for RecourseEstimator::solve() and every
+// ga_recourse::solve() call it makes. Declared BEFORE namespace
+// ga_recourse because RecourseEstimator holds one by value.
+//
+// CONSISTENCY NOTES (keep these true when editing the defaults):
+//   - ga_stop_after_stagnation and ga_threshold_for_worse count
+//     consecutive non-improving outer generations, so both must be
+//     < ga_generations or they can never fire; ga_threshold_for_worse
+//     should also be < ga_stop_after_stagnation, or the "feed from the
+//     excluded pool" phase never gets a chance to run before stopping.
+//   - m and k grow as 1 + generation / ga_growth_period, so they reach
+//     at most 1 + (ga_generations - 1) / ga_growth_period; ga_max_m /
+//     ga_max_k above that are never reached.
+struct GAHeuristicParams {
+    int ga_population_size = 20;
+    int ga_generations = 30;
+    double ga_mutation_rate = 0.2;
+    double ga_decrease_rate = 0.02;
+    int ga_growth_period = 6;               // m reaches 1 + 29/6 = 5 (== ga_max_m), k is capped at ga_max_k
+    int ga_max_m = 5;
+    int ga_max_k = 3;
+    int ga_stop_after_stagnation = 12;      // < ga_generations, so early stopping can fire
+    int ga_threshold_for_worse = 6;         // < ga_stop_after_stagnation, so the excluded-pool feed can fire
+    std::size_t ga_max_excluded = 50;
+
+    bool ga_aggregate_trivial_paths = true;
+    int ga_max_backtrack_attempts_per_node = 5;
+    int ga_max_total_backtracks = 50;
+};
+
 namespace ga_recourse {
 
     // One node's local reallocation problem: materialized jobs owned by
@@ -187,7 +235,12 @@ namespace ga_recourse {
     // (slots 1..m-1). See the file header for why later agents get
     // unlimited capacity here.
     struct Instance {
-        int m = 0;   // 1 (owner) + number of later agents considered
+        int m = 0;   // number of candidate slots. For RecourseEstimator's per-node model:
+                     // (# current-level agents -- each both a real owner-of-record for its
+                     // own jobs AND a real, capacity-checked peer target for every OTHER
+                     // current-level agent's jobs) + (# agents at every strictly later level,
+                     // one-directional, capacity-DEFERRED targets -- see file header). For
+                     // mrgap_ga.cpp's whole-instance use, m = nN, one slot per real agent.
         int n = 0;   // number of materialized jobs at this node
         int k = 0;   // number of resource types (== ::Instance::nH)
 
@@ -195,9 +248,16 @@ namespace ga_recourse {
         std::vector<std::vector<std::vector<double>>> use;    // use[agent][job][h]
         std::vector<std::vector<double>> cost;                // cost[agent][job]
 
-        std::vector<int> job_id;         // job_id[job] = real job index r
-        std::vector<int> target_agent;   // target_agent[a-1] = real agent id for slot a (a >= 1)
-        int owner = -1;                  // real agent id for slot 0
+        // job_id[job]    = real job index r.
+        // job_owner[job] = real agent id job_id[job] belongs to in the master solution x
+        //                  (its "home" slot -- cost 0 there, real capacity already counted
+        //                  via that agent's own xi).
+        // agent_id[slot] = real agent id local slot `slot` represents (peer or later --
+        //                  RecourseEstimator distinguishes them only via cap/use, not here).
+        // All three left empty/unused by mrgap_ga.cpp (slot == real agent id, 1:1 already).
+        std::vector<int> job_id;
+        std::vector<int> job_owner;
+        std::vector<int> agent_id;
     };
 
     struct Solution {
@@ -358,8 +418,7 @@ namespace ga_recourse {
         // max_total_backtracks: hard cap on the total number of
         // backtrack events across the whole call, guaranteeing
         // termination. Mirrors GAHeuristicParams::ga_max_total_backtracks.
-        double solve(std::mt19937_64& rng, int ga_population_size = 20, int ga_generations = 30, bool verbose = false,
-            int max_backtrack_attempts_per_node = 5, int max_total_backtracks = 50);
+        double solve(std::mt19937_64& rng, const GAHeuristicParams& params, bool verbose = false);
 
         // Inspection-only convenience: enumerates and returns the
         // root-to-leaf SCENARIOS a subsequent solve() call would need to
@@ -402,7 +461,15 @@ namespace ga_recourse {
         struct NodeBuild {
             NodeKind kind = NodeKind::Trivial;
             Instance instance;   // valid only when kind == NeedsGA
+            int infeasible_agent = -1;  // valid only when kind == Infeasible: the real agent id
+                                        // whose own demand + exogenous inbound exceeds capacity
+                                        // with no local fix possible (see find_culprit())
         };
+
+        // Snapshot of the params passed to the current solve() call --
+        // read by regenerate_pool() so every GA run this call makes uses
+        // the SAME tuning, instead of the previous hardcoded literals.
+        GAHeuristicParams params_;
 
         // --- NODE-LEVEL SOLUTION MEMORY (see file header) -------------------
 
@@ -525,7 +592,15 @@ namespace ga_recourse {
         // this same node doesn't need the caller to reconstruct it).
         // Increments num_ga_solves_.
         void regenerate_pool(int node_index, const Instance& gi, std::mt19937_64& rng,
-            int ga_population_size, int ga_generations, int top_k, CandidatePool& pool);
+            int top_k, CandidatePool& pool);
+
+        // The GA part of regenerate_pool(), WITHOUT touching any member
+        // that changes (num_ga_solves_): reads only params_, penalties_
+        // and the deadline, so several calls -- each with its own rng and
+        // its own `pool` -- can run concurrently (see the level-parallel
+        // phase in solve()).
+        void build_pool(int node_index, const Instance& gi, std::mt19937_64& rng,
+            int top_k, CandidatePool& pool) const;
 
         // True iff node_index is a strict descendant of ancestor (walks
         // the parent chain via tree_.nodes()[...].parent).
@@ -539,7 +614,7 @@ namespace ga_recourse {
         // (infeasible_node is at level 0, or nothing was ever pushed
         // into it -- the latter meaning the infeasibility is intrinsic
         // to its own realized demand alone, with no one to blame).
-        int find_culprit(int infeasible_node,
+        int find_culprit(int infeasible_node, int infeasible_agent,
             const std::unordered_map<int, InboundMap>& outbound_by_node) const;
 
         std::optional<std::chrono::steady_clock::time_point> deadline_;
@@ -556,24 +631,3 @@ namespace ga_recourse {
     };
 
 } // namespace ga_recourse
-
-struct GAHeuristicParams {
-    int ga_population_size = 20;
-    int ga_generations = 30;
-    bool ga_aggregate_trivial_paths = true;   // forwarded to RecourseEstimator::set_aggregate_trivial_paths
-
-    // Bounded backtracking / per-node solution memory, forwarded to
-    // RecourseEstimator::solve() -- see that class's own file header,
-    // "NODE-LEVEL SOLUTION MEMORY / BOUNDED BACKTRACKING" section, for
-    // the full mechanism.
-    //
-    // ga_max_backtrack_attempts_per_node: how many of a blamed node's
-    // own distinct candidate solutions are tried (penalized, re-ranked,
-    // retried) before that node is fully resolved (a fresh GA run)
-    // instead.
-    //
-    // ga_max_total_backtracks: hard cap on the total number of
-    // backtrack events for one solve() call -- guarantees termination.
-    int ga_max_backtrack_attempts_per_node = 5;
-    int ga_max_total_backtracks = 50;
-};

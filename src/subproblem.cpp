@@ -1,8 +1,9 @@
 // subproblem.cpp
 // -----------------------------------------------------------------------
-// See subproblem.h for the model description, the assumptions carried
-// over from the reference implementation, and the reasoning behind the
-// persistent-model / incremental-cut design (matching MasterProblem).
+// See subproblem.h for the model description (now generalized to allow
+// more than one agent per period, with bidirectional same-period
+// trading and one-directional forward reassignment to strictly later
+// periods -- purely period-based, no agent-index comparison anywhere).
 // -----------------------------------------------------------------------
 #include "../include/subproblem.h"
 
@@ -67,6 +68,20 @@ IloBoolVar Subproblem::get_w(int i, int j, int r) const {
     return col_it->second;
 }
 
+std::vector<int> Subproblem::eligible_targets(int owner) const {
+    std::vector<int> targets;
+    targets.reserve(current_agents_.size() + later_agents_.size());
+    for (int j : current_agents_) {
+        if (j != owner) {
+            targets.push_back(j);
+        }
+    }
+    for (int j : later_agents_) {
+        targets.push_back(j);
+    }
+    return targets;
+}
+
 void Subproblem::build() {
     if (built_) {
         throw std::logic_error("Subproblem::build() called more than once.");
@@ -78,13 +93,16 @@ void Subproblem::build() {
 
     current_agents_ = lvl.agents;
     jobs_ = lvl.jobs;
+    job_owner_ = lvl.job_owner;
 
-    // Later agents: the single agent at every level strictly after this
-    // one, in level order (reallocation targets).
+    // Later agents: EVERY agent active at EVERY level strictly after
+    // this one (not just the first agent of each later level, which was
+    // a bug once a period can host more than one agent) -- these are
+    // one-directional reassignment targets for this level's own jobs.
     later_agents_.clear();
     for (std::size_t li = static_cast<std::size_t>(node.level_index) + 1; li < levels.size(); ++li) {
-        if (!levels[li].agents.empty()) {
-            later_agents_.push_back(levels[li].agents[0]);
+        for (int a : levels[li].agents) {
+            later_agents_.push_back(a);
         }
     }
 
@@ -96,19 +114,13 @@ void Subproblem::build() {
         gamma_by_job[jobs_[k]] = node.gamma[k];
     }
 
-    // jobs_ and later_agents_ are level-wide (not per current_agents_
-    // entry), so whether a capacity row would end up with zero w-terms
-    // is a single fact about this whole node, not something that varies
-    // per agent. See the member comment in subproblem.h.
-    capacity_is_degenerate_ = jobs_.empty() || later_agents_.empty();
-
     const int nH = instance_.nH;
-    // NOTE: read directly from node.xi (keyed by actual agent id) at the
-    // point of use below, rather than caching into a positionally-indexed
-    // vector -- agent ids are not guaranteed to be 0,1,2,... in order, so
-    // a plain vector<...> indexed by "i" (the agent id) would be wrong.
 
     // --- Decide trivial vs. full model -----------------------------------
+    // Unaffected by the generalization: already loops over every
+    // current_agents_ member independently, so "any current agent over
+    // capacity => not trivial" already covers several agents sharing a
+    // level.
     bool all_within_capacity = true;
     for (int i : current_agents_) {
         const auto xi_it = node.xi.find(i);
@@ -121,7 +133,6 @@ void Subproblem::build() {
         }
     }
 
-    // Has any inbound reallocation into ANY of this level's agents?
     bool has_inbound = false;
     for (int i : current_agents_) {
         auto it = inbound_jobs_.find(i);
@@ -132,54 +143,76 @@ void Subproblem::build() {
     }
     trivial_ = all_within_capacity && !has_inbound;
 
-    // --- Decision variables: w_jr, only for (later agent, this level's job) ---
-    for (int i : current_agents_) {
-        for (int j : later_agents_) {
-            for (int r : jobs_) {
-                IloBoolVar var(env_, (std::string("w_") + std::to_string(i) + "_" + std::to_string(j) + "_" + std::to_string(r)).c_str());
-                w_[i][j][r] = var;
-            }
+    // --- Decision variables: w_[owner][target][r], created PER JOB
+    // (using that job's actual owner from job_owner_) x PER ELIGIBLE
+    // TARGET of that owner. A level-wide current_agents_ x later_agents_
+    // x jobs_ triple loop would be wrong now: several current-level
+    // agents can each own a different subset of jobs_, and each owner
+    // has its OWN eligible-target set (its same-period peers plus every
+    // later agent).
+    for (std::size_t k = 0; k < jobs_.size(); ++k) {
+        const int r = jobs_[k];
+        const int owner = job_owner_[k];
+        for (int target : eligible_targets(owner)) {
+            IloBoolVar var(env_, (std::string("w_") + std::to_string(owner) + "_"
+                + std::to_string(target) + "_" + std::to_string(r)).c_str());
+            w_[owner][target][r] = var;
         }
     }
 
     if (trivial_) {
-        for (int i : current_agents_) {
-            for (int j : later_agents_) {
-                for (int r : jobs_) {
-                    model_.add(w_[i][j][r] == 0);
+        for (auto& [i, row] : w_) {
+            for (auto& [j, col] : row) {
+                for (auto& [r, var] : col) {
+                    model_.add(var == 0);
                 }
             }
         }
     }
     else {
-        // (1) eligibility: sum_{j later} w_jr <= gamma_r, for r in jobs_
-        // Skipped entirely if later_agents_ is empty: every such row
-        // would have zero w-terms (LHS = 0), making it
-        // "0 <= gamma_r * x_ir" -- always true since the RHS is >= 0 --
-        // so there is nothing to add, and adding it anyway risks handing
-        // CPLEX a variable-less range row.
-        if (!later_agents_.empty()) {
-            for (int i : current_agents_) {
-                for (int r : jobs_) {
-                    IloExpr expr(env_);
-                    for (int j : later_agents_) {
-                        expr += w_[i][j][r];
-                    }
-                    model_.add(expr <= gamma_by_job[r] * x_solution_[i][r]);
-                    expr.end();
+        // (1) eligibility: sum_{j in eligible_targets(owner)} w_[owner][j][r] <= gamma_r * x_[owner][r]
+        // Built per job/owner. Skipped for a job whose owner has no
+        // eligible target at all (w_ has no entry for that owner) --
+        // nothing to add, mirrors the previous "later_agents_ empty ->
+        // skip" reasoning, just decided per owner instead of per level.
+        for (std::size_t k = 0; k < jobs_.size(); ++k) {
+            const int r = jobs_[k];
+            const int owner = job_owner_[k];
+            auto owner_it = w_.find(owner);
+            if (owner_it == w_.end()) {
+                continue;
+            }
+            IloExpr expr(env_);
+            bool any = false;
+            for (auto& [target, col] : owner_it->second) {
+                auto r_it = col.find(r);
+                if (r_it != col.end()) {
+                    expr += r_it->second;
+                    any = true;
                 }
             }
+            if (any) {
+                model_.add(expr <= gamma_by_job[r] * x_solution_[owner][r]);
+            }
+            expr.end();
         }
 
-        // (2) capacity, for every resource h. The w-terms are kept as
-        // the constraint's ONLY expression content; xi_i^h, Q_i^h, and
-        // the inbound-jobs contribution are folded into the RHS
-        // (baseline - inbound_sum) instead of the LHS expr. This is
-        // deliberate: it lets update_inbound_jobs() later change just
-        // the RHS via IloRange::setUB() -- an incremental modification,
-        // same principle as adding a cut row -- without touching this
-        // constraint's expr (so w_ stays exactly as built) or any cut
-        // already added elsewhere in the model.
+        // (2) capacity, for every CURRENT-LEVEL agent i and resource h.
+        // The LHS now carries TWO kinds of real (endogenous) w-terms:
+        //   - outbound: i shipping ITS OWN jobs to any of its eligible
+        //     targets (same-period peers or later agents);
+        //   - inbound-peer (NEW): any SAME-PERIOD peer k shipping ITS
+        //     jobs into i -- only possible because k and i now share a
+        //     level; a job inbound from a STRICTLY EARLIER period is
+        //     still exogenous and stays folded into the RHS via
+        //     inbound_jobs_/capacity_baseline_, unchanged.
+        // A row with neither kind of term is checked as a plain numeric
+        // fact (has_terms == false) instead of an empty-LHS CPLEX row --
+        // the same has_terms pattern RelaxedSubproblem::build() already
+        // uses per (agent, resource), replacing the old, level-wide
+        // capacity_is_degenerate_ flag (which could not tell a
+        // last-period agent with same-period peers to trade with apart
+        // from one with no recourse options at all).
         for (int i : current_agents_) {
             const std::vector<double>& xi_i = node.xi.at(i);
             const auto inbound_it = inbound_jobs_.find(i);
@@ -197,28 +230,42 @@ void Subproblem::build() {
                 const double baseline = instance_.Q[i][h] - xi_i[h];
                 capacity_baseline_[i][h] = baseline;
 
-                if (capacity_is_degenerate_) {
-                    // No w-term could ever appear on the LHS here (this
-                    // agent owns no jobs to reassign away, or there's no
-                    // later agent to push to) -- inbound is a FIXED
-                    // quantity in that case, so this is a plain numeric
-                    // fact, not something to hand CPLEX as a row.
-                    if (baseline - inbound_sum < -EPS) {
-                        structurally_infeasible_ = true;
-                    }
-                    continue;
-                }
-
                 IloExpr cap(env_);
-                for (int j : later_agents_) {
-                    for (int r : jobs_) {
-                        cap -= instance_.q[i][h][r] * w_[i][j][r];
+                bool has_terms = false;
+
+                // outbound: i's own jobs pushed to any eligible target.
+                auto i_it = w_.find(i);
+                if (i_it != w_.end()) {
+                    for (auto& [target, col] : i_it->second) {
+                        for (auto& [r, var] : col) {
+                            cap -= instance_.q[i][h][r] * var;
+                            has_terms = true;
+                        }
                     }
                 }
 
-                IloRange constraint(env_, -IloInfinity, cap, baseline - inbound_sum);
-                model_.add(constraint);
-                capacity_constraints_[i][h] = constraint;
+                // inbound-peer: any OTHER current-level agent k pushing
+                // its own jobs into i (endogenous).
+                for (int k : current_agents_) {
+                    if (k == i) continue;
+                    auto k_it = w_.find(k);
+                    if (k_it == w_.end()) continue;
+                    auto k_to_i = k_it->second.find(i);
+                    if (k_to_i == k_it->second.end()) continue;
+                    for (auto& [r, var] : k_to_i->second) {
+                        cap += instance_.q[i][h][r] * var;
+                        has_terms = true;
+                    }
+                }
+
+                if (has_terms) {
+                    IloRange constraint(env_, -IloInfinity, cap, baseline - inbound_sum);
+                    model_.add(constraint);
+                    capacity_constraints_[i][h] = constraint;
+                }
+                else if (baseline - inbound_sum < -EPS) {
+                    structurally_infeasible_ = true;
+                }
                 cap.end();
             }
         }
@@ -232,20 +279,19 @@ void Subproblem::build() {
     }
 
     // Does this subproblem have ANY real decision variable at all? A w_
-    // entry requires current_agents_, jobs_, AND later_agents_ all
-    // non-empty (equivalently: !capacity_is_degenerate_ and at least one
-    // current agent); a theta_t requires num_children_ > 0. If neither
-    // holds, there is nothing for CPLEX to optimize -- see solve().
-    has_variables_ = (!current_agents_.empty() && !capacity_is_degenerate_) || (num_children_ > 0);
+    // entry requires SOME job to have had a non-empty eligible-target
+    // set (populated in the loop above); a theta_t requires
+    // num_children_ > 0.
+    has_variables_ = !w_.empty() || (num_children_ > 0);
 
-    // --- Objective: min rho * sum c_agent_j_r * w_jr  +  sum_t theta_t ---
+    // --- Objective: min rho * sum c_owner_target_r * w_owner_target_r  +  sum_t theta_t ---
     const double rho = tree_.path_probability(node_index_);
 
     IloExpr obj(env_);
-    for (int i : current_agents_) {
-        for (int j : later_agents_) {
-            for (int r : jobs_) {
-                obj += instance_.c[i][j][r] * w_[i][j][r];
+    for (auto& [i, row] : w_) {
+        for (auto& [j, col] : row) {
+            for (auto& [r, var] : col) {
+                obj += instance_.c[i][j][r] * var;
             }
         }
     }
@@ -258,14 +304,10 @@ void Subproblem::build() {
     model_.add(objective_);
     obj.end();
 
-    // If there's no real decision variable at all (no w -- this level
-    // owns no jobs to reassign, or has nowhere later to push them -- and
-    // no theta_t, i.e. no children), there is nothing for CPLEX to
-    // optimize. Skip extraction entirely rather than handing it a model
-    // with zero variables; solve() short-circuits to match.
     if (has_variables_) {
         cplex_.extract(model_);
         cplex_.setParam(IloCplex::Param::Advance, 0);
+        cplex_.setParam(IloCplex::Param::Threads, n_threads);
         set_verbose(false);
     }
 
@@ -282,13 +324,6 @@ void Subproblem::update_inbound_jobs(const std::unordered_map<int, std::vector<i
     }
 
     if (trivial_) {
-        // A trivial subproblem (built with capacity already satisfied and
-        // no inbound at construction time) has no capacity_constraints_
-        // at all -- w was forced to 0 unconditionally instead. There is
-        // nothing here to update incrementally: if new_inbound_jobs is
-        // non-empty, the caller (TreeSolver) needs to construct a FRESH
-        // Subproblem for this node instead (see TreeSolver::get_or_build,
-        // which checks is_trivial() before ever calling this method).
         throw std::logic_error("Subproblem::update_inbound_jobs called on a trivial subproblem; "
             "trivial subproblems have no capacity constraints to update -- construct a new "
             "Subproblem for this node instead.");
@@ -296,33 +331,18 @@ void Subproblem::update_inbound_jobs(const std::unordered_map<int, std::vector<i
 
     const int nH = instance_.nH;
 
-    if (capacity_is_degenerate_) {
-        // No capacity_constraints_ were ever created for this node (see
-        // build()) -- every capacity row here is a plain numeric check
-        // against a fixed baseline, not an IloRange. Recompute it
-        // directly against the new inbound instead of calling setUB() on
-        // a constraint handle that doesn't exist.
-        structurally_infeasible_ = false;
-        for (int i : current_agents_) {
-            const auto inbound_it = new_inbound_jobs.find(i);
-            for (int h = 0; h < nH; ++h) {
-                double inbound_sum = 0.0;
-                if (inbound_it != new_inbound_jobs.end()) {
-                    for (int r : inbound_it->second) {
-                        inbound_sum += instance_.q[i][h][r];
-                    }
-                }
-                if (capacity_baseline_.at(i)[h] - inbound_sum < -EPS) {
-                    structurally_infeasible_ = true;
-                }
-            }
-        }
-        inbound_jobs_ = new_inbound_jobs;
-        return;
-    }
-
+    // Per (agent, resource) row: if it was backed by a real IloRange at
+    // build() time (has_terms == true there -- see capacity_constraints_),
+    // only its RHS (the exogenous, ancestor-inbound part) moves via
+    // setUB(), an incremental modification; the endogenous same-period
+    // peer-inbound term already on the LHS is untouched. A row with no
+    // real IloRange at all is a plain numeric fact, rechecked directly
+    // against the new exogenous inbound.
+    structurally_infeasible_ = false;
     for (int i : current_agents_) {
         const auto inbound_it = new_inbound_jobs.find(i);
+        auto agent_constraints_it = capacity_constraints_.find(i);
+
         for (int h = 0; h < nH; ++h) {
             double inbound_sum = 0.0;
             if (inbound_it != new_inbound_jobs.end()) {
@@ -330,10 +350,21 @@ void Subproblem::update_inbound_jobs(const std::unordered_map<int, std::vector<i
                     inbound_sum += instance_.q[i][h][r];
                 }
             }
-            // Incremental modification: only the RHS moves. The
-            // constraint's expr (the w terms) and every cut added so far
-            // are completely untouched.
-            capacity_constraints_.at(i).at(h).setUB(capacity_baseline_.at(i)[h] - inbound_sum);
+
+            const double new_rhs = capacity_baseline_.at(i)[h] - inbound_sum;
+
+            bool has_range = false;
+            if (agent_constraints_it != capacity_constraints_.end()) {
+                auto h_it = agent_constraints_it->second.find(h);
+                if (h_it != agent_constraints_it->second.end()) {
+                    h_it->second.setUB(new_rhs);
+                    has_range = true;
+                }
+            }
+
+            if (!has_range && new_rhs < -EPS) {
+                structurally_infeasible_ = true;
+            }
         }
     }
 
@@ -354,7 +385,7 @@ void Subproblem::add_feasibility_cut(const std::vector<CutSubproblemTerm>& terms
         if (std::abs(term.coeff) < EPS) {
             continue;
         }
-        expr += term.coeff * get_w(term.old_agent, term.new_agent, term.job);   // throws if (agent,job) isn't a real variable here
+        expr += term.coeff * get_w(term.old_agent, term.new_agent, term.job);   // throws if the triple isn't a real variable here
     }
 
     IloRange cut;
@@ -389,14 +420,18 @@ void Subproblem::add_no_good_cut() {
     }
 
     // Standard combinatorial no-good cut over THIS subproblem's own
-    // real variables: sum_{S0} w_ijr - sum_{S1} w_ijr >= 1 - n1, where
-    // S1 = {(i,j,r) : w*_ijr = 1} (n1 = |S1|), S0 = the rest -- forces
-    // at least one variable to flip relative to the current solution.
+    // real variables: sum_{S0} w - sum_{S1} w >= 1 - n1, where S1 =
+    // {(owner,target,r) : w*=1} (n1 = |S1|), S0 = the rest -- forces at
+    // least one variable to flip relative to the current solution.
+    // Iterates the ACTUAL populated w_ map (not a
+    // current_agents_ x later_agents_ x jobs_ triple loop, which would
+    // silently assume every job belongs to a single current agent).
     std::vector<CutSubproblemTerm> terms;
     int n1 = 0;
-    for (int i : current_agents_) {
-        for (int j : later_agents_) {
-            for (int r : jobs_) {
+    for (const auto& [i, row] : w_) {
+        for (const auto& [j, col] : row) {
+            for (const auto& [r, var] : col) {
+                (void)var;
                 const bool is_one = last_solution_.w[i][j][r] > 0.5;
                 terms.push_back({ i, j, r, is_one ? -1.0 : 1.0 });
                 if (is_one) {
@@ -426,22 +461,22 @@ void Subproblem::add_optimality_cut(int t, double objective_value,
     const double Q = objective_value;
     const double M = Q + EPS;
 
-    // theta_t + M * sum_{S0} w_jr - M * sum_{S1} w_jr  >=  Q - M * n1
-    // where S1 = {(j,r) in this subproblem's variables : w*_jr = 1},
-    // S0 = the rest of this subproblem's variables, n1 = |S1|.
+    // theta_t + M * sum_{S0} w - M * sum_{S1} w  >=  Q - M * n1
+    // where S1/S0 partition this subproblem's ACTUAL variables (from
+    // the w_ map), n1 = |S1|.
     IloExpr expr(env_);
     expr += theta_[t];
     int n1 = 0;
-    for (int i : current_agents_) {
-        for (int j : later_agents_) {
-            for (int r : jobs_) {
+    for (const auto& [i, row] : w_) {
+        for (const auto& [j, col] : row) {
+            for (const auto& [r, var] : col) {
                 const bool is_one = w_solution[i][j][r] > 0.5;
                 if (is_one) {
-                    expr -= M * w_[i][j][r];
+                    expr -= M * var;
                     ++n1;
                 }
                 else {
-                    expr += M * w_[i][j][r];
+                    expr += M * var;
                 }
             }
         }
@@ -472,18 +507,10 @@ bool Subproblem::solve() {
             "this node was already proven converged and permanently done.");
     }
 
-    //std::cout << "Subproblem::solve(): solving subproblem " << id_.i << ", " << id_.s << "...\n";
-
     if (!has_variables_) {
-        // Nothing for CPLEX to decide: no w (this level owns no jobs, or
-        // has nowhere later to push them) and no theta_t (no children).
-        // The only way this node can still be infeasible is if inbound
-        // alone -- a fixed quantity here, not a decision -- already
-        // exceeds capacity; that was checked directly in build() /
-        // update_inbound_jobs() and recorded in structurally_infeasible_.
         last_solution_.feasible = !structurally_infeasible_;
         last_solution_.objective_value = 0.0;
-        last_solution_.theta.assign(num_children_, 0.0);   // num_children_ == 0 here, so this is just {}
+        last_solution_.theta.assign(num_children_, 0.0);
         if (last_solution_.feasible) {
             last_solution_.w.assign(instance_.nN,
                 std::vector<std::vector<double>>(instance_.nN, std::vector<double>(instance_.nR, 0.0)));
@@ -491,19 +518,28 @@ bool Subproblem::solve() {
             last_solution_.w.clear();
         }
 
-        //print_debug_info(last_solution_.feasible);
         return last_solution_.feasible;
     }
 
     if (trivial_) {
-        // Every w_jr here is fixed to 0 by build() -- see
-        // solve_trivial_analytically() for why every accumulated cut
-        // can (almost always) be evaluated directly instead of paying
-        // for a CPLEX solve just to rediscover the same fixed point.
         return solve_trivial_analytically();
     }
 
+    // Linear Problem (for better cuts?)
+    //IloCplex lpCplex(model_);
+    //lpCplex.setParam(IloCplex::Param::Advance, 0);
+    //lpCplex.setParam(IloCplex::Param::Threads, n_threads);
+    //lpCplex.setOut(env_.getNullStream());
+    //if (lpCplex.solve()) {
+    //    double upperBound = lpCplex.getObjValue();
+    //    std::cout << "Subproblem UB = " << upperBound << "\n";
+    //}
+
     bool ok = cplex_.solve();
+    //if (ok) {
+    //    double objective = lpCplex.getObjValue();
+    //    std::cout << "Subproblem Objective = " << objective << "\n\n\n";
+    //}
     last_solution_.feasible = ok;
 
     if (ok) {
@@ -514,9 +550,6 @@ bool Subproblem::solve() {
         last_solution_.w.clear();
         last_solution_.theta.clear();
     }
-
-    //print_debug_info(ok);
-    //std::cout << "\n\n\n";
 
     return ok;
 }
@@ -535,8 +568,6 @@ void Subproblem::print_debug_info(bool ok) const {
     }
     std::cout << "\trho = " << rho << "\n";
 
-    // gamma: this level's own realized jobs, aligned positionally with
-    // jobs_ (== ScenarioNode::gamma, see scenario_tree.h).
     std::cout << "\tgamma = {";
     for (std::size_t k = 0; k < jobs_.size(); ++k) {
         std::cout << "job " << jobs_[k] << ": " << node.gamma[k];
@@ -546,15 +577,12 @@ void Subproblem::print_debug_info(bool ok) const {
     }
     std::cout << "}\n";
 
-    // xi: realized resource consumption per current-level agent, per
-    // resource type h (node.xi is only populated for agents active at
-    // THIS node's level, i.e. current_agents_).
     std::cout << "\txi = {";
     bool first_agent = true;
     for (int i : current_agents_) {
         const auto xi_it = node.xi.find(i);
         if (xi_it == node.xi.end()) {
-            continue;   // shouldn't happen post-build(), but don't crash a debug print over it
+            continue;
         }
         if (!first_agent) {
             std::cout << ", ";
@@ -587,10 +615,10 @@ void Subproblem::extract_solution() {
             std::vector<double>(nR, 0.0)
         )
     );
-    for (int i : current_agents_) {
-        for (int j : later_agents_) {
-            for (int r : jobs_) {
-                double value = cplex_.getValue(w_[i][j][r]);
+    for (auto& [i, row] : w_) {
+        for (auto& [j, col] : row) {
+            for (auto& [r, var] : col) {
+                double value = cplex_.getValue(var);
                 if (value < EPS) {
                     value = 0.0;
                 }
@@ -622,9 +650,10 @@ double Subproblem::get_local_cost() const {
 
     const double rho = tree_.path_probability(node_index_);
     double cost = 0.0;
-    for (int i : current_agents_) {
-        for (int j : later_agents_) {
-            for (int r : jobs_) {
+    for (const auto& [i, row] : w_) {
+        for (const auto& [j, col] : row) {
+            for (const auto& [r, var] : col) {
+                (void)var;
                 cost += instance_.c[i][j][r] * last_solution_.w[i][j][r];
             }
         }
@@ -637,8 +666,7 @@ void Subproblem::export_model(const std::string& filename) {
         throw std::logic_error("Subproblem::export_model called before build().");
     }
     if (!has_variables_ || env_released_) {
-        return;   // nothing extracted, or the environment was already released --
-        // either way there's no live model left to export.
+        return;
     }
     cplex_.exportModel(filename.c_str());
 }
@@ -666,11 +694,18 @@ bool Subproblem::solve_trivial_analytically() {
         const double Q = info.objective_value;
         const double M = Q + EPS;
 
+        // Every real w in this subproblem is fixed at 0 (trivial_), so
+        // n1 counts how many of THIS subproblem's ACTUAL variables were
+        // 1 in the solution the cut was derived from.
         int n1 = 0;
-        for (int i : current_agents_)
-            for (int j : later_agents_)
-                for (int r : jobs_)
+        for (const auto& [i, row] : w_) {
+            for (const auto& [j, col] : row) {
+                for (const auto& [r, var] : col) {
+                    (void)var;
                     if (info.w_solution[i][j][r] > 0.5) ++n1;
+                }
+            }
+        }
 
         theta_value[t] = std::max(theta_value[t], Q - M * static_cast<double>(n1));
     }

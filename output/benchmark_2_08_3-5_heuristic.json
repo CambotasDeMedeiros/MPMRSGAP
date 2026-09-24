@@ -7,11 +7,11 @@
     "objective": 286,
     "outer_rounds_run": 2,
     "cache_size": 1,
-    "time_sec": 1.7020812
+    "time_sec": 1.1168209
   },
   "mrgap": {
     "objective": 286,
-    "time_sec": 1.0376829
+    "time_sec": 1.0631179
   },
   "MPMRSGAP assignment": [],
   "MRGAP assignment": [{"job": 0, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 6, "agent": 0}, {"job": 1, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 7, "agent": 1}]

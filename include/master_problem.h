@@ -34,6 +34,23 @@ public:
 
     // Builds variables, objective and the base constraints. Must be
     // called exactly once, before the first solve().
+    //
+    // Hard, deterministic (gamma == 1) last-period capacity constraint:
+    // only added when EXACTLY ONE agent has t_i == nT. That is the only
+    // configuration in which a last-period agent has zero recourse
+    // options at all (no later period to push jobs to, and -- being the
+    // only one -- no same-period peer to trade with either), so
+    // enforcing its own worst-case demand directly in the master
+    // remains both valid and necessary. When MORE THAN ONE agent shares
+    // the last period, this constraint is deliberately NOT added here:
+    // those agents CAN trade jobs among themselves (see Subproblem's
+    // generalized, period-based, bidirectional-within-a-period
+    // eligibility), so a hard per-agent cap would needlessly rule out
+    // feasible, mutually-compensating assignments. solver_runner.cpp
+    // instead runs a cheap, sound group-level pre-check (see there)
+    // before paying for a relaxed-subproblem solve or a full tree
+    // sweep, as a safety net for the case no amount of trading among
+    // them could help anyway.
     void build();
 
     // Adds a feasibility cut: sum_k terms[k].coeff * x[terms[k].agent][terms[k].job]  <=/>=/=  rhs
@@ -134,6 +151,12 @@ public:
     // solve state. Must be called after build().
     void export_model(const std::string& filename);
 
+    // Agent indices i with t_i == nT, computed once in build(). Exposed
+    // so solver_runner.cpp can reuse the already-computed list (e.g. for
+    // its own group-level, multi-last-period pre-check) instead of
+    // recomputing it from the Instance directly.
+    const std::vector<int>& last_period_agents() const { return last_period_agents_; }
+
 private:
     const Instance& instance_;
 
@@ -155,7 +178,7 @@ private:
     IloObjective objective_;
 
     IloRangeArray assignment_constraints_;   // sum_i x_ir = 1, one per job
-    IloRangeArray capacity_constraints_;     // sum_r q_ir^h x_ir <= Q_i^h, last-period agent(s)
+    IloRangeArray capacity_constraints_;     // sum_r q_ir^h x_ir <= Q_i^h, ONLY when exactly one last-period agent -- see build()
     IloRangeArray cuts_;                     // dynamically growing cut pool
     std::vector<CutMasterInfo> cut_info_;          // parallel metadata, one entry per cut in cuts_
 

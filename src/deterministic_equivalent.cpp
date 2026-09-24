@@ -18,20 +18,10 @@ DeterministicEquivalent::DeterministicEquivalent(const Instance& instance)
     model_(env_),
     cplex_(env_),
     x_(env_) {
-    // Same "agents sorted by non-decreasing period" sanity check as
-    // RelaxedSubproblem -- "later agent" eligibility, AND the
-    // non-anticipativity known_i() sum, are both decided by AGENT INDEX
-    // (j > i / k <= i), not by period value. See class comment.
-    for (int i = 1; i < instance_.nN; ++i) {
-        if (instance_.t[i] < instance_.t[i - 1]) {
-            std::cerr << "Warning: DeterministicEquivalent assumes agents are sorted by "
-                "non-decreasing starting period (t), but agent " << i << " (t=" << instance_.t[i]
-                << ") comes right after agent " << (i - 1) << " (t=" << instance_.t[i - 1]
-                << "). Reallocation eligibility and non-anticipativity (both keyed on agent "
-                "index) will not match period order for this instance.\n";
-            break;
-        }
-    }
+    // No constructor-time index/order check is needed any more:
+    // eligibility below (and the non-anticipativity known_i() sum) are
+    // both decided by comparing each agent's OWN starting period value
+    // (instance_.t), never by agent index -- see build()'s own comment.
 }
 
 DeterministicEquivalent::~DeterministicEquivalent() {
@@ -96,6 +86,21 @@ void DeterministicEquivalent::build() {
 
     build_scenarios();
 
+    // ---- later[i]: valid reassignment TARGETS from agent i -- every
+    // OTHER agent j (j != i) with t_j >= t_i. Covers both same-period
+    // peers (bidirectional: t_j == t_i satisfies this for BOTH i and j)
+    // and strictly-later-period agents (one-directional). Purely
+    // period-based, mirrors RelaxedSubproblem/Subproblem's own
+    // eligibility exactly -- no agent index is ever compared. ----------
+    std::vector<std::vector<int>> later(nN);
+    for (int i = 0; i < nN; ++i) {
+        for (int j = 0; j < nN; ++j) {
+            if (j != i && instance_.t[j] >= instance_.t[i]) {
+                later[i].push_back(j);
+            }
+        }
+    }
+
     // ---- Decision variables x_ir -------------------------------------
     x_ = IloArray<IloBoolVarArray>(env_, nN);
     for (int i = 0; i < nN; ++i) {
@@ -105,12 +110,17 @@ void DeterministicEquivalent::build() {
         }
     }
 
-    // ---- Decision variables w_[s][i][j][r], j strictly later AGENT
-    // INDEX than i -- one independent copy per scenario s. ------------
+    // ---- Decision variables w_[s][i][j][r], j in later[i] -- one
+    // independent copy per scenario s. A same-period pair (i, j) now
+    // gets TWO independent variables, w_[s][i][j][*] and w_[s][j][i][*]
+    // (i is in later[j] and j is in later[i] simultaneously) -- this is
+    // correct, not a duplicate: each only ever carries jobs OWNED by its
+    // own first index (enforced by the eligibility constraint below), so
+    // there is no double-counting. --------------------------------------
     w_.assign(static_cast<std::size_t>(num_scenarios_), {});
     for (long long s = 0; s < num_scenarios_; ++s) {
         for (int i = 0; i < nN; ++i) {
-            for (int j = i + 1; j < nN; ++j) {
+            for (int j : later[i]) {
                 for (int r = 0; r < nR; ++r) {
                     IloBoolVar var(env_, (std::string("w_") + std::to_string(s) + "_" + std::to_string(i)
                         + "_" + std::to_string(j) + "_" + std::to_string(r)).c_str());
@@ -121,7 +131,7 @@ void DeterministicEquivalent::build() {
     }
 
     // ---- Objective: max sum_ir a_ir x_ir
-    //                  - sum_s rho^s * sum_{i,j>i,r} c_ijr * w[s][i][j][r] ---
+    //                  - sum_s rho^s * sum_{i, j in later[i], r} c_ijr * w[s][i][j][r] ---
     IloExpr obj(env_);
     for (int i = 0; i < nN; ++i) {
         for (int r = 0; r < nR; ++r) {
@@ -134,7 +144,7 @@ void DeterministicEquivalent::build() {
             continue;   // zero-probability scenario (e.g. p_r exactly 0 or 1) contributes nothing
         }
         for (int i = 0; i < nN; ++i) {
-            for (int j = i + 1; j < nN; ++j) {
+            for (int j : later[i]) {
                 for (int r = 0; r < nR; ++r) {
                     obj -= rho * instance_.c[i][j][r] * w_[s][i][j][r];
                 }
@@ -155,15 +165,21 @@ void DeterministicEquivalent::build() {
     }
 
     // ---- Hard deterministic (gamma = 1) capacity for the last-period
-    // agent(s) -- fidelity to MasterProblem::build(); see that class's
-    // own comment for why this is part of the model itself. -----------
+    // agent -- fidelity to MasterProblem::build(); see that class's own
+    // comment for why this is part of the model itself. Added ONLY when
+    // there is EXACTLY ONE last-period agent: with more than one, they
+    // can trade jobs among themselves (later[] above already includes
+    // same-period peers), so a hard per-agent cap would wrongly forbid
+    // feasible, mutually-compensating assignments -- same reasoning as
+    // MasterProblem::build()'s own conditional. -------------------------
     std::vector<int> last_period_agents;
     for (int i = 0; i < nN; ++i) {
         if (instance_.t[i] == nT) {
             last_period_agents.push_back(i);
         }
     }
-    for (int i : last_period_agents) {
+    if (last_period_agents.size() == 1) {
+        const int i = last_period_agents[0];
         for (int h = 0; h < nH; ++h) {
             IloExpr expr(env_);
             for (int r = 0; r < nR; ++r) {
@@ -173,18 +189,21 @@ void DeterministicEquivalent::build() {
             expr.end();
         }
     }
+    // else (zero, or more than one, last-period agent): no hard cap here
+    // -- a multi-agent last-period group is left to its own later[]
+    // trading, exactly like every other level.
 
     // ---- Per-scenario eligibility + capacity --------------------------
     for (long long s = 0; s < num_scenarios_; ++s) {
         for (int i = 0; i < nN; ++i) {
-            // Eligibility: sum_{j>i} w[s][i][j][r] <= gamma_r^s * x_ir.
-            // gamma_r^s is a known 0/1 CONSTANT for this fixed s, so
-            // this is linear in x_ir (skipped entirely if i has no
-            // later agent at all -- nothing to constrain).
-            if (i + 1 < nN) {
+            // Eligibility: sum_{j in later[i]} w[s][i][j][r] <= gamma_r^s * x_ir.
+            // gamma_r^s is a known 0/1 CONSTANT for this fixed s, so this
+            // is linear in x_ir (skipped entirely when i has no valid
+            // target at all -- nothing to constrain).
+            if (!later[i].empty()) {
                 for (int r = 0; r < nR; ++r) {
                     IloExpr expr(env_);
-                    for (int j = i + 1; j < nN; ++j) {
+                    for (int j : later[i]) {
                         expr += w_[s][i][j][r];
                     }
                     model_.add(expr <= static_cast<double>(gamma_[s][r]) * x_[i][r]);
@@ -193,15 +212,18 @@ void DeterministicEquivalent::build() {
             }
 
             // Capacity, per resource h:
-            //   sum_r q_i^h_r * gamma_r^s * x_ir      (this scenario's own realized demand)
-            //   + sum_{k<i} sum_r q_i^h_r * w[s][k][i][r]   (inbound)
-            //   - sum_{j>i} sum_r q_i^h_r * w[s][i][j][r]   (outbound)
+            //   sum_r q_i^h_r * gamma_r^s * x_ir                          (this scenario's own realized demand)
+            //   + sum_{k : k != i, t_i >= t_k} sum_r q_i^h_r * w[s][k][i][r]   (inbound -- same-or-earlier period)
+            //   - sum_{j in later[i]} sum_r q_i^h_r * w[s][i][j][r]           (outbound)
             //   <= Q_i^h
-            // Unlike RelaxedSubproblem/Subproblem (built for a FIXED
-            // x), there is no "degenerate row" special case needed here:
-            // x is a variable, so the baseline term is always a genuine
-            // (possibly all-zero-coefficient) linear expression, never
-            // a precomputed constant.
+            // "k != i with t_i >= t_k" is exactly "i in later[k]", i.e.
+            // every valid SOURCE of i -- same-period peers included,
+            // fully ENDOGENOUS to this same model (unlike Subproblem's
+            // ancestor-only inbound). Unlike RelaxedSubproblem/Subproblem
+            // (built for a FIXED x), no "degenerate row" special case is
+            // needed here: x is a variable, so the baseline term is
+            // always a genuine linear expression, never a precomputed
+            // constant.
             for (int h = 0; h < nH; ++h) {
                 IloExpr expr(env_);
                 for (int r = 0; r < nR; ++r) {
@@ -209,12 +231,13 @@ void DeterministicEquivalent::build() {
                         expr += instance_.q[i][h][r] * x_[i][r];
                     }
                 }
-                for (int k = 0; k < i; ++k) {
+                for (int k = 0; k < nN; ++k) {
+                    if (k == i || instance_.t[i] < instance_.t[k]) continue;   // k not a valid source of i
                     for (int r = 0; r < nR; ++r) {
                         expr += instance_.q[i][h][r] * w_[s][k][i][r];
                     }
                 }
-                for (int j = i + 1; j < nN; ++j) {
+                for (int j : later[i]) {
                     for (int r = 0; r < nR; ++r) {
                         expr -= instance_.q[i][h][r] * w_[s][i][j][r];
                     }
@@ -226,13 +249,29 @@ void DeterministicEquivalent::build() {
     }
 
     // ---- Non-anticipativity -------------------------------------------
-    // For every agent i with at least one later agent (i.e. real w
-    // variables to constrain), every job r2 whose materialization might
+    // For every agent i with at least one valid target (later[i]
+    // non-empty -- this NOW includes an agent in a multi-agent last
+    // period, since its same-period peers are valid targets even
+    // without a later period), every job r2 whose materialization might
     // not yet be known to i, and every pair of scenarios differing only
     // in bit r2: force i's own w decisions identical across that pair
-    // unless known_i(r2) = sum_{k<=i} x[k][r2] = 1. See class comment
-    // for the full derivation.
-    for (int i = 0; i < nN - 1; ++i) {   // i == nN-1 has no w variables at all (no j>i)
+    // unless known_i(r2) = 1.
+    //
+    // known_i(r2) = sum_{k : t_k <= t_i} x[k][r2] -- PERIOD-based, not
+    // index-based: a job owned by any agent whose period is <= i's own
+    // (same period included) is known to i by the time i's period
+    // arrives, since ScenarioTree reveals an entire level's jobs JOINTLY
+    // as one branch (scenario_tree.h) -- a same-period peer's job is
+    // exactly as "already known" to i as i's own job is. The former
+    // index-based `k <= i` convention was encoding exactly this
+    // same-level joint-revelation fact under the old one-agent-per-
+    // period assumption; it must now be period comparison instead of
+    // index comparison to keep the same meaning. See class comment for
+    // the full derivation.
+    for (int i = 0; i < nN; ++i) {
+        if (later[i].empty()) {
+            continue;   // no w variables at all for this agent -- nothing to constrain
+        }
         for (int r2 = 0; r2 < nR; ++r2) {
             const long long bit = 1LL << r2;
             for (long long s = 0; s < num_scenarios_; ++s) {
@@ -241,13 +280,15 @@ void DeterministicEquivalent::build() {
                 }
                 const long long s2 = s | bit;
 
-                for (int j = i + 1; j < nN; ++j) {
+                for (int j : later[i]) {
                     for (int r = 0; r < nR; ++r) {
                         IloExpr diff1(env_);
                         diff1 += w_[s][i][j][r];
                         diff1 -= w_[s2][i][j][r];
-                        for (int k = 0; k <= i; ++k) {
-                            diff1 -= x_[k][r2];
+                        for (int k = 0; k < nN; ++k) {
+                            if (instance_.t[k] <= instance_.t[i]) {
+                                diff1 -= x_[k][r2];
+                            }
                         }
                         model_.add(diff1 <= 0.0);
                         diff1.end();
@@ -255,8 +296,10 @@ void DeterministicEquivalent::build() {
                         IloExpr diff2(env_);
                         diff2 += w_[s2][i][j][r];
                         diff2 -= w_[s][i][j][r];
-                        for (int k = 0; k <= i; ++k) {
-                            diff2 -= x_[k][r2];
+                        for (int k = 0; k < nN; ++k) {
+                            if (instance_.t[k] <= instance_.t[i]) {
+                                diff2 -= x_[k][r2];
+                            }
                         }
                         model_.add(diff2 <= 0.0);
                         diff2.end();
@@ -268,6 +311,7 @@ void DeterministicEquivalent::build() {
 
     cplex_.extract(model_);
     cplex_.setParam(IloCplex::Param::Advance, 0);
+    cplex_.setParam(IloCplex::Param::Threads, master_threads);
     set_verbose(false);
 
     built_ = true;

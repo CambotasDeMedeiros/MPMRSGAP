@@ -1,6 +1,6 @@
 // constants.hpp
 // -----------------------------------------------------------------------
-// Project-wide numerical constants.
+// Project-wide numerical constants and thread settings.
 // -----------------------------------------------------------------------
 #pragma once
 
@@ -10,3 +10,17 @@
 // and when comparing floating-point quantities elsewhere in the project.
 constexpr double EPS = 1e-6;
 constexpr double gap_tolerance = 1e-6;
+
+// --- Thread settings (set once at startup, see main.cpp; read-only after) ---
+// CPLEX threads for each Subproblem / RelaxedSubproblem. KEEP AT 1 whenever
+// worker_threads > 1: parallelism comes from solving many small models at
+// once, and CPLEX threads on top of that would oversubscribe the cores.
+inline int n_threads = 1;
+// CPLEX threads for the single big models: MasterProblem and
+// DeterministicEquivalent. (More than 1 makes CPLEX's MIP search
+// non-deterministic run to run.)
+inline int master_threads = 1;
+// Outer worker threads: TreeSolver solves the nodes of one scenario-tree
+// level in parallel, and RecourseEstimator runs the per-node GAs of one
+// level in parallel (see parallel_for.h).
+inline int worker_threads = 1;

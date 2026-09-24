@@ -126,7 +126,7 @@ job-materialization scenarios.
 4. **`RelaxedSubproblem`** (`relaxed_subproblem.h/.cpp`) is a cheap
    single-MIP relaxation of the entire scenario tree (aggregates every
    root-to-leaf path into one "all jobs materialize" model, reallocation
-   allowed from any agent to any later-indexed agent). Its optimum is a valid
+   allowed from any agent to any valid period-based target). Its optimum is a valid
    _lower bound_ on the true recourse cost, so `f(x*) − Q̂(x*)` is a valid
    _upper bound_ on the true objective at `x*`. Used to prune obviously
    dominated or infeasible `x*` candidates **before** paying for a full tree
@@ -184,9 +184,9 @@ job-materialization scenarios.
   it — that an entire root-to-leaf subtree can never require a
   reassignment, and collapses it into a single zero-cost leaf instead of
   enumerating its branches.
-- **A hard capacity constraint on the last-period agent** in `MasterProblem`
-  guarantees the master never proposes an `x*` that is infeasible by
-  construction for that agent.
+- **A hard capacity constraint on the last-period agent** (when there is 
+  exactly one) in `MasterProblem` guarantees the master never proposes 
+  an `x*` that is infeasible by construction for that agent.
 - **Incremental CPLEX models.** `MasterProblem`, `Subproblem`, and
   `TreeSolver` build their CPLEX models once and add rows/variables
   incrementally (`model_.add(...)`, `setLinearCoef`, `setUB`/`setBounds`)
@@ -206,25 +206,69 @@ job-materialization scenarios.
 
 ## Complexity
 
-Both the outer Nested-LBBD loop and the scenario-tree sweep it drives are
-worst-case exponential, since each layer wraps an NP-hard decision: the
-master and every `Subproblem`/`RelaxedSubproblem` are MIPs, and the number
-of outer Benders rounds is bounded only by the number of distinct
-assignments `x` (each round's cut permanently removes at least one). The
-one *exact*, solver-independent combinatorial term is the scenario tree
-itself: since job-materialization branches are enumerated independently
-per period and every job belongs to exactly one agent, a fully expanded
-tree has exactly `2^nR` leaves regardless of how jobs are distributed
-across periods — this is the actual driver of runtime on non-trivial
-instances, not the MIP solves themselves. `aggregate_trivial_paths` and
-`Subproblem`'s trivial/degenerate fast paths (skipping CPLEX whenever a
-node's `w` is fixed to 0, either because nothing needs reallocating or an
-inbound-plus-baseline check proves it directly) attack this term
-directly, by proving whole subtrees need no branching or solve at all,
-rather than trying to speed up individual solves. `RelaxedSubproblem`
-attacks the outer loop's analogous blowup the same way, pruning a
-candidate `x*` before a tree is ever built for it. Neither changes the
-worst-case bound; both are what keep typical instances far below it.
+## Complexity
+
+### Notation
+
+| Symbol | Meaning |
+| ------ | ------- |
+| `nN, nR, nH, nT` | agents, jobs, resource types, periods |
+| `m_l` | jobs revealed at level `l` (`sum_l m_l = nR`); `m_max = max_l m_l ≤ nR` |
+| `N_tree` | nodes in a fully expanded scenario tree for one `x` |
+| `T_MIP(v)` | worst-case time of one branch-and-bound solve of a MIP with `v` binaries, i.e. `2^O(v)` |
+| `I, R, G, P` | SA iterations, heuristic outer rounds, GA generations, GA population size |
+| `B` | `ga_max_total_backtracks` |
+
+Every complexity below is a **worst-case bound**. All three pipelines are
+NP-hard at their core and CPLEX/GA behaviour on real instances is usually far
+below these bounds. Multithreading (`worker_threads`, `master_threads`) divides
+wall-clock time by at most the thread count and does not change any big-O term.
+
+### Scenario tree (shared by NLBBD and the heuristic)
+
+Jobs are revealed per level and every job belongs to exactly one agent, so a
+fully expanded tree has `prod_l 2^{m_l} = 2^nR` leaves, and
+
+- `N_tree = O(nT · 2^nR)` nodes (empty levels still add a trivial branch);
+- building it costs `O(nT · 2^nR · nR · nH)` (one `xi` vector per node);
+- `per_scenario_solutions()` stores one dense `nN × nN × nR` tensor per leaf,
+  i.e. `O(2^nR · nN² · nR)` memory.
+
+`aggregate_trivial_paths` collapses provably trivial subtrees. This reduces `N_tree`
+on typical instances but not the worst case.
+
+### Model sizes
+
+| Model | Binary variables | Constraints |
+| ----- | ---------------- | ----------- |
+| `MasterProblem` | `O(nN · nR)` | `O(nR + nH)` base rows, plus one dense `O(nN · nR)` cut per round |
+| `RelaxedSubproblem` | `O(nN · nR)` (`w[i][j][r]` only for `r` owned by `i`, `j` with `t_j ≥ t_i`) | `O(nR + nN · nH)` rows, rebuilt in `O(nN · nR · nH)` per call |
+| `Subproblem` at level `l` | `O(m_l · nN)`, plus `2^{m_{l+1}}` continuous `theta_t` | `O(nN · nH)` rows, plus cuts |
+| `DeterministicEquivalent` | `O(nN · nR + 2^nR · nN² · nR)` | see the DE section |
+
+### 1. Nested Logic-Based Benders Decomposition (NLBBD)
+
+Each master iteration (a tree round or a pruning round) adds a no-good or
+optimality cut that removes at least one assignment `x`. The number of
+iterations is therefore at most the number of assignments,
+`O(nN^nR) = 2^O(nR · log nN)`.
+
+Per iteration:
+
+| Step | Cost |
+| ---- | ---- |
+| Master solve | `T_M = T_MIP(nN · nR)` |
+| Group pre-check (multi-agent last period) | `O(nN · nR · nH)` |
+| `RelaxedSubproblem` (pruning) | `O(nN · nR · nH) + T_MIP(nN · nR)` per solve |
+| Tree construction | `O(nT · 2^nR · nR · nH)` |
+| Tree sweep | `O(N_tree · σ · T_SP)` |
+
+Here `T_SP = T_MIP(m_max · nN)` is one node solve, and `σ` is the number of
+forward/backward visits of a node. Every visit adds a cut that removes at
+least one `w*`, so `σ ≤ nN^{m_max}` per inbound state, which is itself
+`2^O(nR · log nN)`.
+
+Putting it together:
 
 ---
 
@@ -238,7 +282,7 @@ same two ingredients the exact algorithm uses to evaluate one candidate
 `x*` — a first-stage revenue term and a recourse-cost estimate — just
 computed by metaheuristics instead of CPLEX:
 
-- **Initial incumbent (`mrgap_ga.h/.cpp`):** solves the same deterministic
+- **Initial incumbent (`ga_mrgap.h/.cpp`):** solves the same deterministic
   MRGAP model as `solve_mrgap()`, but with the GA machinery from
   `ga_heuristic.h/.cpp` instead of CPLEX, so a caller never needs CPLEX at
   all for this pipeline.
@@ -265,53 +309,45 @@ computed by metaheuristics instead of CPLEX:
 
 ### Handling structurally infeasible nodes in the GA recourse estimator
 
-Unlike the exact pipeline — where `TreeSolver` solves the whole scenario
+Unlike the exact pipeline -- where `TreeSolver` solves the whole scenario
 tree as one connected system of MIPs and an infeasible child immediately
-produces a no-good (feasibility) cut on its _parent_, forcing a different
-`w*` there before anything below is revisited — `RecourseEstimator` solves
-each node's local reallocation problem independently, forward-only, with
-no automatic feedback loop. A node found structurally infeasible there
-(over capacity, with no job of its own left to shed and/or nowhere later
-to push to) is therefore frequently just a symptom of _which upstream node
-pushed what inbound_, not a proof that no non-anticipative policy exists
-for this `x` at all.
+produces a no-good cut on its _parent_ -- `RecourseEstimator` solves each
+node's local reallocation problem independently, forward-only. A node
+found structurally infeasible (over capacity, with no job of its own left
+to shed and/or nowhere to push to) is frequently just a symptom of _which
+upstream node pushed what inbound_, not proof that no non-anticipative
+policy exists for this `x`. `RecourseEstimator::solve()` therefore uses
+**node-level solution memory with bounded backtracking** instead of
+failing the moment one node is infeasible:
 
-To avoid discarding an otherwise-usable `x` over a single node's poor
-local GA choice, `RecourseEstimator::solve()` uses **bounded backtracking
-with a penalty fallback** instead of failing outright the moment one node
-is infeasible:
+1. Each node's GA run keeps a ranked `CandidatePool` of distinct
+   candidate assignments (up to `ga_max_backtrack_attempts_per_node`,
+   default 5), not just the single best one.
+2. When node `n` is infeasible, `find_culprit()` walks `n`'s ancestors to
+   the nearest one whose _currently active_ decision pushed a job into
+   `n`'s agent. If none exists (level 0, or `n`'s own realized demand
+   alone is over capacity), the whole `x` is reported infeasible
+   (`-infinity`).
+3. The culprit's active candidate is penalized (`kNodePenaltyFactor` =
+   1e6, remembered in `penalties_`), the pool is re-ranked so the next
+   best distinct candidate becomes active, the pools of the culprit's
+   descendants are discarded (their inbound may have changed), and the
+   forward sweep restarts. Nodes not descended from the culprit reuse
+   their pools with no new GA call.
+4. Once `ga_max_backtrack_attempts_per_node` candidates at one node have
+   been tried, that node's pool is regenerated by a fresh GA run;
+   existing penalties are re-applied, so blamed assignments stay demoted.
+5. `ga_max_total_backtracks` (default 50) caps total backtrack events per
+   `solve()` call; exceeding it reports `x` infeasible (`-infinity`).
 
-1. When node `n` is found infeasible, the estimator walks `n`'s ancestor
-   chain to find the nearest ancestor whose already-solved local GA pushed
-   a job into `n`'s own agent — the decision "blamed" for `n`'s
-   infeasibility.
-2. That specific `(job, target agent)` pair is forbidden at the culprit
-   node (encoded as effectively infinite resource usage for that pairing,
-   so the existing GA feasibility/penalty logic naturally avoids it — no
-   changes to the GA machinery itself), and the whole forward sweep is
-   restarted from the root with the new exclusion in effect.
-3. Each culprit node gets a small, bounded number of such retries
-   (`GAHeuristicParams::ga_max_backtrack_attempts_per_node`, default 3),
-   and the whole `solve()` call has an overall retry budget
-   (`GAHeuristicParams::ga_max_total_backtracks`, default 50), so this is
-   guaranteed to terminate.
-4. If a node is still infeasible once its culprit's retry budget (or the
-   overall budget) is exhausted:
-   - At level 0 (no ancestor at all to blame — the same special case
-     `TreeSolver::classify_level` gives level 0 in the exact method), the
-     whole `x` is reported infeasible (`-infinity`), exactly as before.
-   - Otherwise, instead of failing the whole `x`, a large,
-     path-probability-weighted penalty is added to the returned total
-     (mirroring the same-file `calculate_penalty()`'s per-node penalty,
-     promoted to the cross-node level) and the sweep continues, treating
-     the node as a zero-decision leaf.
+A penalty is a demotion, not an exclusion: if a penalized candidate ends
+up chosen anyway, its large cost flows into the returned total.
 
-`RecourseEstimator` exposes `num_backtracks()`, `num_penalized_nodes()`,
-and `accrued_penalty()` after `solve()` for diagnosing how often this
-mechanism fires — frequent triggering on real instances is a signal that
-SA's proposed `x`'s are landing close to infeasible and may be worth
-discouraging earlier, in `sa_heuristic.cpp`'s own move acceptance, rather
-than only patched up after the fact here.
+After `solve()`, `num_ga_solves()`, `num_backtracks()`,
+`num_penalized_solutions()` and `accrued_penalty()` expose how often this
+mechanism fired -- frequent triggering suggests SA is proposing `x`'s
+close to infeasible, which may be worth discouraging earlier in
+`sa_heuristic.cpp`.
 
 ---
 
@@ -333,7 +369,7 @@ than only patched up after the fact here.
 | `solution_printer.h/.cpp`   | One-shot pretty-printer for the final converged solution.                                                                                              |
 | `results_export.h/.cpp`     | Serializes a run's summary (objective, LB/UB/gap, assignment, per-scenario `w`) to `output/<instance>.json`.                                           |
 
-#### Heuristic pipeline (optional, CPLEX-light alternative — see "Heuristic pipeline" section below)
+#### Heuristic pipeline (optional, CPLEX-light alternative — see "Heuristic pipeline" section above)
 
 | File                              | Purpose                                                                                                                                               |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -397,7 +433,7 @@ std::vector<std::string> instance_names = {
 };
 
 for (const auto& name : instance_names) {
-    run_nested_lbbd(name, export_models, aggregate_trivial_paths, time_limit_seconds);
+    run_nested_lbbd(name, time_limit_seconds, active_pruning_condition, active_warm_start, export_models);
 }
 ```
 
@@ -409,9 +445,10 @@ run.
 
 | Option                    | Default | Effect                                                                                                                                                                                                                                        |
 | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `time_limit_seconds`      | `0.0`   | Wall-clock budget for the entire Nested-LBBD loop, per instance. `<= 0.0` means unlimited. This is a coarse, loop-boundary check (see `solver_runner.h`) rather than a hard per-solve CPLEX cutoff.                                           |
+| `active_pruning_condition`| `true`  | Activates the relaxed_subproblem loop                                                                                                                                                                                                         |
+| `active_warm_start`       | `true`  | Activates the MRGAP solution as the initial LB of the problem                                                                                                                                                                                 |
 | `export_models`           | `false` | Dumps every master/relaxed-subproblem/subproblem model built during the run to `.lp` files in `output/` each round, for debugging.                                                                                                            |
-| `aggregate_trivial_paths` | `true`  | Collapses any root-to-leaf scenario path that's provably trivial the whole way down into a single zero-cost leaf instead of enumerating it branch by branch — a performance optimization only; the reported solution is identical either way. |
-| `time_limit_seconds`      | `300.0` | Wall-clock budget for the entire Nested-LBBD loop, per instance. `<= 0.0` means unlimited. This is a coarse, loop-boundary check (see `solver_runner.h`) rather than a hard per-solve CPLEX cutoff.                                           |
 
 Each run also writes a JSON summary to `output/<instance_name>.json`
 (assignment, per-scenario reassignments, objective/LB/UB/gap, timings — see
@@ -458,4 +495,4 @@ This code accompanies a manuscript currently under peer review (see
 
 ---
 
-_Last edit: 15/09/2026 by Duarte Cambotas De Medeiros_
+_Last edit: 24/09/2026 by Duarte Cambotas De Medeiros_

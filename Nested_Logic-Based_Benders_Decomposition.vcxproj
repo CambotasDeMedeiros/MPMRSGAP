@@ -49,6 +49,7 @@
     <ClInclude Include="include\master_problem.h" />
     <ClInclude Include="include\mrgap.h" />
     <ClInclude Include="include\ga_mrgap.h" />
+    <ClInclude Include="include\parallel_for.h" />
     <ClInclude Include="include\read_instance.h" />
     <ClInclude Include="include\relaxed_subproblem.h" />
     <ClInclude Include="include\results_export.h" />

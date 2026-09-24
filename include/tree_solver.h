@@ -174,6 +174,22 @@
 //   rho for every node below the top, since each child's objective
 //   already carries its own (larger) cumulative rho internally.
 // -----------------------------------------------------------------------
+// PARALLELISM (see parallel_for.h, worker_threads in constants.h):
+//   Within ONE level the nodes are independent, so process_forward() and
+//   process_backward() run them concurrently, with a barrier between
+//   levels (the sweep itself stays sequential level to level):
+//     - backward: a node changes only itself and reads its children,
+//       which live at a deeper level that is not being touched;
+//     - forward: a node reads its ancestors (earlier levels, already
+//       done). The one write to another node -- a no-good cut on the
+//       PARENT when a child is infeasible -- is why forward work is
+//       grouped BY PARENT: all siblings run sequentially in one task, so
+//       nobody else ever touches that parent.
+//   Each Subproblem owns its own IloEnv, used by one thread at a time.
+//   Shared bookkeeping (the subproblems_ map, verbose printing) is
+//   mutex-guarded; results do not depend on scheduling, so any thread
+//   count gives the same recourse cost as a single thread.
+//
 #pragma once
 
 #include "../include/read_instance.h"
@@ -183,7 +199,9 @@
 #include <memory>
 #include <unordered_map>
 #include <vector>
+#include <atomic>
 #include <chrono>
+#include <mutex>
 #include <optional>
 
 // Forward-declared rather than #include "master_problem.h": TreeSolver
@@ -510,8 +528,22 @@ private:
     // different ancestors' w* entries can never name the same job).
     InboundMap merge_inbound(const InboundMap& a, const InboundMap& b) const;
 
+    // --- thread-safety helpers (see the PARALLELISM comment at the top) ---
+    mutable std::mutex sp_mutex_;   // guards structural access to subproblems_ (find/insert/replace)
+    std::mutex io_mutex_;           // serializes verbose std::cout output
+
+    // Locked lookup: returns the Subproblem for node_index, or nullptr. The
+    // pointer stays valid after the lock is released (the Subproblem itself
+    // never moves; only its owning unique_ptr slot can be replaced, and only
+    // by that node's own task).
+    Subproblem* find_subproblem(int node_index) const;
+
+    // children_of_[node].size(), or 0 if the node has no entry -- WITHOUT
+    // the operator[] insertion that would race when called concurrently.
+    int num_children_of(int node_index) const;
+
     std::optional<std::chrono::steady_clock::time_point> deadline_;
-    bool timed_out_ = false;
+    std::atomic<bool> timed_out_{ false };
 
     bool deadline_passed() const {
         return deadline_.has_value() && std::chrono::steady_clock::now() >= *deadline_;

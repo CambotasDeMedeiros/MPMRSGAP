@@ -78,44 +78,44 @@ void MasterProblem::build() {
     model_.add(assignment_constraints_);
 
     // ---- Identify agent(s) active in the last period ----------------
-    // NOTE (temporary assumption): the instance is currently generated so
-    // that exactly one agent has t_i == nT. This loop itself supports any
-    // number of such agents; only the generator's current behaviour
-    // assumes there is just one.
     last_period_agents_.clear();
     for (int i = 0; i < nN; ++i) {
         if (instance_.t[i] == nT) {
             last_period_agents_.push_back(i);
         }
     }
+
+    // ---- Constraint (2): sum_r q_ir^h x_ir <= Q_i^h ------------------
+    // Added ONLY when there is EXACTLY ONE last-period agent -- see the
+    // build() doc comment in master_problem.h for why more than one
+    // last-period agent is now an intentionally supported configuration
+    // that must NOT get this hard per-agent cap (they can trade jobs
+    // among themselves; see Subproblem's generalized eligibility).
     if (last_period_agents_.empty()) {
         std::cerr << "Warning: no agent has t_i == nT; no capacity constraints were built.\n";
     }
-    else if (last_period_agents_.size() > 1) {
-        std::cerr << "Warning: more than one agent has t_i == nT ("
-            << last_period_agents_.size() << "); this is fine, but the current"
-            << " instance generator assumed only one such agent would occur.\n";
-    }
-
-    // ---- Constraint (2): sum_r q_ir^h x_ir <= Q_i^h, i in last period ---
-    capacity_constraints_ = IloRangeArray(env_, static_cast<int>(last_period_agents_.size()) * nH);
-    int idx = 0;
-    for (int i : last_period_agents_) {
+    else if (last_period_agents_.size() == 1) {
+        const int i = last_period_agents_[0];
+        capacity_constraints_ = IloRangeArray(env_, nH);
         for (int h = 0; h < nH; ++h) {
             IloExpr expr(env_);
             for (int r = 0; r < nR; ++r) {
                 expr += instance_.q[i][h][r] * x_[i][r];
             }
-            capacity_constraints_[idx] = IloRange(env_, -IloInfinity, expr, instance_.Q[i][h],
+            capacity_constraints_[h] = IloRange(env_, -IloInfinity, expr, instance_.Q[i][h],
                 (std::string("cap_") + std::to_string(i) + "_" + std::to_string(h)).c_str());
             expr.end();
-            ++idx;
         }
+        model_.add(capacity_constraints_);
     }
-    model_.add(capacity_constraints_);
+    // else (more than one last-period agent): intentionally no hard
+    // capacity constraint here -- see the doc comment above. Left to
+    // Subproblem's own same-period reallocation, backed by
+    // solver_runner.cpp's cheap group-level pre-check.
 
     cplex_.extract(model_);
     cplex_.setParam(IloCplex::Param::Advance, 0);
+    cplex_.setParam(IloCplex::Param::Threads, master_threads);
     set_verbose(false);
 
     built_ = true;

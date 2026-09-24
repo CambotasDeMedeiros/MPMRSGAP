@@ -41,10 +41,10 @@
 //        each with a fixed probability rho^s = prod_r p_r^gamma_r *
 //        (1-p_r)^(1-gamma_r), independent of x.
 //     2. Creates its OWN copy of w[s][i][j][r] for EVERY scenario s and
-//        EVERY (i, j) with j of STRICTLY LATER agent INDEX than i (the
-//        same index-based "later" convention RelaxedSubproblem uses --
-//        see that class's own constructor-time sanity check -- since we
-//        don't know a priori which (i, r) pairs x will actually use).
+//        every (i, j) with j != i and t_j >= t_i (period-based, 
+//        mirroring RelaxedSubproblem/Subproblem: same-period peers can 
+//        trade in both directions, later-period agents are 
+//        one-directional targets).
 //     3. Ties w to x via the SAME eligibility/capacity relationships
 //        Subproblem/RelaxedSubproblem already use, just written with
 //        x_ir as a genuine decision variable rather than a fixed
@@ -54,7 +54,11 @@
 //        coefficient).
 //     4. Adds explicit NON-ANTICIPATIVITY constraints: for agent i and
 //        job r'', define
-//          known_i(r'') = sum_{k <= i} x[k][r'']
+//          known_i(r'') = sum_{k : t_k <= t_i} x[k][r'']
+//        -- a job owned by any agent whose period is <= i's (same 
+//        period included) is known to i, because ScenarioTree reveals 
+//        a whole level's jobs jointly. The constrained variables are 
+//        i's own w[s][i][j][r] for every j in later[i].
 //        (0/1 automatically, by the assignment constraint -- 1 iff
 //        SOME agent with index <= i, i.e. period <= i's, owns r''; see
 //        the class comment's index/period convention -- note this
@@ -80,7 +84,8 @@
 //
 // ALSO INCLUDES, for fidelity to the same model MasterProblem::build()
 // solves: the hard, DETERMINISTIC (gamma = 1 for every job) capacity
-// constraint on the last-period agent(s) -- see that class's own
+// constraint on the last-period agent(s) only when exactly one agent 
+// has t_i == nT (as in MasterProblem::build()) -- see that class's own
 // comment for why this is baked into the model itself, not just an
 // algorithmic device.
 //
@@ -93,11 +98,11 @@
 //   confirming Nested-LBBD's reported objective matches this
 //   independent, from-scratch formulation.
 //
-// ASSUMPTION (same as RelaxedSubproblem): agents are indexed in
-// non-decreasing order of their starting period t_i -- "later agent"
-// (for both reallocation eligibility and the non-anticipativity
-// known_i() sum) is decided by AGENT INDEX (j > i), not by period value.
-// Checked once in the constructor, with a warning if violated.
+// ASSUMPTION (same as RelaxedSubproblem): Eligibility and known_i() are 
+// decided purely by comparing starting periods t_i; no agent index is 
+// compared and there is no constructor-time check. (The instance file 
+// should still list agents in non-decreasing period order, as elsewhere 
+// in the project.)
 // -----------------------------------------------------------------------
 #pragma once
 
@@ -180,10 +185,11 @@ private:
 
     IloArray<IloBoolVarArray> x_;   // x_[i][r]
 
-    // w_[s][i][j][r] : only created for j of strictly later AGENT INDEX
-    // than i (see class comment) -- one full, independent copy per
-    // scenario s; tied together across scenarios only via the explicit
-    // non-anticipativity constraints added in build().
+    // w_[s][i][j][r] : only created for j in later[i], i.e. j != i 
+    // with t_j >= t_i  than i (see class comment) -- one full, 
+    // independent copy per scenario s; tied together across 
+    // scenarios only via the explicit non-anticipativity 
+    // constraints added in build().
     std::vector<std::unordered_map<int, std::unordered_map<int, std::unordered_map<int, IloBoolVar>>>> w_;
 
     long long num_scenarios_ = 0;

@@ -132,7 +132,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
             tree.build_levels();
 
             ga_recourse::RecourseEstimator estimator(inst, tree);
-            estimator.set_aggregate_trivial_paths(effective_params.ga_params.ga_aggregate_trivial_paths);
+            //estimator.set_aggregate_trivial_paths(effective_params.ga_params.ga_aggregate_trivial_paths);
 
             // Same run-wide budget solve_sa_heuristic() and the outer loop
             // already share -- a single slow GA sweep here can no longer run
@@ -143,9 +143,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
                         std::chrono::duration<double>(time_limit_seconds)));
             }
 
-            true_recourse = estimator.solve(rng, effective_params.ga_params.ga_population_size,
-                effective_params.ga_params.ga_generations,
-                effective_params.verbose);
+            true_recourse = estimator.solve(rng, effective_params.ga_params, effective_params.verbose);
 
             recourse_timed_out = estimator.timed_out();
 

@@ -10,81 +10,70 @@
 // of the tree's total recourse cost -- useful to prune/bound the outer
 // Benders loop before paying for a full TreeSolver sweep.
 //
-// RELATIONSHIP TO Subproblem / TreeSolver:
-//   Subproblem is scoped to ONE scenario-tree node: one "current" period,
-//   ONE later agent per later period (see subproblem.h's one-agent-per-
-//   level assumption), and inbound reassignment is an exogenous
-//   parameter supplied by an already-solved ancestor. TreeSolver stitches
-//   many Subproblems together, node by node, level by level.
+// GENERALIZATION (multiple agents per period): eligibility is
+// PERIOD-based, not index-based. For agent i, valid reassignment
+// targets are every OTHER agent j (j != i) with t_j >= t_i -- this
+// covers both same-period peers (t_j == t_i, bidirectional trading) and
+// strictly-later-period agents (t_j > t_i, one-directional). This
+// class must stay AT LEAST as flexible as the true (Subproblem-based)
+// recourse model for its optimum to remain a valid lower bound on
+// Q(x*); under-permitting same-period trades would shrink its feasible
+// region below the true one and could make it wrongly report a
+// feasible x* as infeasible, corrupting the pruning cut in
+// solver_runner.cpp's pruning loop. No agent index is ever compared for
+// this purpose.
 //
-//   RelaxedSubproblem instead collapses the ENTIRE root-to-leaf path (the
-//   "everything materializes" path) into ONE model, so there is no
+// RELATIONSHIP TO Subproblem / TreeSolver:
+//   Subproblem is scoped to ONE scenario-tree node: one "current"
+//   period (now possibly hosting several agents), with inbound
+//   reassignment from earlier periods exogenous (supplied by an
+//   already-solved ancestor) but same-period peer inbound endogenous.
+//   TreeSolver stitches many Subproblems together, node by node, level
+//   by level.
+//
+//   RelaxedSubproblem instead collapses the ENTIRE root-to-leaf path
+//   (the "everything materializes" path) into ONE model, so there is no
 //   sequencing left to exploit -- every agent in the instance is active
 //   in this single model simultaneously, and reallocation is allowed
-//   from ANY agent to ANY strictly-later agent (not just "the" one
-//   later agent, since this model is not restricted to one-agent-per-
-//   period). Inbound reassignment is therefore ENDOGENOUS here: it is
-//   made of this same model's own w variables (w[k][i][r] for an earlier
-//   agent k), not a fixed parameter.
+//   from ANY agent to ANY valid target (same-period peer or
+//   later-period agent). Inbound reassignment is therefore fully
+//   ENDOGENOUS here: it is made of this same model's own w variables.
 //
 // MODEL (for a fixed master solution x, "jobs_owned[i]" = {r : x_ir = 1}):
 //   Variables:
 //     w[i][j][r] in {0,1}, created only for:
-//       i any agent, r in jobs_owned[i], j any agent with INDEX j > i.
-//     Eligibility is decided by AGENT INDEX, not by period value t_i --
-//     this matters the moment two agents share the same period: period
-//     comparison would treat neither as "later" than the other, silently
-//     dropping w-variables between them even though job r (owned by i)
-//     should still be eligible to move to j whenever j > i. Index
-//     comparison is only correct under the assumption -- checked once in
-//     the constructor, with a warning if violated -- that agents are
-//     already sorted by non-decreasing starting period.
+//       i any agent, r in jobs_owned[i], j any OTHER agent with
+//       t_j >= t_i (period-based, see above).
 //
 //   Constraints:
 //     (1) Eligibility, for every i and r in jobs_owned[i]:
-//           sum_{j > i} w[i][j][r] <= 1
-//         (gamma_r = 1 and x_ir = 1 in this scenario, so this is exactly
-//         Subproblem's own eligibility row gamma_r * x_ir collapsed to
-//         "<= 1"). Omitted (nothing to add) when i has no index-later
-//         agent at all (i.e. i is the last agent) -- same reasoning as
-//         Subproblem's capacity_is_degenerate_.
+//           sum_{j valid target of i} w[i][j][r] <= 1
+//         Omitted (nothing to add) when i has no valid target at all.
 //
 //     (2) Capacity, for every agent i and resource h:
 //           usage_i^h + inbound_i^h(w) - outbound_i^h(w)  <=  Q_i^h
 //         where
-//           usage_i^h    = sum_{r in jobs_owned[i]} q[i][h][r]          (full realized demand)
-//           outbound_i^h = sum_{j > i} sum_{r in jobs_owned[i]} q[i][h][r] * w[i][j][r]
-//           inbound_i^h  = sum_{k < i} sum_{r in jobs_owned[k]} q[i][h][r] * w[k][i][r]
-//         If the (i, h) row would have no w-terms at all (i is both the
-//         first AND last agent -- only possible when nN == 1), it's
-//         checked as a plain numeric fact instead of an empty-LHS row,
-//         exactly mirroring Subproblem's capacity_is_degenerate_
-//         handling.
+//           usage_i^h    = sum_{r in jobs_owned[i]} q[i][h][r]
+//           outbound_i^h = sum_{j valid target of i} sum_{r in jobs_owned[i]} q[i][h][r] * w[i][j][r]
+//           inbound_i^h  = sum_{k : i is a valid target of k} sum_{r in jobs_owned[k]} q[i][h][r] * w[k][i][r]
+//         A row with no w-term at all is checked as a plain numeric
+//         fact instead of an empty-LHS row.
 //
 //   Objective:
 //     min  sum_{i,j,r} c[i][j][r] * w[i][j][r]
 //
 // PROBABILITY WEIGHTING:
-//   rho = product over EVERY job r of p_r -- the probability that every
-//   single job in the instance materializes. This does not depend on
-//   the master solution x (every job belongs to exactly one agent, and
-//   each job's own materialization is an independent Bernoulli(p_r)
-//   regardless of who it's assigned to), so it is computed ONCE, in the
-//   constructor, from the Instance alone. solve() returns rho * (this
-//   model's own optimal objective) -- the probability-weighted estimate
-//   the caller asked for -- or -infinity if the model is infeasible
-//   (this scenario cannot be realized under x at all).
+//   rho = product over EVERY job r of p_r -- unaffected by this
+//   generalization (computed once, from the Instance alone, in the
+//   constructor). solve() returns rho * (this model's own optimal
+//   objective), or -infinity if infeasible.
 //
 // LIFETIME / REUSE:
 //   Meant to be constructed once and solve()'d many times, against many
-//   different x_solution values (e.g. once per outer Benders round,
-//   before/instead of a full TreeSolver sweep). Because job ownership
-//   (jobs_owned[i] above) is DERIVED FROM x_solution, the variable set
-//   itself is different for every x -- unlike Subproblem/MasterProblem,
-//   there is no stable variable structure to update incrementally here.
-//   solve() therefore rebuilds the model FROM SCRATCH every call (fresh
-//   IloEnv, so Concert objects from the previous call don't accumulate
-//   across many repeated solves), rather than mutating a persistent one.
+//   different x_solution values. Because job ownership is DERIVED FROM
+//   x_solution, the variable set itself is different for every x --
+//   solve() rebuilds the model FROM SCRATCH every call (fresh IloEnv),
+//   rather than mutating a persistent one.
 // -----------------------------------------------------------------------
 #pragma once
 
@@ -124,7 +113,7 @@ public:
     // with different x_solution values; each call rebuilds the model
     // from scratch (see class comment).
     //
-        // Returns rho * (optimal objective of this model), where rho is the
+    // Returns rho * (optimal objective of this model), where rho is the
     // fixed "every job materializes" path probability (see class
     // comment) -- i.e. a probability-weighted UPPER estimate of the
     // tree's total recourse cost under x_solution. Returns
@@ -178,7 +167,7 @@ private:
     // w_[i][j][r] : only populated for the (i, j, r) triples that exist
     // as real variables in the CURRENT (most recently built) model --
     // i.e. r in jobs_owned[i] for the x_solution passed to the most
-    // recent solve(), j strictly later than i.
+    // recent solve(), j a valid (period-based) target of i.
     std::unordered_map<int, std::unordered_map<int, std::unordered_map<int, IloBoolVar>>> w_;
 
     const double rho_;   // fixed "every job materializes" probability, see scenario_probability()

@@ -53,10 +53,8 @@
 #include <vector>
 
 struct HeuristicRunnerParams {
-    // Passed through to every solve_sa_heuristic() call this round (its
-    // own random_seed is advanced round to round internally -- see
-    // heuristic_runner.cpp -- so consecutive rounds don't replay the
-    // exact same search).
+    // Passed through to every solve_sa_heuristic() call (all randomness
+    // comes from the shared rng -- see global_seed below).
     SAHeuristicParams sa_params;
 
     // ga_recourse::RecourseEstimator::solve() settings, used once per
@@ -70,17 +68,13 @@ struct HeuristicRunnerParams {
     // and its feasibility caveat relative to solve_mrgap().
     MrgapGAParams mrgap_ga_params;
 
-    // Optional: when set, overrides BOTH sa_params.random_seed and
-    // ga_params.ga_random_seed at the very start of run_heuristic() with
-    // this single value -- lets a caller reproduce an entire run (the SA
-    // search AND every GA recourse evaluation) from one seed instead of
-    // having to keep two independent seeds in sync by hand. Unset
-    // (default, std::nullopt) leaves sa_params.random_seed and
-    // ga_params.ga_random_seed exactly as given, independently --
-    // byte-for-byte the behavior from before this existed. The per-round
-    // seed advancement in run_heuristic() (so consecutive rounds don't
-    // replay the same search/GA trajectory) still applies on top of
-    // whichever base seed ends up in effect.
+    // Optional seed for the single std::mt19937_64 that run_heuristic()
+    // creates and threads through EVERYTHING random: the MRGAP GA, every
+    // SA round, and every GA recourse evaluation. Set it to reproduce an
+    // entire run from one value. Unset (default, std::nullopt) seeds from
+    // std::random_device, so runs are not reproducible. Because all
+    // components share one engine, consecutive rounds naturally continue
+    // the random stream instead of replaying the same trajectory.
     std::optional<std::uint64_t> global_seed = std::nullopt;
 
     // Outer-loop stopping criteria: whichever is hit first ends the run.

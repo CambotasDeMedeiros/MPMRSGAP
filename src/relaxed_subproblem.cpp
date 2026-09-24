@@ -1,7 +1,8 @@
 // relaxed_subproblem.cpp
 // -----------------------------------------------------------------------
-// See relaxed_subproblem.h for the model description and the reasoning
-// behind rebuilding from scratch on every solve() call.
+// See relaxed_subproblem.h for the model description (now generalized:
+// period-based, bidirectional-within-a-period eligibility) and the
+// reasoning behind rebuilding from scratch on every solve() call.
 // -----------------------------------------------------------------------
 #include "../include/relaxed_subproblem.h"
 
@@ -22,21 +23,10 @@ RelaxedSubproblem::RelaxedSubproblem(const Instance& instance)
     }
     return p;
         }()) {
-    // "j is a valid reallocation target for i" is decided by AGENT INDEX
-    // (j > i), not by period value -- see build()'s comment on later[].
-    // That is only correct if agent indices are already in non-decreasing
-    // order of starting period; check it once here so a violation is
-    // caught loudly instead of silently producing a wrong model.
-    for (int i = 1; i < instance_.nN; ++i) {
-        if (instance_.t[i] < instance_.t[i - 1]) {
-            std::cerr << "Warning: RelaxedSubproblem assumes agents are sorted by "
-                "non-decreasing starting period (t), but agent " << i
-                << " (t=" << instance_.t[i] << ") comes right after agent " << (i - 1)
-                << " (t=" << instance_.t[i - 1] << "). Reallocation eligibility (j > i) "
-                "will not match period order for this instance.\n";
-            break;
-        }
-    }
+    // No constructor-time index/order check is needed any more:
+    // eligibility below is decided purely by comparing each agent's
+    // OWN starting period value (instance_.t), never by agent index, so
+    // there is nothing for an out-of-order instance to silently break.
 }
 
 RelaxedSubproblem::~RelaxedSubproblem() {
@@ -83,19 +73,7 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
     const int nR = instance_.nR;
     const int nH = instance_.nH;
 
-    // jobs_owned[i] = {r : x_solution[i][r] == 1}, and later[i] = every
-    // agent j with INDEX j > i -- the "all agents at once" generalization
-    // of Subproblem's jobs_ / later_agents_ (which assumed one agent per
-    // level and one later agent per later level).
-    //
-    // NOTE: eligibility is decided by AGENT INDEX (j > i), not by period
-    // value (instance_.t). This matters the moment two agents share the
-    // same period: comparing periods directly would make neither
-    // "later" than the other, silently dropping every w_i,j,r variable
-    // between them even though job r (owned by i) should still be
-    // eligible to move to j whenever j > i. Index comparison is only
-    // correct under the assumption -- checked once in the constructor --
-    // that agents are already sorted by non-decreasing starting period.
+    // jobs_owned[i] = {r : x_solution[i][r] == 1}.
     std::vector<std::vector<int>> jobs_owned(nN);
     for (int i = 0; i < nN; ++i) {
         for (int r = 0; r < nR; ++r) {
@@ -105,10 +83,18 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
         }
     }
 
+    // later[i] = valid reassignment TARGETS from agent i: every OTHER
+    // agent j (j != i) with t_j >= t_i -- covers both same-period peers
+    // (bidirectional trading, since t_j == t_i also satisfies t_j >= t_i
+    // for BOTH i and j) and strictly-later-period agents
+    // (one-directional: t_j > t_i does not imply t_i >= t_j). Purely
+    // period-based; no agent index is ever compared.
     std::vector<std::vector<int>> later(nN);
     for (int i = 0; i < nN; ++i) {
-        for (int j = i + 1; j < nN; ++j) {
-            later[i].push_back(j);
+        for (int j = 0; j < nN; ++j) {
+            if (j != i && instance_.t[j] >= instance_.t[i]) {
+                later[i].push_back(j);
+            }
         }
     }
 
@@ -128,11 +114,6 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
     }
 
     // --- (1) Eligibility: sum_{j in later[i]} w[i][j][r] <= 1, for r in jobs_owned[i] ---
-    // (gamma_r = 1 and x_ir = 1 in this scenario, so Subproblem's own
-    // "<= gamma_r * x_ir" collapses to "<= 1"). Skipped for an i with no
-    // later agent at all -- same reasoning as Subproblem's
-    // capacity_is_degenerate_: the row would have zero w-terms, making
-    // it "0 <= 1", trivially true and not worth handing to CPLEX.
     for (int i = 0; i < nN; ++i) {
         if (later[i].empty()) {
             continue;
@@ -159,7 +140,7 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
             IloExpr expr(env_);
             bool has_terms = false;
 
-            // outbound: this agent pushing its own jobs to a later agent
+            // outbound: this agent pushing its own jobs to a valid target
             if (!later[i].empty() && !jobs_owned[i].empty()) {
                 for (int j : later[i]) {
                     for (int r : jobs_owned[i]) {
@@ -169,12 +150,13 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
                 }
             }
 
-            // inbound: some earlier agent k (index k < i) pushing ITS
-            // jobs into i
-            for (int k = 0; k < i; ++k) {
-                if (jobs_owned[k].empty()) {
-                    continue;
-                }
+            // inbound: any OTHER agent k for which i is a valid target
+            // (t_i >= t_k, k != i) pushing ITS jobs into i -- this now
+            // includes same-period peers as well as strictly earlier
+            // agents, replacing the old "k < i" index-based loop.
+            for (int k = 0; k < nN; ++k) {
+                if (k == i || jobs_owned[k].empty()) continue;
+                if (instance_.t[i] < instance_.t[k]) continue;   // i is not a valid target of k
                 for (int r : jobs_owned[k]) {
                     expr += instance_.q[i][h][r] * w_[k][i][r];
                     has_terms = true;
@@ -185,11 +167,6 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
                 model_.add(expr <= rhs);
             }
             else {
-                // No w-term could ever appear in this row (i has no
-                // later agent to push to, and no earlier agent could
-                // ever push into it) -- a plain numeric fact, not a
-                // variable-less row for CPLEX. Mirrors Subproblem's
-                // capacity_is_degenerate_ handling.
                 if (rhs < -EPS) {
                     structurally_infeasible_ = true;
                 }
@@ -215,7 +192,7 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
     obj.end();
 
     // has_variables_: is there anything at all for CPLEX to decide? A
-    // w_ entry requires some i with both a later agent AND an owned job.
+    // w_ entry requires some i with both a valid target AND an owned job.
     has_variables_ = false;
     for (int i = 0; i < nN && !has_variables_; ++i) {
         if (!later[i].empty() && !jobs_owned[i].empty()) {
@@ -225,8 +202,14 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
 
     if (has_variables_) {
         cplex_.extract(model_);
-        //cplex_.setWarning(cplex_.getEnv().getNullStream());
         cplex_.setParam(IloCplex::Param::Advance, 0);
+        cplex_.setParam(IloCplex::Param::Threads, n_threads);
+        //if (const char* env = std::getenv("SLURM_CPUS_PER_TASK")) {
+        //    const int n = std::atoi(env);
+        //    if (n > 0) {
+        //        cplex_.setParam(IloCplex::Param::Threads, n);
+        //    }
+        //}
     }
 }
 
@@ -234,16 +217,10 @@ double RelaxedSubproblem::solve(const std::vector<std::vector<double>>& x_soluti
     reset_environment();
     build(x_solution);
 
-	//std::cout << "RelaxedSubproblem::solve() solving...\n";
-
     const int nN = instance_.nN;
     const int nR = instance_.nR;
 
     if (!has_variables_) {
-        // Nothing for CPLEX to decide: no agent has both a later agent
-        // to push to and a job of its own to push. The only way this
-        // scenario can still be infeasible is a fixed (non-decision)
-        // capacity violation caught directly in build().
         last_feasible_ = !structurally_infeasible_;
         last_objective_value_ = 0.0;
     }
@@ -260,8 +237,6 @@ double RelaxedSubproblem::solve(const std::vector<std::vector<double>>& x_soluti
             extract_solution();
         }
         else {
-            // Feasible with no real decision variable at all -- every w
-            // is trivially 0 (nothing needed reallocating).
             last_solution_.w.assign(nN,
                 std::vector<std::vector<double>>(nN, std::vector<double>(nR, 0.0)));
         }
@@ -269,19 +244,6 @@ double RelaxedSubproblem::solve(const std::vector<std::vector<double>>& x_soluti
     else {
         last_solution_.w.clear();
     }
-
-    //Printing solution for debugging
-    //std::cout << "W\n";
-	//for (int i = 0; i < nN; ++i) {
-	//	for (int j = 0; j < nN; ++j) {
-	//		for (int r = 0; r < nR; ++r) {
-	//			if (last_solution_.w[i][j][r] > 0.5) {
-	//				std::cout << "w[" << i << "][" << j << "][" << r << "] = "
-	//					<< last_solution_.w[i][j][r] << "\n";
-	//			}
-	//		}
-	//	}
-	//}
 
     solved_at_least_once_ = true;
 

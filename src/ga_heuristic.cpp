@@ -7,10 +7,12 @@
 // -----------------------------------------------------------------------
 #include "../include/ga_heuristic.h"
 #include "../include/constants.h"
+#include "../include/parallel_for.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <limits>
 #include <numeric>
@@ -653,6 +655,21 @@ namespace ga_recourse {
     // ga_heuristic.h's file header for the full design.
     // ------------------------------------------------------------------
 
+    namespace {
+        // Standard splitmix64 mixer, used to derive an independent,
+        // reproducible rng seed per (node, backtrack count).
+        std::uint64_t splitmix64(std::uint64_t x) {
+            x += 0x9e3779b97f4a7c15ULL;
+            x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+            x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+            return x ^ (x >> 31);
+        }
+        std::uint64_t node_seed(std::uint64_t base, int node_index, int backtracks) {
+            return splitmix64(base ^ splitmix64(static_cast<std::uint64_t>(node_index) + 1)
+                ^ splitmix64(static_cast<std::uint64_t>(backtracks) + 0x1234567ULL));
+        }
+    }
+
     RecourseEstimator::RecourseEstimator(const ::Instance& instance, ScenarioTree& tree)
         : instance_(instance), tree_(tree) {}
 
@@ -789,94 +806,136 @@ namespace ga_recourse {
         const ScenarioNode& node = tree_.nodes()[node_index];
         const LevelInfo& lvl = tree_.levels()[node.level_index];
 
-        if (lvl.agents.size() > 1) {
-            throw std::logic_error("ga_recourse::RecourseEstimator assumes exactly one agent "
-                "per period (same assumption as Subproblem); level " + std::to_string(node.level_index)
-                + " (period " + std::to_string(lvl.period) + ") has " + std::to_string(lvl.agents.size())
-                + " agents.");
-        }
-
         NodeBuild result;
 
         if (lvl.agents.empty()) {
-            // Nothing active at this period at all -- vacuously trivial.
             result.kind = NodeKind::Trivial;
             return result;
         }
 
-        const int owner = lvl.agents[0];
         const int nH = instance_.nH;
+        const std::vector<int>& current_agents = lvl.agents;   // may now hold more than one
 
+        // Later agents: EVERY agent at EVERY strictly later level -- not just the first agent
+        // of each later level, which was the same bug subproblem.cpp fixed for its own targets.
         std::vector<int> later_agents;
         for (std::size_t li = static_cast<std::size_t>(node.level_index) + 1; li < tree_.levels().size(); ++li) {
-            if (!tree_.levels()[li].agents.empty()) later_agents.push_back(tree_.levels()[li].agents[0]);
+            for (int a : tree_.levels()[li].agents) later_agents.push_back(a);
         }
 
+        // Materialized jobs across every current-level agent, each tagged with its real owner.
         std::vector<int> materialized_jobs;
+        std::vector<int> materialized_owner;
         for (std::size_t kk = 0; kk < lvl.jobs.size(); ++kk) {
-            if (node.gamma[kk] == 1) materialized_jobs.push_back(lvl.jobs[kk]);
+            if (node.gamma[kk] == 1) {
+                materialized_jobs.push_back(lvl.jobs[kk]);
+                materialized_owner.push_back(lvl.job_owner[kk]);
+            }
         }
 
-        const std::vector<double>& xi_owner = node.xi.at(owner);
+        // Per current agent: exogenous inbound usage (from a STRICTLY EARLIER node on this
+        // path -- a same-period peer's inbound is endogenous, decided by THIS node's own GA,
+        // never folded in here), and whether the agent's own realized demand plus that
+        // exogenous inbound alone already exceeds capacity.
+        std::unordered_map<int, std::vector<double>> inbound_usage_by_agent;
+        bool any_over_capacity = false;
+        int first_infeasible_agent = -1;   // over capacity AND no own job left to shed
 
-        std::vector<double> inbound_usage(nH, 0.0);
-        auto inbound_it = inbound.find(owner);
-        if (inbound_it != inbound.end()) {
-            for (int r : inbound_it->second)
-                for (int h = 0; h < nH; ++h)
-                    inbound_usage[h] += instance_.q[owner][h][r];
+        for (int i : current_agents) {
+            const std::vector<double>& xi_i = node.xi.at(i);
+            std::vector<double> inbound_usage(nH, 0.0);
+            auto it = inbound.find(i);
+            if (it != inbound.end()) {
+                for (int r : it->second)
+                    for (int h = 0; h < nH; ++h)
+                        inbound_usage[h] += instance_.q[i][h][r];
+            }
+            inbound_usage_by_agent[i] = inbound_usage;
+
+            bool over = false;
+            for (int h = 0; h < nH; ++h) {
+                if (xi_i[h] + inbound_usage[h] > instance_.Q[i][h] + EPS) { over = true; break; }
+            }
+            if (over) {
+                any_over_capacity = true;
+                const bool has_own_job = std::find(materialized_owner.begin(), materialized_owner.end(), i)
+                    != materialized_owner.end();
+                if (!has_own_job && first_infeasible_agent == -1) {
+                    first_infeasible_agent = i;
+                }
+            }
         }
 
-        bool trivial = true;
-        for (int h = 0; h < nH; ++h) {
-            if (xi_owner[h] + inbound_usage[h] > instance_.Q[owner][h] + EPS) { trivial = false; break; }
+        if (first_infeasible_agent != -1) {
+            // Over capacity from its own realized demand + exogenous inbound ALONE, with
+            // nothing of its own left to shed -- no local policy (peer trading included) can
+            // fix this; only an ancestor picking a different reassignment can.
+            result.kind = NodeKind::Infeasible;
+            result.infeasible_agent = first_infeasible_agent;
+            return result;
         }
 
-        if (trivial) {
+        if (!any_over_capacity) {
             result.kind = NodeKind::Trivial;
             return result;
         }
 
-        if (materialized_jobs.empty() || later_agents.empty()) {
-            // Over capacity, but nothing of this node's OWN jobs left to
-            // shed (everything over the limit is either fixed inbound --
-            // never eligible for a second reallocation, same as
-            // Subproblem -- or there's simply nowhere later to push to).
-            // No LOCAL policy can fix this -- see build node's own
-            // NODE-LEVEL SOLUTION MEMORY / BOUNDED BACKTRACKING doc in
-            // ga_heuristic.h for how solve() handles this by blaming an
-            // ancestor instead of failing outright.
+        // Some current-level agent is over capacity and has jobs to shed -- is there anywhere
+        // to push one at all? A same-period peer (current_agents.size() > 1) or a later agent.
+        const bool has_peers = current_agents.size() > 1;
+        if (!has_peers && later_agents.empty()) {
             result.kind = NodeKind::Infeasible;
+            result.infeasible_agent = current_agents[0];   // the only agent, so necessarily the one over capacity
             return result;
         }
 
+        // --- Build the local multi-owner reallocation instance ---------------------------
         Instance& gi = result.instance;
         result.kind = NodeKind::NeedsGA;
 
-        gi.owner = owner;
-        gi.target_agent = later_agents;
-        gi.job_id = materialized_jobs;
+        const int num_peer_slots = static_cast<int>(current_agents.size());
+        const int num_later_slots = static_cast<int>(later_agents.size());
+
+        gi.m = num_peer_slots + num_later_slots;
         gi.n = static_cast<int>(materialized_jobs.size());
-        gi.m = 1 + static_cast<int>(later_agents.size());
         gi.k = nH;
 
+        gi.agent_id.resize(gi.m);
+        for (int a = 0; a < num_peer_slots; ++a) gi.agent_id[a] = current_agents[a];
+        for (int a = 0; a < num_later_slots; ++a) gi.agent_id[num_peer_slots + a] = later_agents[a];
+
+        gi.job_id = materialized_jobs;
+        gi.job_owner = materialized_owner;
+
         gi.cap.assign(gi.m, std::vector<double>(nH, 0.0));
-        for (int h = 0; h < nH; ++h) gi.cap[0][h] = instance_.Q[owner][h] - inbound_usage[h];
-        for (int a = 1; a < gi.m; ++a) gi.cap[a].assign(nH, std::numeric_limits<double>::infinity());
+        for (int a = 0; a < num_peer_slots; ++a) {
+            const int i = current_agents[a];
+            const std::vector<double>& inbound_usage = inbound_usage_by_agent.at(i);
+            for (int h = 0; h < nH; ++h) gi.cap[a][h] = instance_.Q[i][h] - inbound_usage[h];
+        }
+        for (int a = 0; a < num_later_slots; ++a) {
+            gi.cap[num_peer_slots + a].assign(nH, std::numeric_limits<double>::infinity());
+        }
 
         gi.use.assign(gi.m, std::vector<std::vector<double>>(gi.n, std::vector<double>(nH, 0.0)));
         gi.cost.assign(gi.m, std::vector<double>(gi.n, 0.0));
 
         for (int j = 0; j < gi.n; ++j) {
             const int r = materialized_jobs[j];
-            for (int h = 0; h < nH; ++h) gi.use[0][j][h] = instance_.q[owner][h][r];
-            gi.cost[0][j] = 0.0;   // staying with the owner is free
+            const int owner = materialized_owner[j];
 
-            for (int a = 1; a < gi.m; ++a) {
-                const int target = later_agents[a - 1];
-                gi.cost[a][j] = instance_.c[owner][target][r];
-                // use[a][j] stays 0: target capacity is checked later,
-                // at the target's OWN node -- never here (see file header).
+            // Peer slots: real, present-tense capacity -- "staying" is just the slot where
+            // target == owner (cost 0); every other peer slot costs c[owner][peer][r] and
+            // consumes that peer's own real remaining capacity right now.
+            for (int a = 0; a < num_peer_slots; ++a) {
+                const int target = current_agents[a];
+                for (int h = 0; h < nH; ++h) gi.use[a][j][h] = instance_.q[target][h][r];
+                gi.cost[a][j] = (target == owner) ? 0.0 : instance_.c[owner][target][r];
+            }
+            // Later slots: cost only -- use stays 0 (deferred to the target's own future node).
+            for (int a = 0; a < num_later_slots; ++a) {
+                const int target = later_agents[a];
+                gi.cost[num_peer_slots + a][j] = instance_.c[owner][target][r];
             }
         }
 
@@ -899,28 +958,27 @@ namespace ga_recourse {
             [](const Solution& a, const Solution& b) { return a.cost < b.cost; });
     }
 
-    void RecourseEstimator::regenerate_pool(int node_index, const Instance& gi, std::mt19937_64& rng,
-        int ga_population_size, int ga_generations, int top_k, CandidatePool& pool) {
+    void RecourseEstimator::build_pool(int node_index, const Instance& gi, std::mt19937_64& rng,
+        int top_k, CandidatePool& pool) const {
 
         pool.gi = gi;
 
         std::vector<Solution> top;
-        // Same defaults ga_recourse::solve()'s own header declares for
-        // every parameter this call doesn't otherwise override --
-        // passed explicitly here only because top_solutions_out/
-        // top_solutions_count sit after them.
-        ga_recourse::solve(gi, rng, ga_population_size, ga_generations,
-            /*mutation_rate=*/0.2, /*decrease_rate=*/0.02, /*growth_period=*/10,
-            /*max_m=*/5, /*max_k=*/3, /*stop_after_stagnation=*/100, /*threshold_for_worse=*/50,
-            /*max_excluded=*/50, /*time_limit_seconds=*/remaining_seconds(),
+        ga_recourse::solve(gi, rng, params_.ga_population_size, params_.ga_generations,
+            params_.ga_mutation_rate, params_.ga_decrease_rate, params_.ga_growth_period,
+            params_.ga_max_m, params_.ga_max_k, params_.ga_stop_after_stagnation,
+            params_.ga_threshold_for_worse, params_.ga_max_excluded, remaining_seconds(),
             &top, static_cast<std::size_t>(std::max(1, top_k)));
 
         apply_penalties_and_sort(node_index, top);
-
         pool.candidates = std::move(top);
         pool.active_index = 0;
         pool.attempts = 1;
+    }
 
+    void RecourseEstimator::regenerate_pool(int node_index, const Instance& gi, std::mt19937_64& rng,
+        int top_k, CandidatePool& pool) {
+        build_pool(node_index, gi, rng, top_k, pool);
         ++num_ga_solves_;
     }
 
@@ -933,21 +991,19 @@ namespace ga_recourse {
         return false;
     }
 
-    int RecourseEstimator::find_culprit(int infeasible_node,
+    int RecourseEstimator::find_culprit(int infeasible_node, int infeasible_agent,
         const std::unordered_map<int, InboundMap>& outbound_by_node) const {
 
-        const ScenarioNode& node = tree_.nodes()[infeasible_node];
-        const LevelInfo& lvl = tree_.levels()[node.level_index];
-        if (lvl.agents.empty()) {
-            return -1;   // shouldn't happen -- build_node_instance() only returns Infeasible for a real owner
+        if (infeasible_agent == -1) {
+            return -1;
         }
-        const int owner = lvl.agents[0];
 
+        const ScenarioNode& node = tree_.nodes()[infeasible_node];
         int current = node.parent;
         while (current != -1) {
             auto it = outbound_by_node.find(current);
             if (it != outbound_by_node.end()) {
-                auto tgt_it = it->second.find(owner);
+                auto tgt_it = it->second.find(infeasible_agent);
                 if (tgt_it != it->second.end() && !tgt_it->second.empty()) {
                     return current;
                 }
@@ -965,8 +1021,9 @@ namespace ga_recourse {
         return count;
     }
 
-    double RecourseEstimator::solve(std::mt19937_64& rng, int ga_population_size, int ga_generations,
-        bool verbose, int max_backtrack_attempts_per_node, int max_total_backtracks) {
+    double RecourseEstimator::solve(std::mt19937_64& rng, const GAHeuristicParams& params, bool verbose) {
+        params_ = params;
+        aggregate_trivial_paths_ = params.ga_aggregate_trivial_paths;
 
         tree_.build_levels();
         num_ga_solves_ = 0;
@@ -979,7 +1036,12 @@ namespace ga_recourse {
 
         const std::vector<std::vector<int>> level_nodes = build_tree();
         const int num_levels = static_cast<int>(level_nodes.size());
-        const int top_k = std::max(1, max_backtrack_attempts_per_node);
+        const int top_k = std::max(1, params_.ga_max_backtrack_attempts_per_node);
+
+        // One draw from the caller's rng; every parallel per-node GA below
+        // derives its own seed from this (see node_seed()), so results do
+        // not depend on the number of worker threads.
+        const std::uint64_t base_seed = rng();
 
         if (verbose && aggregate_trivial_paths_ && !aggregated_leaves_.empty()) {
             double merged_probability = 0.0;
@@ -1008,22 +1070,71 @@ namespace ga_recourse {
             std::unordered_map<int, InboundMap> outbound_by_node;
             double total = 0.0;
             int infeasible_node = -1;
+            int infeasible_agent_for_node = -1;
 
             for (int level_index = 0; level_index < num_levels && infeasible_node == -1; ++level_index) {
-                for (int node_index : level_nodes[level_index]) {
+                const std::vector<int>& nodes = level_nodes[level_index];
+                const int n = static_cast<int>(nodes.size());
+                if (n == 0) {
+                    continue;
+                }
 
+                // --- Phase A (serial): inbound + local instance per node. Inbound
+                // depends only on STRICTLY EARLIER levels, all already in
+                // outbound_by_node, so the whole level can be prepared up front.
+                // Stop at the first structurally infeasible node: nothing after
+                // it in this level would be processed by the sequential sweep
+                // either, so no GA work is spent on those.
+                std::vector<NodeBuild> builds(n);
+                int last_pos = n - 1;   // last position that gets processed in phase C
+                for (int p = 0; p < n; ++p) {
                     if (deadline_passed()) {
                         timed_out_ = true;
                         return -std::numeric_limits<double>::infinity();
                     }
+                    const InboundMap inbound = compute_inbound(nodes[p], outbound_by_node);
+                    builds[p] = build_node_instance(nodes[p], inbound);
+                    if (builds[p].kind == NodeKind::Infeasible) {
+                        last_pos = p;
+                        break;
+                    }
+                }
 
-                    const InboundMap inbound = compute_inbound(node_index, outbound_by_node);
-                    NodeBuild build = build_node_instance(node_index, inbound);
+                // --- Phase B (parallel): fresh GA pools for nodes that need one.
+                std::vector<int> need;   // positions in `nodes`
+                for (int p = 0; p <= last_pos; ++p) {
+                    if (builds[p].kind == NodeKind::NeedsGA &&
+                        candidate_pools_.find(nodes[p]) == candidate_pools_.end()) {
+                        need.push_back(p);
+                    }
+                }
+                if (!need.empty()) {
+                    std::vector<CandidatePool> new_pools(need.size());
+                    parallel_for(static_cast<int>(need.size()), [&](int k) {
+                        const int p = need[k];
+                        std::mt19937_64 node_rng(node_seed(base_seed, nodes[p], num_backtracks_));
+                        build_pool(nodes[p], builds[p].instance, node_rng, top_k, new_pools[k]);
+                        });
+                    if (deadline_passed()) {
+                        timed_out_ = true;
+                        return -std::numeric_limits<double>::infinity();
+                    }
+                    for (std::size_t k = 0; k < need.size(); ++k) {
+                        candidate_pools_.emplace(nodes[need[k]], std::move(new_pools[k]));
+                    }
+                    num_ga_solves_ += static_cast<int>(need.size());
+                }
 
+                // --- Phase C (serial, node order): identical bookkeeping to the
+                // sequential sweep.
+                for (int p = 0; p <= last_pos; ++p) {
+                    const int node_index = nodes[p];
+                    NodeBuild& build = builds[p];
                     double local_cost = 0.0;
 
                     if (build.kind == NodeKind::Infeasible) {
                         infeasible_node = node_index;
+                        infeasible_agent_for_node = build.infeasible_agent;
                         if (verbose) {
                             std::cout << "  [ga_recourse] node " << node_index
                                 << " structurally infeasible given current inbound -- backtracking.\n";
@@ -1031,15 +1142,7 @@ namespace ga_recourse {
                         break;
                     }
                     else if (build.kind == NodeKind::NeedsGA) {
-                        auto pool_it = candidate_pools_.find(node_index);
-                        if (pool_it == candidate_pools_.end()) {
-                            CandidatePool new_pool;
-                            regenerate_pool(node_index, build.instance, rng,
-                                ga_population_size, ga_generations, top_k, new_pool);
-                            pool_it = candidate_pools_.emplace(node_index, std::move(new_pool)).first;
-                        }
-
-                        CandidatePool& pool = pool_it->second;
+                        CandidatePool& pool = candidate_pools_.at(node_index);
                         const Solution& chosen = pool.candidates[pool.active_index];
                         current_choice_[node_index] = chosen;
                         local_cost = chosen.cost;
@@ -1047,8 +1150,9 @@ namespace ga_recourse {
                         InboundMap out;
                         for (int j = 0; j < build.instance.n; ++j) {
                             const int a = chosen.assign[j];
-                            if (a > 0) {
-                                const int target = build.instance.target_agent[a - 1];
+                            const int target = build.instance.agent_id[a];
+                            const int owner = build.instance.job_owner[j];
+                            if (target != owner) {
                                 out[target].push_back(build.instance.job_id[j]);
                             }
                         }
@@ -1070,7 +1174,7 @@ namespace ga_recourse {
             }
 
             // --- Backtrack ---------------------------------------------
-            const int culprit = find_culprit(infeasible_node, outbound_by_node);
+            const int culprit = find_culprit(infeasible_node, infeasible_agent_for_node, outbound_by_node);
             if (culprit == -1) {
                 if (verbose) {
                     std::cout << "  [ga_recourse] node " << infeasible_node
@@ -1081,9 +1185,9 @@ namespace ga_recourse {
             }
 
             ++num_backtracks_;
-            if (num_backtracks_ > max_total_backtracks) {
+            if (num_backtracks_ > params_.ga_max_total_backtracks) {
                 if (verbose) {
-                    std::cout << "  [ga_recourse] backtrack budget (" << max_total_backtracks
+                    std::cout << "  [ga_recourse] backtrack budget (" << params_.ga_max_total_backtracks
                         << ") exhausted -- giving up on this x.\n";
                 }
                 return -std::numeric_limits<double>::infinity();
@@ -1116,11 +1220,11 @@ namespace ga_recourse {
             if (verbose) {
                 std::cout << "  [ga_recourse] node " << culprit << ": penalized a candidate solution "
                     "(child node " << infeasible_node << " was infeasible under it); "
-                    << culprit_pool.attempts << "/" << max_backtrack_attempts_per_node
+                    << culprit_pool.attempts << "/" << params.ga_max_backtrack_attempts_per_node
                     << " alternates tried since the last full resolve.\n";
             }
 
-            if (culprit_pool.attempts > max_backtrack_attempts_per_node) {
+            if (culprit_pool.attempts > params.ga_max_backtrack_attempts_per_node) {
                 // Top-K alternates all penalized -- resolve: throw the
                 // pool away and regenerate it from scratch via a fresh
                 // GA run. Existing penalties (including the one just
@@ -1130,11 +1234,11 @@ namespace ga_recourse {
                 // GA rediscovers it.
                 if (verbose) {
                     std::cout << "  [ga_recourse] node " << culprit << ": top "
-                        << max_backtrack_attempts_per_node << " alternates all penalized -- "
+                        << params.ga_max_backtrack_attempts_per_node << " alternates all penalized -- "
                         "resolving (fresh GA run) instead.\n";
                 }
                 CandidatePool fresh;
-                regenerate_pool(culprit, culprit_pool.gi, rng, ga_population_size, ga_generations, top_k, fresh);
+                regenerate_pool(culprit, culprit_pool.gi, rng, top_k, fresh);
                 culprit_pool = std::move(fresh);
             }
 
@@ -1162,7 +1266,10 @@ namespace ga_recourse {
             return 0.0;   // no deadline set -- 0.0 == "unlimited" per ga_recourse::solve()'s convention
         }
         const double secs = std::chrono::duration<double>(*deadline_ - std::chrono::steady_clock::now()).count();
-        return secs > 0.0 ? secs : 0.0;
+        // Deadline already passed: return a tiny POSITIVE value, not 0.0 --
+        // ga_recourse::solve() reads 0.0 as "unlimited", which would turn an
+        // expired deadline into no limit at all.
+        return secs > 0.0 ? secs : 1e-3;
     }
 
 } // namespace ga_recourse

@@ -52,6 +52,50 @@ namespace {
         return { std::move(terms), num_ones };
     }
 
+    // Cheap, sound pre-check for the case master.last_period_agents()
+    // has more than one member -- i.e. the master no longer enforces
+    // ANY hard per-agent capacity constraint on them (see
+    // MasterProblem::build()'s own doc comment for why), so an x* that
+    // is hopeless for this group needs to be caught here instead,
+    // before paying for relaxed.solve() or a full tree sweep.
+    //
+    // SOUNDNESS: "every last-period agent individually over capacity,
+    // each possibly in a DIFFERENT resource" would NOT be a sound proof
+    // of infeasibility -- e.g. agent A over in resource 1 and agent B
+    // over in resource 2 could still both be fixed by trading (A ships
+    // out a resource-1-heavy job, B ships out a resource-2-heavy job).
+    // The rigorous, still-cheap version fixes ONE resource h at a time:
+    // if EVERY last-period agent's own baseline demand (x_ir, gamma=1,
+    // no exchange) for that SAME h already exceeds its own capacity for
+    // h, then summing those individual inequalities directly proves the
+    // group's TOTAL demand for h exceeds their TOTAL capacity for h --
+    // and no internal reallocation among them can ever fix that
+    // (trading only moves jobs around within the group, it never
+    // creates capacity, and there is nowhere later to send the excess).
+    bool last_period_group_structurally_infeasible(const Instance& inst,
+        const std::vector<int>& last_period_agents,
+        const std::vector<std::vector<double>>& x) {
+        for (int h = 0; h < inst.nH; ++h) {
+            bool every_agent_over_in_h = true;
+            for (int i : last_period_agents) {
+                double demand = 0.0;
+                for (int r = 0; r < inst.nR; ++r) {
+                    if (x[i][r] > 0.5) {
+                        demand += inst.q[i][h][r];
+                    }
+                }
+                if (demand <= inst.Q[i][h] + EPS) {
+                    every_agent_over_in_h = false;
+                    break;
+                }
+            }
+            if (every_agent_over_in_h) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 }
 
 int run_nested_lbbd(const std::string& instance_name, const double time_limit_seconds, const bool active_pruning_condition, const bool active_warm_start, const bool export_models, RunResult* out_result) {
@@ -183,13 +227,47 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         master.UB = std::min(master.UB, sol->objective_value);
         master.converged = (master.UB - master.LB <= gap_tolerance);
 
-        std::cout << "\nIteration " << iteration << "| LB = " << master.LB << ", UB = " 
-            << master.UB << " | Gap = " << (master.UB - master.LB) / master.LB * 100.0 
-            << "% " << (master.converged ? "  (converged)" : "") << "\n\n";
+        std::cout
+            << "\nIteration " << iteration
+            << "| LB = " << master.LB
+            << ", UB = " << master.UB
+            << " | Gap = "
+            << (master.LB > -std::numeric_limits<double>::infinity()
+                ? (master.UB - master.LB) / std::abs(master.LB) * 100.0
+                : std::numeric_limits<double>::infinity())
+            << "% "
+            << (master.converged ? "  (converged)" : "")
+            << "\n\n";
 
         if (master.converged) {
             have_best = true;   // the incumbent best_x is still valid, no need to re-evaluate it
             break;
+        }
+
+        // ------------------------------------------------------------------
+        // CHEAP PRE-CHECK, before even the relaxed-subproblem pruning
+        // loop: only relevant when more than one agent shares the last
+        // period, since that is exactly the case MasterProblem::build()
+        // no longer bakes a hard per-agent capacity constraint for (see
+        // that class's own doc comment). If this group's raw, no-trade
+        // demand already structurally exceeds their combined capacity
+        // in some single resource, no amount of trading among them (nor
+        // anything else in the model) can ever fix it -- rule x* out
+        // immediately with a no-good cut and re-solve the master,
+        // without paying for relaxed.solve() or a full tree sweep for
+        // this x*. See last_period_group_structurally_infeasible()'s own
+        // comment for why the check must be done per-resource, not
+        // per-agent-in-any-resource, to remain sound.
+        // ------------------------------------------------------------------
+        if (master.last_period_agents().size() > 1 &&
+            last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
+            //std::cout << "  Last-period agent group structurally infeasible in some resource "
+            //    "(no amount of same-period trading can fix it) -> pruning without building "
+            //    "the real scenario tree.\n";
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+            const double rhs = 1.0 - static_cast<double>(num_ones);
+            master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+            continue;
         }
 
         // ------------------------------------------------------------------
@@ -278,9 +356,17 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             sol = &master.get_solution();
             master.UB = std::min(master.UB, sol->objective_value);
             master.converged = (master.UB - master.LB <= gap_tolerance);
-            std::cout << "\nIteration " << iteration << "| LB = " << master.LB << ", UB = "
-                << master.UB << " | Gap = " << (master.UB - master.LB) / master.LB * 100.0
-                << "% " << (master.converged ? "  (converged)" : "") << "\n\n";
+            std::cout
+                << "\nIteration " << iteration
+                << "| LB = " << master.LB
+                << ", UB = " << master.UB
+                << " | Gap = "
+                << (master.LB > -std::numeric_limits<double>::infinity()
+                    ? (master.UB - master.LB) / std::abs(master.LB) * 100.0
+                    : std::numeric_limits<double>::infinity())
+                << "% "
+                << (master.converged ? "  (converged)" : "")
+                << "\n\n";
 
             /*std::cout << "  -> re-solved master after pruning cut #" << prune_iter
                 << " | objective = " << sol->objective_value
@@ -534,15 +620,10 @@ int run_deterministic_equivalent(const std::string& instance_name, const double 
     // since that would emit an "mrgap" block this pipeline has no use for;
     // see deterministic_equivalent_results_export.h.
 
-    // Same refusal threshold as the other run_deterministic_equivalent
-    // overload (deterministic_equivalent.cpp): past nR = 20, 2^nR
-    // scenarios alone -- before even counting non-anticipativity
-    // constraints -- are no longer a "small validation instance" in any
-    // practical sense. Checked here too (rather than only inside
-    // DeterministicEquivalent::build()) so a refusal is reported and
-    // written out exactly like every other early-exit path below,
-    // instead of build() printing its own warning and then grinding
-    // ahead regardless.
+    // NOTE: DeterministicEquivalent's own multi-last-period handling is
+    // deferred (it needs its own new decision variable for that case --
+    // see subproblem.h's generalization notes); this function is
+    // unchanged.
     if (inst.nR > 20) {
         std::cerr << "Refusing to build the deterministic equivalent for '" << instance_name
             << "': nR = " << inst.nR << " would need on the order of 2^" << inst.nR

@@ -46,6 +46,31 @@ namespace {
         return revenue;
     }
 
+    // Agents whose LAST-PERIOD capacity is enforced here as a HARD, individual
+    // constraint -- mirrors MasterProblem::build()'s own conditional exactly:
+    // added only when EXACTLY ONE agent has t_i == nT. When more than one agent
+    // shares the last period, MasterProblem does NOT hard-constrain them
+    // individually either -- they can trade jobs among themselves (Subproblem's
+    // bidirectional same-period eligibility / RelaxedSubproblem's period-based
+    // eligibility, both already generalized), so a hard per-agent cap here would
+    // wrongly reject moves that are only infeasible in isolation and perfectly
+    // fine once trading is accounted for. relaxed.solve() (called on every
+    // candidate move regardless) already evaluates that correctly, so returning
+    // an empty list here simply defers those agents to it, exactly like every
+    // other non-hard-constrained agent.
+    std::vector<int> identify_hard_capacity_agents(const Instance& inst) {
+        std::vector<int> agents;
+        for (int i = 0; i < inst.nN; ++i) {
+            if (inst.t[i] == inst.nT) {
+                agents.push_back(i);
+            }
+        }
+        if (agents.size() != 1) {
+            return {};
+        }
+        return agents;
+    }
+
     std::vector<int> identify_last_period_agents(const Instance& inst) {
         std::vector<int> agents;
         for (int i = 0; i < inst.nN; ++i) {
@@ -56,14 +81,11 @@ namespace {
         return agents;
     }
 
-    // usage[i][h], for i in last_period_agents only -- the only agents
-    // whose capacity the hard move-feasibility check below needs to
-    // track (mirrors MasterProblem::build()'s own capacity_constraints_,
-    // which are likewise only built for last-period agents).
+    // usage[i][h], for i in hard_capacity_agents only -- see identify_hard_capacity_agents().
     std::unordered_map<int, std::vector<double>> compute_last_period_usage(
-        const Instance& inst, const std::vector<int>& owner_of, const std::vector<int>& last_period_agents) {
+        const Instance& inst, const std::vector<int>& owner_of, const std::vector<int>& hard_capacity_agents) {
         std::unordered_map<int, std::vector<double>> usage;
-        for (int i : last_period_agents) {
+        for (int i : hard_capacity_agents) {
             usage[i] = std::vector<double>(inst.nH, 0.0);
         }
         for (int r = 0; r < inst.nR; ++r) {
@@ -134,7 +156,7 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
                 + std::to_string(owners_found) + ").");
         }
     }
-    const std::vector<int> last_period_agents = identify_last_period_agents(instance);
+    const std::vector<int> last_period_agents = identify_hard_capacity_agents(instance);
     std::unordered_map<int, std::vector<double>> usage =
         compute_last_period_usage(instance, owner_of, last_period_agents);
     for (int i : last_period_agents) {

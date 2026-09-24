@@ -4,23 +4,43 @@
 #include <vector>
 #include <string>
 #include <iostream>
+#include <algorithm>
+#include <cstdlib>
+#include <thread>
+#include "../include/constants.h"
 
+// Reads an integer environment variable (0 if unset/invalid). Uses _dupenv_s on
+// Windows/MSVC, where getenv triggers warning C4996.
+static int env_int(const char* name) {
+#ifdef _WIN32
+	char* buffer = nullptr;
+	size_t length = 0;
+	int value = 0;
+	if (_dupenv_s(&buffer, &length, name) == 0 && buffer != nullptr) {
+		value = std::atoi(buffer);
+		std::free(buffer);
+	}
+	return value;
+#else
+	const char* text = std::getenv(name);
+	return text ? std::atoi(text) : 0;
+#endif
+}
 
 int main() {
 
 	// TO DO:
-	// Update README.
-	// (to check) Have a single global seed for the heuristic solver. The current code has two different seeds for the SA and GA heuristics. This is not ideal because it makes it difficult to reproduce results. The global seed should be used to seed both the SA and GA heuristics.
-	// Update the parameters of the GA. The GA heuristic takes many parameters as arguments but many of them are not defined in the parameters of the heuristic solver. This makes it difficult to reproduce results. The parameters of the GA should be defined in the parameters of the heuristic solver.
-	// (to check) Add the option to prune or not to prune in the NLBBD, and the option to start warm start or not.
-
+	// Update README. 
+	// Update comments.
+	// Add the complexity of the NLBBD, the DE, and the Heuristic to the README file.
+	// 
+	// One pre-existing limitation carries over unchanged, worth knowing about: if a node's local GA can't find a truly feasible reallocation (as opposed to the structural "nothing to shed" case caught explicitly above), it just returns its best penalized candidate rather than triggering backtracking — that limitation already existed in the single-owner code and isn't specific to this generalization, so I left it alone rather than scope-creeping into a separate hardening pass.
+	// Improve the cuts
+	
 	// CORE ASSUMPTIONS:
-	// Thre must only be one agent per period. If more than one agent is in a period, then the model is not valid. The W variables were not designed for this case. Changes in the code must be made.
-	// There must only be one agent in the last period. If more than one agent is in the last period, then the model is not valid. If there are more than one agent in the last period, then a manual reformulation of the model must be done; by introducing a new decision variable to guarantee that there is at least one agent in the last period that is not overassgined.
+	// The agents must be sorted, in the instance file, in an non-decreasing order of starting period.
 
 	// POSSIBLE FUTURE WORK:
-	// - Adapt the code to solve the multi-period multi-resource stochastic generalized assignment problem with more than one agent per period.
-	// - Add multiple threads to the code to solve the problem faster. The current code is single-threaded.
 	// - Study other improvement strategies to improve the performance of the code.
 
 	// ============== CONFIGURATION OPTIONS ==============
@@ -30,12 +50,14 @@ int main() {
 	// it builds to .lp files in the current working directory. 
 	// See TreeSolver::set_export_models() / tree_solver.h.
 
-	// bool aggregate_trivial_paths:
-	// Optional, off by default: collapses any root-to-leaf scenario path
-	// that's provably trivial the whole way down into a single zero-cost
-	// leaf instead of enumerating it branch by branch -- reduces the
-	// scenario tree's branching without changing the reported solution.
-	// See TreeSolver::set_aggregate_trivial_paths() / tree_solver.h.
+	// bool active_pruning_condition:
+	// Optional, on by default: if true, activates the pruning condition in
+	// the NLBBD. See solver_runner.h
+
+	// bool active_warm_start:
+	// Optional, on by default: If true, activates the warm starting with 
+	// the MRGAP solution. The MRGAP provides the worst-case solution, 
+	// which is a valid LB. See mrgap.h
 
 	// double time_limit_seconds:
 	// Wall-clock budget for the whole run, in seconds. <= 0.0 means no
@@ -47,11 +69,11 @@ int main() {
 	// ==================================================
 	
 	std::vector<std::string> instance_names = {
-		"benchmark_2_11_3-1",
-		"benchmark_2_11_3-2",
-		"benchmark_2_11_3-3",
-		"benchmark_2_11_3-4",
-		"benchmark_2_11_3-5",
+		"benchmark_3_08_3-1",
+		"benchmark_3_08_3-2",
+		"benchmark_3_08_3-3",
+		"benchmark_3_08_3-4",
+		"benchmark_3_08_3-5",
 	};
 
 	const bool export_models = false;
@@ -59,6 +81,27 @@ int main() {
 	const bool active_warm_start = true;
 	const double time_limit_seconds_exact = 60 * 60 * 3;
 	const double time_limit_seconds_heuristic = 60 * 10;
+
+	// Number of threads to use. 1 = fully sequential (use this for timing
+	// benchmarks); 0 = auto (SLURM_CPUS_PER_TASK if set, otherwise all
+	// hardware threads). Drives worker_threads (parallel tree sweep / parallel
+	// GA) and the CPLEX threads of the master problem and the deterministic
+	// equivalent. Subproblem CPLEX threads stay at 1 (see constants.h).
+	const int requested_threads = 0;
+	{
+		int t = requested_threads;
+		if (t <= 0) {
+			t = static_cast<int>(std::thread::hardware_concurrency());
+			const int v = env_int("SLURM_CPUS_PER_TASK");
+			if (v > 0) t = v;
+		}
+		t = std::max(1, t);
+		worker_threads = t;
+		master_threads = t;
+		n_threads = 1;
+		std::cout << "Using " << t << " thread(s).\n";
+	}
+
 	std::string short_name = "NLBBD";
 
 	if (active_pruning_condition) {
@@ -78,16 +121,45 @@ int main() {
 		std::cout << "\n========== running instance: " << name << " ==========\n";
 
 		// ===================== NLBBD ===================== 
-		std::cout << "\nNested Logic-Based Benders Decomposition using the Fast-Forward Heuristic - " << short_name << "\n";
-		run_nested_lbbd(name, time_limit_seconds_exact, active_pruning_condition, active_warm_start, export_models);
-		
+		try {
+			std::cout << "\nNested Logic-Based Benders Decomposition using the Fast-Forward Heuristic - "
+				<< short_name << "\n";
+
+			run_nested_lbbd(
+				name,
+				time_limit_seconds_exact,
+				active_pruning_condition,
+				active_warm_start,
+				export_models
+			);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "NLBBD failed for " << name << ": " << e.what() << "\n";
+		}
+
 		// ============ DETERMINISTIC EQUIVALENT ============
-		std::cout << "\nDeterministic Equivalent\n";
-		run_deterministic_equivalent(name, time_limit_seconds_exact);
+		try {
+			std::cout << "\nDeterministic Equivalent\n";
+			run_deterministic_equivalent(name, time_limit_seconds_exact);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Deterministic Equivalent failed for "
+				<< name << ": " << e.what() << "\n";
+		}
 
 		// ================ HEURISTIC SOLVER ================
-		std::cout << "\nHeuristic\n";
-		run_heuristic(name, HeuristicRunnerParams(), time_limit_seconds_heuristic);
+		try {
+			std::cout << "\nHeuristic\n";
+			run_heuristic(
+				name,
+				HeuristicRunnerParams(),
+				time_limit_seconds_heuristic
+			);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Heuristic failed for "
+				<< name << ": " << e.what() << "\n";
+		}
 	}
 
 	return 0;

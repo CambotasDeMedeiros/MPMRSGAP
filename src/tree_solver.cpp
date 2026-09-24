@@ -8,9 +8,12 @@
 #include "../include/tree_solver.h"
 #include "../include/constants.h"
 #include "../include/master_problem.h"
+#include "../include/parallel_for.h"
 
 #include <cmath>
 #include <iostream>
+#include <memory>
+#include <unordered_map>
 #include <unordered_set>
 
 TreeSolver::TreeSolver(const Instance& instance, ScenarioTree& tree)
@@ -179,13 +182,24 @@ TreeSolver::InboundMap TreeSolver::merge_inbound(const InboundMap& a, const Inbo
     return result;
 }
 
+Subproblem* TreeSolver::find_subproblem(int node_index) const {
+    std::lock_guard<std::mutex> lock(sp_mutex_);
+    auto it = subproblems_.find(node_index);
+    return it == subproblems_.end() ? nullptr : it->second.get();
+}
+
+int TreeSolver::num_children_of(int node_index) const {
+    auto it = children_of_.find(node_index);
+    return it == children_of_.end() ? 0 : static_cast<int>(it->second.size());
+}
+
 TreeSolver::InboundMap TreeSolver::compute_inbound(int node_index) const {
     InboundMap result;
     int current = tree_.nodes()[node_index].parent;
     while (current != -1) {
-        auto it = subproblems_.find(current);
-        if (it != subproblems_.end()) {
-            result = merge_inbound(result, extract_inbound_from_solution(it->second->get_solution()));
+        const Subproblem* sp = find_subproblem(current);
+        if (sp != nullptr) {
+            result = merge_inbound(result, extract_inbound_from_solution(sp->get_solution()));
         }
         current = tree_.nodes()[current].parent;
     }
@@ -193,37 +207,43 @@ TreeSolver::InboundMap TreeSolver::compute_inbound(int node_index) const {
 }
 
 Subproblem& TreeSolver::get_or_build(int node_index, int level_index, const InboundMap& inbound) {
-    const int num_children = (level_index == last_subproblem_level_)
-        ? 0
-        : static_cast<int>(children_of_[node_index].size());
+    const int num_children = (level_index == last_subproblem_level_) ? 0 : num_children_of(node_index);
     const SubproblemId id{ tree_.levels()[level_index].period, s_of_node_.at(node_index) };
 
-    auto it = subproblems_.find(node_index);
-    if (it == subproblems_.end()) {
+    Subproblem* existing = find_subproblem(node_index);
+    if (existing == nullptr) {
         auto sp = std::make_unique<Subproblem>(
             instance_, tree_, id, node_index, num_children, inbound, tree_.x());
-        sp->build();
+        sp->build();   // CPLEX model construction happens OUTSIDE the lock
         Subproblem& ref = *sp;
-        subproblems_[node_index] = std::move(sp);
+        {
+            std::lock_guard<std::mutex> lock(sp_mutex_);
+            subproblems_[node_index] = std::move(sp);
+        }
         return ref;
     }
 
-    Subproblem& sp = *it->second;
+    Subproblem& sp = *existing;
 
     if (sp.is_trivial()) {
         if (inbound.empty()) {
             return sp;   // nothing changed, reuse as-is
         }
         // Trivial subproblems have no capacity constraints to update
-        // incrementally (see subproblem.h/update_inbound_jobs doc) --
-        // rebuild from scratch. Any cuts already on this node's own
-        // theta_t are lost here; flagged as a known, expected-to-be-rare
-        // limitation in tree_solver.h's class comment.
+        // incrementally -- rebuild from scratch (cuts on this node's own
+        // theta_t are lost; known, expected-to-be-rare limitation, see
+        // tree_solver.h's class comment).
         auto fresh = std::make_unique<Subproblem>(
             instance_, tree_, id, node_index, num_children, inbound, tree_.x());
         fresh->build();
         Subproblem& ref = *fresh;
-        subproblems_[node_index] = std::move(fresh);
+        std::unique_ptr<Subproblem> old;
+        {
+            std::lock_guard<std::mutex> lock(sp_mutex_);
+            old = std::move(subproblems_[node_index]);
+            subproblems_[node_index] = std::move(fresh);
+        }
+        // `old` (and its CPLEX environment) is destroyed here, outside the lock.
         return ref;
     }
 
@@ -234,227 +254,197 @@ Subproblem& TreeSolver::get_or_build(int node_index, int level_index, const Inbo
 void TreeSolver::process_forward(int level_index) {
     const bool is_leaf = (level_index == last_subproblem_level_);
 
-    // Parents whose current w* has already been shown, THIS pass, to
-    // make one of their children infeasible. Once that happens, a
-    // no-good cut ruling out that w* is added to the parent immediately
-    // -- so any REMAINING sibling under that same parent is moot: no
-    // matter what it reports, the parent's w* is being cut away and will
-    // need to be re-solved before any of its children matter again.
-    std::unordered_set<int> parents_with_new_infeasibility;
-
-    for (int node_index : level_nodes_[level_index]) {
-        if (deadline_passed()) {
-            timed_out_ = true;
-            return;
-        }
-        if (is_aggregated(node_index)) {
-            // Root of a proven fully-trivial subtree -- no Subproblem
-            // was ever built for it and none of its (unenumerated)
-            // descendants exist. Nothing to solve; treated as an
-            // already-converged, zero-cost leaf everywhere else.
-            continue;
-        }
-
-        const int parent = tree_.nodes()[node_index].parent;
-        if (parent != -1 && parents_with_new_infeasibility.count(parent)) {
-            continue;   // sibling under an already-cut parent -- skip entirely, no build/solve
-        }
-
-        // Same "nothing new to learn here" principle as skipping an
-        // already-converged node below, applied to the infeasible case:
-        // if this node's parent has no subproblem at all (never built,
-        // or itself skipped for this exact same reason -- the check
-        // propagates transitively down the tree) or its parent's last
-        // solve was infeasible, there is no valid CURRENT parent w* to
-        // derive this node's inbound_jobs from. Whatever this node
-        // would compute is moot anyway: the parent's w* that would have
-        // produced it is already slated to change (a no-good cut rules
-        // it out wherever that infeasibility was first discovered), so
-        // building/solving this node now just gets thrown away the
-        // moment the parent re-solves. Skip the whole subtree beneath an
-        // infeasible node until its parent actually becomes feasible
-        // again with a new w*.
-        if (parent != -1) {
-            auto parent_it = subproblems_.find(parent);
-            if (parent_it == subproblems_.end() || !parent_it->second->get_solution().feasible) {
+    // Group this level's nodes BY PARENT. All siblings of one parent are
+    // processed sequentially inside a single task, because an infeasible
+    // child adds a no-good cut to (and resets) that shared parent -- no
+    // other task may touch it meanwhile. Nodes of level 0 have no parent
+    // (parent == -1, nothing to cut), so each is its own group.
+    std::vector<std::vector<int>> groups;
+    {
+        std::unordered_map<int, std::size_t> group_of_parent;
+        for (int node_index : level_nodes_[level_index]) {
+            const int parent = tree_.nodes()[node_index].parent;
+            if (parent == -1) {
+                groups.push_back(std::vector<int>{ node_index });
                 continue;
             }
-        }
-
-        auto existing = subproblems_.find(node_index);
-        if (existing != subproblems_.end() && existing->second->converged) {
-            continue;   // already converged -- skip re-solving entirely
-        }
-
-        const InboundMap inbound = compute_inbound(node_index);
-        Subproblem& sp = get_or_build(node_index, level_index, inbound);
-
-        bool ok = sp.solve();
-        if (!ok) {
-            sp.converged = false;
-            if (verbose_) {
-                std::cout << "\tSubproblem (" << sp.id().i << ", " << sp.id().s << ") [forward]: INFEASIBLE";
-                if (is_leaf) {
-                    std::cout << " (leaf)";
-                }
-                std::cout << "\n";
-            }
-
-            // This child's infeasibility depends only on which jobs the
-            // PARENT pushed where (its w*), not on anything else -- so
-            // that w* can never work for this child and must be ruled
-            // out at the parent immediately, regardless of what any
-            // other sibling under it would report.
-            if (parent != -1) {
-                auto parent_it = subproblems_.find(parent);
-                if (parent_it != subproblems_.end() && parent_it->second->get_solution().feasible) {
-                    parent_it->second->add_no_good_cut();
-                    parent_it->second->converged = false;   // this w* is no longer trustworthy
-                    parent_it->second->LB = -std::numeric_limits<double>::infinity();;
-                    parent_it->second->UB = std::numeric_limits<double>::infinity();;
-                    parents_with_new_infeasibility.insert(parent);
-                }
-            }
-            // parent == -1 means node_index is itself at level 0: an
-            // infeasible level-0 node means the WHOLE TREE is infeasible
-            // under the current master solution x -- there is no
-            // Subproblem "parent" here to cut; that would instead be a
-            // feasibility cut on MASTER's x, which is outside
-            // TreeSolver's scope (it only ever sees x, not the
-            // MasterProblem object). Not handled automatically here --
-            // flagged as a known follow-up.
-            continue;
-        }
-
-        sp.LB = sp.get_objective_value();
-
-        if (is_leaf) {
-            // No recourse left, no theta_t at all -- this solve's
-            // objective already IS the exact cost.
-            sp.UB = sp.LB;
-            sp.converged = true;
-            if (release_converged_environments_) {
-                sp.release_environment();
-            }
-            if (sp.converged && release_converged_environments_) {
-                sp.release_environment();
-            }
-        }
-        else {
-            // Can't know yet -- this level's children haven't been
-            // (re)processed this round, so there's nothing to compare
-            // this solve's theta_t estimates against.
-            sp.converged = false;
-        }
-
-        if (verbose_) {
-            std::cout << "\tSubproblem(" << sp.id().i << ", " << sp.id().s << ") [forward]: " << " LB = " << sp.LB;
-            if (is_leaf) {
-                std::cout << ", UB = " << sp.UB << ", converged = yes (leaf)\n";
+            auto it = group_of_parent.find(parent);
+            if (it == group_of_parent.end()) {
+                group_of_parent[parent] = groups.size();
+                groups.push_back(std::vector<int>{ node_index });
             }
             else {
-                std::cout << ", not yet checked\n";
+                groups[it->second].push_back(node_index);
             }
         }
     }
+
+    parallel_for(static_cast<int>(groups.size()), [&](int g) {
+        // Parents whose current w* has already been shown, THIS pass, to
+        // make one of their children infeasible (their remaining
+        // children are moot -- see the original design note in this
+        // function's history). Local to the group: a parent belongs to
+        // exactly one group.
+        std::unordered_set<int> parents_with_new_infeasibility;
+
+        for (int node_index : groups[g]) {
+            if (deadline_passed()) {
+                timed_out_ = true;
+                return;
+            }
+            if (is_aggregated(node_index)) {
+                continue;   // root of a proven fully-trivial subtree: nothing to solve
+            }
+
+            const int parent = tree_.nodes()[node_index].parent;
+            if (parent != -1 && parents_with_new_infeasibility.count(parent)) {
+                continue;   // sibling under an already-cut parent -- skip entirely
+            }
+
+            // No valid CURRENT parent w* (parent never built, or its last
+            // solve was infeasible) -> whatever this node computes is moot.
+            Subproblem* parent_sp = nullptr;
+            if (parent != -1) {
+                parent_sp = find_subproblem(parent);
+                if (parent_sp == nullptr || !parent_sp->get_solution().feasible) {
+                    continue;
+                }
+            }
+
+            Subproblem* existing = find_subproblem(node_index);
+            if (existing != nullptr && existing->converged) {
+                continue;   // already converged -- skip re-solving entirely
+            }
+
+            const InboundMap inbound = compute_inbound(node_index);
+            Subproblem& sp = get_or_build(node_index, level_index, inbound);
+
+            const bool ok = sp.solve();
+            if (!ok) {
+                sp.converged = false;
+                if (verbose_) {
+                    std::lock_guard<std::mutex> lock(io_mutex_);
+                    std::cout << "\tSubproblem (" << sp.id().i << ", " << sp.id().s << ") [forward]: INFEASIBLE";
+                    if (is_leaf) {
+                        std::cout << " (leaf)";
+                    }
+                    std::cout << "\n";
+                }
+
+                // This child's infeasibility depends only on the PARENT's w*,
+                // so that w* is ruled out at the parent immediately.
+                // (parent == -1: the whole tree is infeasible under this x --
+                // nothing to cut here; handled by the caller/master.)
+                if (parent_sp != nullptr && parent_sp->get_solution().feasible) {
+                    parent_sp->add_no_good_cut();
+                    parent_sp->converged = false;   // this w* is no longer trustworthy
+                    parent_sp->LB = -std::numeric_limits<double>::infinity();
+                    parent_sp->UB = std::numeric_limits<double>::infinity();
+                    parents_with_new_infeasibility.insert(parent);
+                }
+                continue;
+            }
+
+            sp.LB = sp.get_objective_value();
+
+            if (is_leaf) {
+                // No recourse left, no theta_t -- this objective IS the exact cost.
+                sp.UB = sp.LB;
+                sp.converged = true;
+                if (release_converged_environments_) {
+                    sp.release_environment();
+                }
+            }
+            else {
+                sp.converged = false;   // children not (re)processed yet
+            }
+
+            if (verbose_) {
+                std::lock_guard<std::mutex> lock(io_mutex_);
+                std::cout << "\tSubproblem(" << sp.id().i << ", " << sp.id().s << ") [forward]: " << " LB = " << sp.LB;
+                if (is_leaf) {
+                    std::cout << ", UB = " << sp.UB << ", converged = yes (leaf)\n";
+                }
+                else {
+                    std::cout << ", not yet checked\n";
+                }
+            }
+        }
+    });
 }
 
 void TreeSolver::process_backward(int level_index) {
-    for (int node_index : level_nodes_[level_index]) {
+    const std::vector<int>& nodes = level_nodes_[level_index];
+
+    // Nodes of one level are independent here: each one modifies only its
+    // own Subproblem and reads its children (one level deeper, untouched
+    // during this pass).
+    parallel_for(static_cast<int>(nodes.size()), [&](int idx) {
+        const int node_index = nodes[idx];
+
         if (deadline_passed()) {
             timed_out_ = true;
             return;
         }
         if (is_aggregated(node_index)) {
-            // No Subproblem exists for this node (or anything below
-            // it) -- nothing to re-solve or cut here.
-            continue;
+            return;   // no Subproblem exists for this node (or anything below it)
         }
 
-        auto sp_it = subproblems_.find(node_index);
-        if (sp_it == subproblems_.end()) {
-            // Never built -- blocked by an infeasible ancestor at the time
-            // process_forward ran on this level (see classify_level's
-            // blocked_by_ancestor handling). Nothing to backward-process
-            // yet; it'll get built once the ancestor becomes feasible
-            // again and this level is redescended into.
-            continue;
+        Subproblem* sp_ptr = find_subproblem(node_index);
+        if (sp_ptr == nullptr) {
+            return;   // never built (blocked by an infeasible ancestor) -- nothing to do yet
         }
-
-        Subproblem& sp = *subproblems_.at(node_index);   // must already exist (built in a forward pass)
+        Subproblem& sp = *sp_ptr;
 
         if (sp.converged) {
-            continue;   // already good -- skip re-solving, stays converged
+            return;   // already good -- stays converged
         }
         if (!sp.get_solution().feasible) {
-            // Infeasible: terminal from this level's point of view. Its
-            // only possible fix is an ancestor picking a different w*
-            // upstream, which already triggered add_no_good_cut() (and
-            // an immediate LB/UB/converged reset) wherever this was
-            // first discovered, back in process_forward. Nothing here
-            // could change that conclusion, so skip entirely.
-            continue;
+            return;   // terminal here; an ancestor's no-good cut is the only fix
         }
 
-        const std::vector<int>& kids = children_of_[node_index];
+        static const std::vector<int> no_kids;
+        auto kids_it = children_of_.find(node_index);
+        const std::vector<int>& kids = (kids_it == children_of_.end()) ? no_kids : kids_it->second;
         bool any_child_unresolved = false;   // infeasible, or not built/visited yet this round
 
         for (int t = 0; t < static_cast<int>(kids.size()); ++t) {
             if (is_aggregated(kids[t])) {
-                // Proven fully-trivial subtree: its true optimal value
-                // is exactly 0, already matching theta_t's own default
-                // lower bound of 0 -- no cut needed, and it's resolved
-                // (not "unresolved"), so leave any_child_unresolved
-                // alone here.
+                continue;   // proven zero-cost subtree: no cut needed, and resolved
+            }
+            const Subproblem* child = find_subproblem(kids[t]);
+            if (child == nullptr) {
+                any_child_unresolved = true;   // not visited yet this round
                 continue;
             }
-            auto child_it = subproblems_.find(kids[t]);
-            if (child_it == subproblems_.end()) {
-                any_child_unresolved = true;   // not visited yet this round -- unknown
-                continue;
-            }
-            if (child_it->second->get_solution().feasible) {
-                sp.add_optimality_cut(t, child_it->second->get_objective_value(), child_it->second->get_solution().w);
+            if (child->get_solution().feasible) {
+                sp.add_optimality_cut(t, child->get_objective_value(), child->get_solution().w);
             }
             else {
-                any_child_unresolved = true;
-                // No optimality cut derivable from an infeasible child.
-                // The no-good cut ruling out the w* that produced this
-                // was already added directly to sp back in
-                // process_forward, the moment this was discovered.
+                any_child_unresolved = true;   // its no-good cut was already added to sp in process_forward
             }
         }
 
-        bool ok = sp.solve();
+        const bool ok = sp.solve();
 
         if (!ok) {
-            // Became infeasible after adding this round's cuts. Reset
-            // fully (not just converged) -- same principle as
-            // process_forward's infeasible branch: stale LB/UB must
-            // never survive past the point where they stopped being
-            // trustworthy.
+            // Became infeasible after this round's cuts: reset fully so
+            // stale LB/UB never survive past where they stopped being valid.
             sp.converged = false;
             sp.LB = -std::numeric_limits<double>::infinity();
             sp.UB = std::numeric_limits<double>::infinity();
             if (verbose_) {
+                std::lock_guard<std::mutex> lock(io_mutex_);
                 std::cout << "\tSubproblem (" << sp.id().i << ", " << sp.id().s << ") [backward]: INFEASIBLE\n";
             }
-            continue;
+            return;
         }
 
-        // --- Bookkeeping: settled fully, in one block, before any print ---
         sp.LB = sp.get_objective_value();
 
         if (any_child_unresolved) {
-            // At least one branch under this node's CURRENT w* has no
-            // complete, trustworthy cost -- either genuinely infeasible
-            // for this w*, or simply not (re)solved yet. This node's
-            // true total cost is therefore UNKNOWN, never "whatever the
-            // feasible children happen to sum to." Force
-            // non-convergence regardless of any numeric coincidence
-            // between LB and a partial sum, and mark UB explicitly
-            // unknown so nothing downstream mistakes it for a real
-            // bound.
+            // Some branch has no complete, trustworthy cost: total cost is
+            // UNKNOWN. Force non-convergence and mark UB explicitly unknown.
             sp.UB = std::numeric_limits<double>::infinity();
             sp.converged = false;
         }
@@ -462,17 +452,15 @@ void TreeSolver::process_backward(int level_index) {
             double children_sum = 0.0;
             for (int child_index : kids) {
                 if (is_aggregated(child_index)) {
-                    continue;   // proven zero-cost -- contributes nothing
+                    continue;   // proven zero-cost
                 }
-                auto child_it = subproblems_.find(child_index);
-                if (child_it != subproblems_.end() && child_it->second->get_solution().feasible) {
-                    children_sum += child_it->second->get_objective_value();
+                const Subproblem* child = find_subproblem(child_index);
+                if (child != nullptr && child->get_solution().feasible) {
+                    children_sum += child->get_objective_value();
                 }
             }
-            // UB built from get_local_cost() (NOT LB itself) to avoid
-            // double-counting: LB already contains sum_t theta_t, which
-            // is itself just an ESTIMATE of the same children being
-            // summed here from their real solved values.
+            // UB from get_local_cost() (NOT LB itself): LB already contains
+            // sum_t theta_t, only an ESTIMATE of these same children.
             sp.UB = sp.get_local_cost() + children_sum;
             sp.converged = std::abs(sp.UB - sp.LB) < EPS;
         }
@@ -481,13 +469,13 @@ void TreeSolver::process_backward(int level_index) {
             sp.release_environment();
         }
 
-        // --- Report: reads only already-finalized fields ---
         if (verbose_) {
+            std::lock_guard<std::mutex> lock(io_mutex_);
             std::cout << "\tSubproblem (" << sp.id().i << ", " << sp.id().s
                 << ") [backward]: LB = " << sp.LB << ", UB = " << sp.UB
                 << ", converged = " << (sp.converged ? "yes" : "no") << "\n";
         }
-    }
+    });
 }
 
 TreeSolver::LevelStatus TreeSolver::classify_level(int level_index) const {
