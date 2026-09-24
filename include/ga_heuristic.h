@@ -71,6 +71,25 @@
 //   demand alone is already over capacity) is the whole x reported
 //   infeasible (-infinity), same as before this mechanism existed.
 //
+//   A SECOND, related case is now also routed through this same
+//   mechanism: a node classified NeedsGA (i.e. a real reallocation
+//   target -- a same-period peer or a later agent -- provably exists)
+//   whose local GA nonetheless returns its best candidate still
+//   capacity-infeasible (only penalized, per ga_recourse::solve()'s own
+//   calculate_penalty()). solve() checks is_feasible() on the chosen
+//   candidate before accepting it; if it fails, this is treated exactly
+//   like a structural infeasibility and backtracked the same way. The
+//   one difference: find_culprit() can legitimately find no ancestor
+//   responsible (the overload isn't from exogenous inbound at all, just
+//   a GA that hasn't found the reallocation it's known to have room
+//   for) -- in that case solve() blames the node ITSELF (self-blame
+//   fallback), penalizing and re-ranking its own candidate pool exactly
+//   as it would an ancestor's, and eventually triggering a full fresh
+//   GA resolve for it once ga_max_backtrack_attempts_per_node distinct
+//   candidates have each been tried. This is the actual fix for "the GA
+//   just didn't find it yet", rather than silently accepting an
+//   inflated, capacity-violating candidate into the total.
+//
 // NODE-LEVEL SOLUTION MEMORY / BOUNDED BACKTRACKING:
 //   Each node's local GA solve doesn't just return ONE best assignment
 //   -- solve() keeps a whole ranked CandidatePool of distinct

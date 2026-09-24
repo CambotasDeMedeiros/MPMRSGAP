@@ -668,6 +668,31 @@ namespace ga_recourse {
             return splitmix64(base ^ splitmix64(static_cast<std::uint64_t>(node_index) + 1)
                 ^ splitmix64(static_cast<std::uint64_t>(backtracks) + 0x1234567ULL));
         }
+
+        // Finds the local slot whose usage exceeds its own capacity in `sol`,
+        // given `gi`'s own cap/use tables, and returns the REAL agent id it
+        // corresponds to (gi.agent_id[slot]) -- or -1 if every slot is within
+        // capacity (shouldn't happen when is_feasible(gi, sol) is false, but
+        // checked defensively). Used when a node's own GA run returns its
+        // best candidate still infeasible, to identify which real agent to
+        // blame via find_culprit() -- mirrors build_node_instance()'s own
+        // first_infeasible_agent for the structural case.
+        int find_overloaded_real_agent(const ga_recourse::Instance& gi, const ga_recourse::Solution& sol) {
+            std::vector<std::vector<double>> used(gi.m, std::vector<double>(gi.k, 0.0));
+            for (int j = 0; j < gi.n; ++j) {
+                const int a = sol.assign[j];
+                if (a < 0 || a >= gi.m) continue;
+                for (int h = 0; h < gi.k; ++h) used[a][h] += gi.use[a][j][h];
+            }
+            for (int a = 0; a < gi.m; ++a) {
+                for (int h = 0; h < gi.k; ++h) {
+                    if (used[a][h] > gi.cap[a][h] + EPS) {
+                        return (a < static_cast<int>(gi.agent_id.size())) ? gi.agent_id[a] : -1;
+                    }
+                }
+            }
+            return -1;
+        }
     }
 
     RecourseEstimator::RecourseEstimator(const ::Instance& instance, ScenarioTree& tree)
@@ -1063,7 +1088,7 @@ namespace ga_recourse {
         // descendant of the most recently backtracked-to culprit, pays
         // for one.
         while (true) {
-            if (deadline_passed()){
+            if (deadline_passed()) {
                 timed_out_ = true;
                 return -std::numeric_limits<double>::infinity();
             }
@@ -1071,6 +1096,10 @@ namespace ga_recourse {
             double total = 0.0;
             int infeasible_node = -1;
             int infeasible_agent_for_node = -1;
+            bool ga_failed_at_node = false;   // true iff infeasible_node's own GA candidate
+            // was capacity-infeasible (not the structural
+            // "nothing to shed" case) -- see find_culprit()
+            // fallback below
 
             for (int level_index = 0; level_index < num_levels && infeasible_node == -1; ++level_index) {
                 const std::vector<int>& nodes = level_nodes[level_index];
@@ -1135,6 +1164,7 @@ namespace ga_recourse {
                     if (build.kind == NodeKind::Infeasible) {
                         infeasible_node = node_index;
                         infeasible_agent_for_node = build.infeasible_agent;
+                        ga_failed_at_node = false;
                         if (verbose) {
                             std::cout << "  [ga_recourse] node " << node_index
                                 << " structurally infeasible given current inbound -- backtracking.\n";
@@ -1144,6 +1174,25 @@ namespace ga_recourse {
                     else if (build.kind == NodeKind::NeedsGA) {
                         CandidatePool& pool = candidate_pools_.at(node_index);
                         const Solution& chosen = pool.candidates[pool.active_index];
+
+                        if (!ga_recourse::is_feasible(build.instance, chosen)) {
+                            // NeedsGA already guarantees a real reallocation
+                            // TARGET exists (a same-period peer or a later
+                            // agent) -- unlike NodeKind::Infeasible, feasibility
+                            // isn't ruled out here, the GA simply failed to find
+                            // it. Route through the SAME bounded-backtracking
+                            // mechanism instead of silently accepting a
+                            // capacity-violating, merely-penalized candidate.
+                            infeasible_node = node_index;
+                            infeasible_agent_for_node = find_overloaded_real_agent(build.instance, chosen);
+                            ga_failed_at_node = true;
+                            if (verbose) {
+                                std::cout << "  [ga_recourse] node " << node_index
+                                    << ": GA's best candidate is still capacity-infeasible -- backtracking.\n";
+                            }
+                            break;
+                        }
+
                         current_choice_[node_index] = chosen;
                         local_cost = chosen.cost;
 
@@ -1174,14 +1223,28 @@ namespace ga_recourse {
             }
 
             // --- Backtrack ---------------------------------------------
-            const int culprit = find_culprit(infeasible_node, infeasible_agent_for_node, outbound_by_node);
+            int culprit = find_culprit(infeasible_node, infeasible_agent_for_node, outbound_by_node);
             if (culprit == -1) {
-                if (verbose) {
-                    std::cout << "  [ga_recourse] node " << infeasible_node
-                        << " has no ancestor to blame (level 0, or its own realized demand alone "
-                        "is already over capacity) -- x is structurally infeasible.\n";
+                if (ga_failed_at_node && infeasible_agent_for_node != -1) {
+                    // No ancestor's inbound is responsible for the overload --
+                    // the infeasibility is intrinsic to this node's own GA run,
+                    // and a feasible reallocation is known to exist (NeedsGA
+                    // guarantees a real target). Blame the node's OWN pool:
+                    // penalize its current candidate and retry, exactly like a
+                    // normal culprit -- after ga_max_backtrack_attempts_per_node
+                    // tries this triggers a full fresh GA resolve for it (see
+                    // below), which is the actual fix for "the GA just didn't
+                    // find it yet".
+                    culprit = infeasible_node;
                 }
-                return -std::numeric_limits<double>::infinity();
+                else {
+                    if (verbose) {
+                        std::cout << "  [ga_recourse] node " << infeasible_node
+                            << " has no ancestor to blame (level 0, or its own realized demand alone "
+                            "is already over capacity) -- x is structurally infeasible.\n";
+                    }
+                    return -std::numeric_limits<double>::infinity();
+                }
             }
 
             ++num_backtracks_;

@@ -31,12 +31,10 @@ int main() {
 
 	// TO DO:
 	// Update README. 
-	// Update comments.
-	// Add the complexity of the NLBBD, the DE, and the Heuristic to the README file.
+	// Update comments
 	// 
-	// One pre-existing limitation carries over unchanged, worth knowing about: if a node's local GA can't find a truly feasible reallocation (as opposed to the structural "nothing to shed" case caught explicitly above), it just returns its best penalized candidate rather than triggering backtracking — that limitation already existed in the single-owner code and isn't specific to this generalization, so I left it alone rather than scope-creeping into a separate hardening pass.
 	// Improve the cuts
-	
+
 	// CORE ASSUMPTIONS:
 	// The agents must be sorted, in the instance file, in an non-decreasing order of starting period.
 
@@ -67,7 +65,7 @@ int main() {
 
 
 	// ==================================================
-	
+
 	std::vector<std::string> instance_names = {
 		"benchmark_3_08_3-1",
 		"benchmark_3_08_3-2",

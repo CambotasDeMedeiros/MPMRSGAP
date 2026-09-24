@@ -270,6 +270,79 @@ least one `w*`, so `σ ≤ nN^{m_max}` per inbound state, which is itself
 
 Putting it together:
 
+T_NLBBD = O( nN^nR · [ T_M + T_relaxed + nT · 2^nR · σ · T_SP ] )
+= 2^O(nN · nR)
+
+
+- For fixed `nN` this is `2^O(nR)`: single-exponential in the number of jobs.
+- The exact, solver-independent term is `2^nR`, the tree size.
+  `aggregate_trivial_paths`, the trivial/degenerate `Subproblem` fast paths
+  and the pruning gates reduce the constants and typical size, not the bound.
+
+### 2. Deterministic Equivalent (DE)
+
+The DE enumerates the full sample space `{0,1}^nR` explicitly.
+
+| Component | Count |
+| --------- | ----- |
+| Scenarios | `2^nR` |
+| Binary variables | `O(nN · nR + 2^nR · nN² · nR)` (`w[s][i][j][r]` for all `r`, as `x` is a variable) |
+| Eligibility constraints | `O(2^nR · nN · nR)` |
+| Capacity constraints | `O(2^nR · nN · nH)`, each with `O(nN · nR)` terms |
+| Non-anticipativity constraints | `O(2^nR · nN² · nR²)`, with `O(nN)` terms each |
+
+- Model size and build time: `Θ(2^nR · nN³ · nR²)` nonzeros in the worst case.
+- Solve time: a single MIP with `v = O(2^nR · nN² · nR)` binaries,
+  so worst-case branch-and-bound is `T_MIP(v) = 2^O(2^nR · nN² · nR)`.
+  This is **doubly exponential in `nR`** in the naive bound.
+- Memory: `Ω(2^nR)` before CPLEX allocates anything, which is why
+  `run_deterministic_equivalent` refuses `nR > 20`. It is a validation tool
+  only.
+
+### 3. Heuristic (MRGAP-GA + SA + GA recourse)
+
+Let `n_l` be the number of materialized jobs at a node (`≤ m_l`) and
+`m_loc ≤ nN` the number of candidate slots in its local GA. One GA
+individual costs `C_ind = O(n_l² · nH + n_l · m_loc · nH)` per
+repair/local-search pass (shift is `O(n·m·k)`, swap is `O(n²·k)`). With the
+default constants (`max_m`, `max_k`, local-search passes) treated as
+constants, one local GA run costs `C_GA = O(G · P · C_ind)`.
+
+| Stage | Cost |
+| ----- | ---- |
+| Initial incumbent (`solve_mrgap_ga`, whole instance, `n = nR`, `m = nN`) | `O(G₀ · P₀ · (nR² · nH + nR · nN · nH))` |
+| SA (per round) | `O(I · (nN · nR + T_relaxed))`; a cache hit costs `O(nR)` (hash lookup) |
+| GA recourse estimate of one `x` | `O(B · N_tree · C_GA)` worst case |
+| Outer loop | `R ≤ max_outer_rounds` rounds, at most one recourse evaluation each |
+
+`B` is the number of restarts of the forward sweep, one per backtrack event.
+Each restart re-solves only the culprit's descendants; with no backtracking the
+cost is `O(N_tree · C_GA)`. `T_relaxed = T_MIP(nN · nR)` is a small MIP but
+still exponential in the worst case.
+
+T_heur = O( T_MRGAP-GA
++ R · [ I · (nN · nR + T_relaxed)
++ B · nT · 2^nR · C_GA ] )
+
+
+- The heuristic removes the outer Benders loop (`nN^nR` rounds) and every
+  per-node MIP, but **not** the `2^nR` scenario tree, which the GA still
+  walks node by node. It is therefore still exponential in `nR` unless
+  `aggregate_trivial_paths` collapses most of the tree.
+- Everything else is polynomial: for fixed `R, I, G, P, B` and the tree size
+  `N_tree`, the cost is `O(N_tree · poly(nN, nR, nH))` plus the `I · T_relaxed`
+  term coming from the SA's relaxed MIPs.
+- The recourse cache holds at most `R` entries of size `O(nR)`, so
+  its memory cost is `O(R · nR)`.
+
+### Summary
+
+| Method | Time (worst case) | Dominant driver |
+| ------ | ----------------- | --------------- |
+| NLBBD | `2^O(nN · nR)` (`2^O(nR)` for fixed `nN`) | `nN^nR` Benders rounds × `2^nR`-node tree × node MIPs |
+| DE | `2^O(2^nR · nN² · nR)` solve; `Θ(2^nR · nN³ · nR²)` size | explicit `2^nR` scenarios + non-anticipativity |
+| Heuristic | `O(R · (I · T_relaxed + B · nT · 2^nR · C_GA))` | `2^nR` tree walked by the GA; no outer Benders loop |
+
 ---
 
 ## Heuristic pipeline
