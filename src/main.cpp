@@ -67,11 +67,11 @@ int main() {
 	// ==================================================
 
 	std::vector<std::string> instance_names = {
-		"benchmark_2_05_3-1",
-		"benchmark_2_05_3-2",
-		"benchmark_2_05_3-3",
-		"benchmark_2_05_3-4",
-		"benchmark_2_05_3-5",
+		//"benchmark_2_05_3-1",
+		//"benchmark_2_05_3-2",
+		//"benchmark_2_05_3-3",
+		//"benchmark_2_05_3-4",
+		"benchmark_2_11_3-2",
 	};
 
 	const bool export_models = false;

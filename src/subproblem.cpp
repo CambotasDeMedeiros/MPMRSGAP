@@ -548,7 +548,7 @@ bool Subproblem::solve() {
 
     bool ok = cplex_.solve();
     if (ok) {
-        double objective = lpCplex.getObjValue();
+        double objective = cplex_.getObjValue();
         //std::cout << "Subproblem Objective = " << objective << "\n";
     }
     last_solution_.feasible = ok;
