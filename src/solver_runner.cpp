@@ -25,27 +25,26 @@
 
 namespace {
 
-    // Builds the sparse "no-good" terms ruling out exactly this x
-    // (sum_{S0} x_ir - sum_{S1} x_ir >= 1 - |S1|) -- the same standard
-    // combinatorial-Benders no-good form used everywhere else in this
-    // project (see Subproblem::add_no_good_cut for the identical
-    // pattern one level down). Shared by every place in main() that
-    // needs to cut off one specific master solution x* with no
-    // objective/solution information attached: the pruning loop below,
-    // and the "some real subproblem was infeasible" branch further down.
+    // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
+    // least one currently-assigned (agent, job) pair to change.
+    //
+    // SIMPLIFICATION (thanks to the assignment constraint sum_i x_ir=1,
+    // enforced unconditionally by MasterProblem): the textbook form also
+    // carries a sum_{S0} x_ir term (S0 = {(i,r): x_ir=0}), but at any
+    // feasible x that term equals nR - sum_{S1} x_ir already, so
+    // including it changes nothing about which x satisfy the cut -- it
+    // only adds nN*nR - nR redundant nonzeros. Dropped here:
+    //   sum_{S1} (-x_ir)  >=  1 - n1   <=>   sum_{S1} x_ir <= n1 - 1
     std::pair<std::vector<CutMasterTerm>, int> build_no_good_terms(
         const Instance& inst, const std::vector<std::vector<double>>& x) {
         std::vector<CutMasterTerm> terms;
-        terms.reserve(static_cast<std::size_t>(inst.nN) * inst.nR);
+        terms.reserve(static_cast<std::size_t>(inst.nR));
         int num_ones = 0;
         for (int i = 0; i < inst.nN; ++i) {
             for (int r = 0; r < inst.nR; ++r) {
                 if (x[i][r] > 0.5) {
                     terms.push_back({ i, r, -1.0 });
                     ++num_ones;
-                }
-                else {
-                    terms.push_back({ i, r, 1.0 });
                 }
             }
         }
@@ -511,26 +510,71 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // Shared "no-good" term (sum_{S0} x_ir - sum_{S1} x_ir), used by
         // both the feasibility cut and (if not infeasible) as the
         // provenance solution recorded alongside the optimality cut.
-        std::vector<CutMasterTerm> terms;
-        terms.reserve(static_cast<std::size_t>(inst.nN) * inst.nR);
-        int num_ones = 0;
-        for (int i = 0; i < inst.nN; ++i) {
-            for (int r = 0; r < inst.nR; ++r) {
-                if (sol->x[i][r] > 0.5) {
-                    terms.push_back({ i, r, -1.0 });
-                    ++num_ones;
-                }
-                else {
-                    terms.push_back({ i, r, 1.0 });
-                }
-            }
+        //std::vector<CutMasterTerm> terms;
+        //terms.reserve(static_cast<std::size_t>(inst.nN) * inst.nR);
+        //int num_ones = 0;
+        //for (int i = 0; i < inst.nN; ++i) {
+        //    for (int r = 0; r < inst.nR; ++r) {
+        //        if (sol->x[i][r] > 0.5) {
+        //            terms.push_back({ i, r, -1.0 });
+        //            ++num_ones;
+        //        }
+        //        else {
+        //            terms.push_back({ i, r, 1.0 });
+        //        }
+        //    }
+        //}
+
+        if (any_infeasible) {
+            //std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+            const double rhs = 1.0 - static_cast<double>(num_ones);
+            master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+            continue;
         }
 
         if (any_infeasible) {
             //std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             const double rhs = 1.0 - static_cast<double>(num_ones);
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
             continue;
+        }
+
+        // --- MULTICUT: one optimality cut per level-0 branch of the
+        // scenario tree, instead of a single aggregated theta_0 cut for
+        // the whole tree. Each level-0 Subproblem's own objective already
+        // equals rho * (total recourse cost from that node onward) --
+        // see tree_solver.h's "WHY THE OBJECTIVE = rho *
+        // total_recourse_cost" derivation -- so summing them reproduces
+        // recourse_cost exactly (as used in the LB update above); cutting
+        // them individually just gives the master its own, tighter
+        // theta_k per branch instead of one shared theta_0.
+        //
+        // k is the branch's own position within THIS round's level 0
+        // (solver.level_nodes()[0]) -- reused across rounds even though
+        // the tree's own branching can differ round to round (jobs owned
+        // by period-1 agents change with x*). Harmless: an optimality
+        // cut is only ever tight at the exact x* it was derived from
+        // (see add_optimality_cut's big-M form) and is non-binding
+        // (theta_k defaults to its own 0 lower bound) at any other x,
+        // including a later round's x* that happens to reuse the same k
+        // for an unrelated branch.
+        //
+        // A branch already proven a fully-trivial (zero-cost) subtree by
+        // TreeSolver's own aggregation needs no cut: theta_k's own 0
+        // lower bound already matches the truth for it.
+        const std::vector<int>& level0_nodes = solver.level_nodes()[0];
+        const auto& level0_subproblems = solver.subproblems();
+        for (std::size_t k = 0; k < level0_nodes.size(); ++k) {
+            const int node_index = level0_nodes[k];
+            if (solver.aggregated_leaves().count(node_index)) {
+                continue;
+            }
+            auto it = level0_subproblems.find(node_index);
+            if (it != level0_subproblems.end() && it->second->get_solution().feasible) {
+                master.add_optimality_cut(static_cast<int>(k), it->second->get_objective_value(), sol->x);
+            }
         }
 
         //std::cout << "  -> total expected recourse cost from the tree = " << recourse_cost << "\n";

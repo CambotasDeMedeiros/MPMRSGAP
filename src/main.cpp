@@ -33,7 +33,7 @@ int main() {
 	// Update README. 
 	// Update comments
 	// 
-	// Improve the cuts
+	// Improve the cuts:
 
 	// CORE ASSUMPTIONS:
 	// The agents must be sorted, in the instance file, in an non-decreasing order of starting period.
@@ -67,11 +67,11 @@ int main() {
 	// ==================================================
 
 	std::vector<std::string> instance_names = {
-		"benchmark_3_08_3-1",
-		"benchmark_3_08_3-2",
-		"benchmark_3_08_3-3",
-		"benchmark_3_08_3-4",
-		"benchmark_3_08_3-5",
+		"benchmark_2_05_3-1",
+		"benchmark_2_05_3-2",
+		"benchmark_2_05_3-3",
+		"benchmark_2_05_3-4",
+		"benchmark_2_05_3-5",
 	};
 
 	const bool export_models = false;

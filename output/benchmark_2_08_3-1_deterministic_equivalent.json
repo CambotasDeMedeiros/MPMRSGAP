@@ -3,7 +3,7 @@
   "deterministic_equivalent": {
     "feasible": true,
     "objective": 282.3575505,
-    "time_sec": 0.3023319,
+    "time_sec": 0.445313993,
     "iterations": 1,
     "lb": 282.3575505,
     "ub": 282.3575505,

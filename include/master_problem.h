@@ -62,29 +62,37 @@ public:
     // allocating/scanning a dense nN x nR array per cut.
     void add_feasibility_cut(const std::vector<CutMasterTerm>& terms, double rhs, CutSense sense);
 
-    // Adds an integer optimality cut for subproblem k, tying theta_k to
-    // the subproblem objective Q evaluated at x_solution (x*):
+    // Adds an integer optimality cut for subproblem/branch k, tying
+    // theta_k to the (sub)objective Q evaluated at x_solution (x*):
     //
-    //   theta_k  >=  Q - (Q + EPS) * term
-    //   term = sum_{(i,r): x*_ir=0} x_ir + sum_{(i,r): x*_ir=1} (1 - x_ir)
+    //   theta_k  >=  Q - (Q + EPS) * sum_{(i,r): x*_ir=1} (1 - x_ir)
     //
     // which is linear once expanded (S1 = {(i,r): x*_ir=1}, n1 = |S1|):
     //
-    //   theta_k + (Q+EPS) * sum_{S0} x_ir - (Q+EPS) * sum_{S1} x_ir
-    //       >=  Q - (Q+EPS) * n1
+    //   theta_k - (Q+EPS) * sum_{S1} x_ir  >=  Q - (Q+EPS) * n1
     //
     // At x = x* this forces theta_k >= Q; for any x != x* it relaxes to
-    // theta_k >= -EPS, non-binding given theta_k's lower bound of 0. This
-    // cut is necessarily dense: it involves every (i,r) pair, not just
-    // the ones assigned in x*, since both S0 and S1 contribute terms.
+    // theta_k >= -EPS, non-binding given theta_k's lower bound of 0.
+    //
+    // SIMPLIFIED FORM: the textbook version of this cut also carries a
+    // sum_{(i,r): x*_ir=0} x_ir term with coefficient +(Q+EPS). It is
+    // dropped here: thanks to the assignment constraint (sum_i x_ir = 1,
+    // enforced unconditionally by assignment_constraints_), that term
+    // equals nR - sum_{S1} x_ir at every feasible x, so it carries no
+    // information the S1 term doesn't already carry. This cut is
+    // therefore sparse -- n1 (== nR) nonzeros, not nN*nR.
     //
     // k is not required to lie in any predeclared range: the first time a
     // given k is seen, theta_k is created on the fly (lower bound 0,
     // added into the objective with coefficient -1). Calling this again
     // with a previously-seen k reuses the same theta_k and simply adds
-    // another cut tightening it further. objective_value is Q, the
-    // subproblem's optimal objective for x_solution; both are recorded
-    // in cut_info() for later inspection.
+    // another cut tightening it further. As of the multicut master
+    // (see solver_runner.cpp), k is the level-0 scenario-tree branch's
+    // own position within that round's tree, NOT a stable identity
+    // across rounds -- see solver_runner.cpp's own comment for why this
+    // is still sound. objective_value is Q, the (sub)objective's optimal
+    // value for x_solution; both are recorded in cut_info() for later
+    // inspection.
     void add_optimality_cut(int k, double objective_value,
         const std::vector<std::vector<double>>& x_solution);
 

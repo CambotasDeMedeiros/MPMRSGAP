@@ -525,21 +525,32 @@ bool Subproblem::solve() {
         return solve_trivial_analytically();
     }
 
-    // Linear Problem (for better cuts?)
-    //IloCplex lpCplex(model_);
+    // Linear Problem
+    //IloModel lpModel(env_);
+    //lpModel.add(model_);
+    //for (const auto& [owner, targets] : w_) {
+    //    for (const auto& [target, jobs] : targets) {
+    //        for (const auto& [r, var] : jobs) {
+    //            lpModel.add(IloConversion(env_, var, ILOFLOAT));
+    //        }
+    //    }
+    //}
+    //
+    //IloCplex lpCplex(lpModel);
     //lpCplex.setParam(IloCplex::Param::Advance, 0);
     //lpCplex.setParam(IloCplex::Param::Threads, n_threads);
     //lpCplex.setOut(env_.getNullStream());
-    //if (lpCplex.solve()) {
-    //    double upperBound = lpCplex.getObjValue();
-    //    std::cout << "Subproblem UB = " << upperBound << "\n";
+    //bool lpok = lpCplex.solve();
+    //if (lpok) {
+    //    double lowerBound = lpCplex.getObjValue();
+    //    std::cout << "Subproblem LB = " << lowerBound << "\n";
     //}
 
     bool ok = cplex_.solve();
-    //if (ok) {
-    //    double objective = lpCplex.getObjValue();
-    //    std::cout << "Subproblem Objective = " << objective << "\n\n\n";
-    //}
+    if (ok) {
+        double objective = lpCplex.getObjValue();
+        //std::cout << "Subproblem Objective = " << objective << "\n";
+    }
     last_solution_.feasible = ok;
 
     if (ok) {

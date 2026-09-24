@@ -248,9 +248,11 @@ void MasterProblem::add_optimality_cut(int k, double objective_value,
 
     IloNumVar theta_k = get_or_create_theta(k);
 
-    // theta_k + (Q+EPS) * sum_{S0} x_ir - (Q+EPS) * sum_{S1} x_ir
-    //     >=  Q - (Q+EPS) * n1
-    // where S1 = {(i,r): x*_ir = 1}, S0 = {(i,r): x*_ir = 0}, n1 = |S1|.
+    // theta_k - (Q+EPS) * sum_{S1} x_ir  >=  Q - (Q+EPS) * n1
+    // S1 = {(i,r): x*_ir = 1}, n1 = |S1| (== nR, thanks to the
+    // assignment constraint). The textbook sum_{S0} x_ir term is
+    // dropped -- see the header comment for why it's redundant given
+    // sum_i x_ir = 1.
     IloExpr expr(env_);
     expr += theta_k;
     int n1 = 0;
@@ -260,13 +262,9 @@ void MasterProblem::add_optimality_cut(int k, double objective_value,
                 expr -= M * x_[i][r];
                 ++n1;
             }
-            else {
-                expr += M * x_[i][r];
-            }
         }
     }
     const double rhs = Q - M * static_cast<double>(n1);
-
 
     IloRange cut(env_, rhs, expr, IloInfinity);
     expr.end();
@@ -277,7 +275,6 @@ void MasterProblem::add_optimality_cut(int k, double objective_value,
 
     CutMasterInfo info;
     info.type = CutType::Optimality;
-    //info.subproblem_index = k;
     info.objective_value = Q;
     info.x_solution = x_solution;
     cut_info_.push_back(std::move(info));
@@ -288,13 +285,28 @@ bool MasterProblem::solve() {
         throw std::logic_error("MasterProblem::solve() called before build().");
     }
 
-	//std::cout << "MasterProblem::solve(): solving...\n";
+    // Linear Problem
+    //IloModel lpModel(env_);
+    //lpModel.add(model_);
+    //for (int i = 0; i < x_.getSize(); ++i) {
+    //    lpModel.add(IloConversion(env_, x_[i], ILOFLOAT));
+    //}
+    //IloCplex lpCplex(lpModel);
+    //lpCplex.setParam(IloCplex::Param::Advance, 0);
+    //lpCplex.setParam(IloCplex::Param::Threads, n_threads);
+    //lpCplex.setOut(env_.getNullStream());
+    //bool lpok = lpCplex.solve();
+    //if (lpok) {
+    //    double upperBound = lpCplex.getObjValue();
+    //    std::cout << "Master UB = " << upperBound << "\n";
+    //}
 
     bool ok = cplex_.solve();
     last_solution_.feasible = ok;
 
     if (ok) {
         extract_solution();
+        //std::cout << "Master Objective = " << last_solution_.objective_value << "\n";
     }
     else {
         last_solution_.objective_value = 0.0;
