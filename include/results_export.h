@@ -22,6 +22,10 @@ struct RunResult {
     double mrgap_objective = 0.0;
     double mrgap_time_sec = 0.0;
 
+    // Deterministic-equivalent-only status flags
+    bool proven_optimal = false;
+    bool time_limit_hit = false;
+
     // Decision variables for the best NLBBD solution found
     std::vector<std::vector<double>> mpmrsgap_x;         // x[i][r], same convention as MasterSolution::x
     std::vector<ScenarioSolution> scenarios;     // per-leaf-scenario w (and gamma), from TreeSolver::per_scenario_solutions()

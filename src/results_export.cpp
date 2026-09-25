@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
+#include <cmath>
 
 namespace {
 
@@ -28,6 +29,10 @@ namespace {
         return oss.str();
     }
 
+    std::string num_or_null(double v) {
+        return std::isfinite(v) ? num(v) : std::string("null");
+    }
+
 } // namespace
 
 void write_results_json(const Instance& instance, const std::string& instance_name,
@@ -43,6 +48,12 @@ void write_results_json(const Instance& instance, const std::string& instance_na
 
     out << "{\n";
     out << "  \"instance\": \"" << json_escape(instance_name) << "\",\n";
+    out << "  \"agent_period\": [";
+    for (int i = 0; i < instance.nN; ++i) {
+        out << instance.t[i];
+        if (i + 1 < instance.nN) out << ", ";
+    }
+    out << "],\n";
 
     out << "  \"nlbbd\": {\n"
         << "    \"feasible\": " << (result.nlbbd_feasible ? "true" : "false") << ",\n"
@@ -106,7 +117,9 @@ void write_results_json(const Instance& instance, const std::string& instance_na
                 for (int r = 0; r < instance.nR; ++r) {
                     if (scen.w[i][j][r] > 0.5) {
                         if (!first_r) out << ", ";
-                        out << "{\"job\": " << r << ", \"from\": " << i << ", \"to\": " << j << "}";
+                        const char* kind = (instance.t[i] == instance.t[j]) ? "peer" : "forward";
+                        out << "{\"job\": " << r << ", \"from\": " << i << ", \"to\": " << j
+                            << ", \"type\": \"" << kind << "\"}";
                         first_r = false;
                     }
                 }

@@ -59,6 +59,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
         const auto mrgap_end = std::chrono::steady_clock::now();
         result.mrgap_time_sec = std::chrono::duration<double>(mrgap_end - mrgap_start).count();
 		current_x = mrgap_result.x;
+        result.x = mrgap_result.x;
         result.mrgap_x = mrgap_result.x;
         result.revenue = mrgap_result.objective_value;
         result.recourse_cost = 0.0;

@@ -322,16 +322,35 @@ bool DeterministicEquivalent::solve() {
         throw std::logic_error("DeterministicEquivalent::solve() called before build().");
     }
 
-    bool ok = cplex_.solve();
+    const bool ok = cplex_.solve();   // true iff a feasible solution exists (also when stopped by the time limit)
+
+    last_solution_ = DeterministicEquivalentSolution();   // reset everything
     last_solution_.feasible = ok;
 
-    if (ok) {
-        extract_solution();
+    const IloCplex::CplexStatus cs = cplex_.getCplexStatus();
+    last_solution_.time_limit_reached =
+        (cs == IloCplex::AbortTimeLim || cs == IloCplex::AbortDetTimeLim);
+    last_solution_.optimal = ok && (cplex_.getStatus() == IloAlgorithm::Optimal);
+
+    // Best bound / gap: available even without an incumbent (bound only).
+    try {
+        last_solution_.best_bound = cplex_.getBestObjValue();
     }
-    else {
-        last_solution_.objective_value = 0.0;
-        last_solution_.x.clear();
-        last_solution_.scenarios.clear();
+    catch (IloException&) {
+        // keep +infinity
+    }
+    if (ok) {
+        try {
+            last_solution_.mip_gap = cplex_.getMIPRelativeGap();
+        }
+        catch (IloException&) {
+            // keep +infinity
+        }
+        extract_solution();
+        if (last_solution_.optimal) {
+            last_solution_.best_bound = last_solution_.objective_value;
+            last_solution_.mip_gap = 0.0;
+        }
     }
 
     return ok;
@@ -437,15 +456,25 @@ int run_deterministic_equivalent(const std::string& instance_name,
     const double elapsed = std::chrono::duration<double>(end - start).count();
 
     if (!ok) {
-        std::cout << "[deterministic_equivalent] '" << instance_name
-            << "': INFEASIBLE (or no solution found within the time limit) after "
-            << elapsed << "s.\n";
+        const DeterministicEquivalentSolution& s = de.get_solution();
+        std::cout << "[deterministic_equivalent] '" << instance_name << "': "
+            << (s.time_limit_reached ? "time limit reached with NO feasible solution"
+                : "INFEASIBLE")
+            << " after " << elapsed << "s (best bound = " << s.best_bound << ").\n";
         return 1;
     }
 
     const DeterministicEquivalentSolution& sol = de.get_solution();
     std::cout << "[deterministic_equivalent] '" << instance_name << "': objective = "
-        << sol.objective_value << "  (solved in " << elapsed << "s)\n";
+        << sol.objective_value << ", best bound = " << sol.best_bound
+        << ", gap = " << sol.mip_gap * 100.0 << "%"
+        << (sol.optimal ? " (optimal)" : " (NOT proven optimal)")
+        << "  (solved in " << elapsed << "s)\n";
+    return 0;
+
+    //const DeterministicEquivalentSolution& sol = de.get_solution();
+    //std::cout << "[deterministic_equivalent] '" << instance_name << "': objective = "
+    //    << sol.objective_value << "  (solved in " << elapsed << "s)\n";
 
     return 0;
 }

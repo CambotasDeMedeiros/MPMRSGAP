@@ -66,6 +66,36 @@
 // file is written unconditionally regardless.
 int run_nested_lbbd(const std::string& instance_name, const double time_limit_seconds = 0.0, const bool active_pruning_condition = true, const bool active_warm_start = true, const bool export_models = false, RunResult* out_result = nullptr);
 
+// Runs the classic (2-stage) LBBD algorithm for the instance named
+// `instance_name` (read via read_instance(), same "instances/<name>.txt"
+// convention as read_instance.cpp) and writes
+// output/<instance_name>_classic_lbbd.json (see
+// classic_lbbd_results_export.h).
+//
+// Structurally mirrors run_nested_lbbd(): same MRGAP warm start
+// (active_warm_start), same RelaxedSubproblem pruning loop before ever
+// paying for a real recourse evaluation (active_pruning_condition), same
+// last-period multi-agent group pre-check, same feasibility/optimality
+// cut conventions on the SAME MasterProblem class, same time-limit
+// checkpoints (time_limit_seconds, <= 0.0 = unlimited). The ONLY
+// algorithmic difference from run_nested_lbbd is how a surviving x*'s
+// TRUE recourse cost Q(x*) is computed: TreeSolver's nested,
+// level-by-level Benders sweep is replaced by ClassicLBBDSolver's
+// parallel, per-level-0-branch monolithic MIP solves (see
+// classic_lbbd_solver.h / classic_lbbd_subproblem.h).
+//
+// Returns 0 on a normal run (including one stopped early by the time
+// limit), 1 if the instance's deterministic MRGAP warm-start problem
+// itself is infeasible -- same convention as run_nested_lbbd.
+//
+// out_result: if non-null, filled in with the same summary fields
+// run_nested_lbbd populates (nlbbd_feasible/nlbbd_objective/
+// nlbbd_time_sec/iterations/lb/ub/gap/mrgap_*/mpmrsgap_x) -- `scenarios`
+// is left empty (see classic_lbbd_results_export.h for why).
+int run_classic_lbbd(const std::string& instance_name, const double time_limit_seconds,
+    const bool active_pruning_condition, const bool active_warm_start,
+    const bool export_models, RunResult* out_result = nullptr)
+
 // Runs the full Deterministic Equivalent algorithm for the instance named
 // `instance_name` (read via read_instance(), same "instances/<name>.txt"
 // convention as read_instance.cpp) and prints the final solution (or a
@@ -102,3 +132,5 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 // file is written unconditionally regardless.
 
 int run_deterministic_equivalent(const std::string& instance_name, const double time_limit = 0.0, RunResult* out_result = nullptr);
+
+int run_mrgap(const std::string& instance_name);

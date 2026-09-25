@@ -43,9 +43,10 @@ def _assign_periods(nN: int, nT: int) -> list[int]:
 
 def create_instances(
     nN: int,
+    nT: int,
     nR: int,
     nH: int,
-    nT: int,
+    probs: str,
     total: int,
     inst_type: str = "B",
     seed: int = None,
@@ -92,9 +93,9 @@ def create_instances(
         nN, nR, nH, nT = 3, 5, 2, 3
     else:
         if nR <= 9:
-            instances_dir = Path.cwd() / f"instances_{nN}_0{nR}_{nH}_{nT}"
+            instances_dir = Path.cwd() / f"instances_{nN}_{nT}_0{nR}_{nH}"
         else:
-            instances_dir = Path.cwd() / f"instances_{nN}_{nR}_{nH}_{nT}"
+            instances_dir = Path.cwd() / f"instances_{nN}_{nT}_{nR}_{nH}"
 
         instances_dir.mkdir(parents=True, exist_ok=True)
 
@@ -107,11 +108,11 @@ def create_instances(
         # ------------------------------------------------------------------
         if nR <= 9:
             filename = (
-                instances_dir / f"benchmark_{nN}_0{nR}_{nH}_{nT}-{instance_id}.txt"
+                instances_dir / f"benchmark_{nN}_{nT}_0{nR}_{nH}-{instance_id}.txt"
             )
         else:
             filename = (
-                instances_dir / f"benchmark_{nN}_{nR}_{nH}_{nT}-{instance_id}.txt"
+                instances_dir / f"benchmark_{nN}_{nT}_{nR}_{nH}-{instance_id}.txt"
             )
 
         print(filename)
@@ -168,7 +169,7 @@ def create_instances(
 
             q_irh = (3 / 4) * q_ir1 + (lambda_irh / 2) * q_ir1
 
-            q_irh = np.ceil(q_irh).astype(int)
+            q_irh = np.floor(q_irh).astype(int)
             q_cols.append(q_irh)
 
         # Shape:
@@ -204,9 +205,9 @@ def create_instances(
 
                     for r in range(nR):
 
-                        min_agent = np.argmin(a[:, r])
+                        max_agent = np.argmax(a[:, r])
 
-                        if min_agent == i:
+                        if max_agent == i:
                             sum_q += q[i, r, h]
 
                     R = sum_q
@@ -216,7 +217,7 @@ def create_instances(
                     #     + 0.4 * R
                     Q_ih = ratio * (nR / nN) * 15 + 0.4 * R
 
-                    Q_h.append(int(np.ceil(Q_ih)))
+                    Q_h.append(int(np.floor(Q_ih)))
 
                 Q.append(Q_h)
 
@@ -238,7 +239,7 @@ def create_instances(
 
                     Q_ih = 0.8 * sum_q / nN
 
-                    Q_h.append(int(np.ceil(Q_ih)))
+                    Q_h.append(int(np.floor(Q_ih)))
 
                 Q.append(Q_h)
 
@@ -256,7 +257,14 @@ def create_instances(
         # ------------------------------------------------------------------
 
         # p_r in [0.0, 1.0]
-        p = np.round(np.random.uniform(0.0, 1.0, size=nR), 2).tolist()
+        if probs == "Low":
+            p = np.round(np.random.uniform(0.0, 0.3, size=nR), 2).tolist()
+        elif probs == "Moderate":
+            p = np.round(np.random.uniform(0.3, 0.7, size=nR), 2).tolist()
+        elif probs == "High":
+            p = np.round(np.random.uniform(0.7, 1.0, size=nR), 2).tolist()
+        elif probs == "Mixed":
+            p = np.round(np.random.uniform(0.0, 1.0, size=nR), 2).tolist()
 
         # ------------------------------------------------------------------
         # Generate t_i
@@ -354,108 +362,10 @@ if __name__ == "__main__":
 
     create_instances(
         nN=2,
-        nR=5,
-        nH=3,
         nT=2,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=2,
-        nR=8,
+        nR=27,
         nH=3,
-        nT=2,
+        probs="Low"
         total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=2,
-        nR=11,
-        nH=3,
-        nT=2,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=2,
-        nR=15,
-        nH=3,
-        nT=2,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=3,
-        nR=8,
-        nH=3,
-        nT=3,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=3,
-        nR=10,
-        nH=3,
-        nT=3,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=3,
-        nR=12,
-        nH=3,
-        nT=3,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=3,
-        nR=15,
-        nH=3,
-        nT=3,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=4,
-        nR=8,
-        nH=3,
-        nT=4,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=4,
-        nR=10,
-        nH=3,
-        nT=4,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=4,
-        nR=12,
-        nH=3,
-        nT=4,
-        total=10,
-        inst_type="A",
-    )
-
-    create_instances(
-        nN=4,
-        nR=15,
-        nH=3,
-        nT=4,
-        total=10,
-        inst_type="A",
+        inst_type="C",
     )

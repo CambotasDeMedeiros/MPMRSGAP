@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iomanip>
 #include <sstream>
+#include <cmath>
 #include <stdexcept>
 
 namespace {
@@ -37,6 +38,10 @@ namespace {
         return oss.str();
     }
 
+    std::string num_or_null(double v) {
+        return std::isfinite(v) ? num(v) : std::string("null");
+    }
+
 } // namespace
 
 void write_deterministic_equivalent_results_json(const Instance& instance, const std::string& instance_name,
@@ -52,17 +57,25 @@ void write_deterministic_equivalent_results_json(const Instance& instance, const
 
     out << "{\n";
     out << "  \"instance\": \"" << json_escape(instance_name) << "\",\n";
+    out << "  \"agent_period\": [";
+    for (int i = 0; i < instance.nN; ++i) {
+        out << instance.t[i];
+        if (i + 1 < instance.nN) out << ", ";
+    }
+    out << "],\n";
 
     // No "mrgap" block here -- the deterministic equivalent doesn't use
     // (or need) an MRGAP warm start; see the header comment.
     out << "  \"deterministic_equivalent\": {\n"
         << "    \"feasible\": " << (result.nlbbd_feasible ? "true" : "false") << ",\n"
-        << "    \"objective\": " << num(result.nlbbd_objective) << ",\n"
+        << "    \"optimal\": " << (result.proven_optimal ? "true" : "false") << ",\n"
+        << "    \"time_limit_hit\": " << (result.time_limit_hit ? "true" : "false") << ",\n"
+        << "    \"objective\": " << num_or_null(result.nlbbd_objective) << ",\n"
         << "    \"time_sec\": " << num(result.nlbbd_time_sec) << ",\n"
         << "    \"iterations\": " << result.iterations << ",\n"
-        << "    \"lb\": " << num(result.lb) << ",\n"
-        << "    \"ub\": " << num(result.ub) << ",\n"
-        << "    \"gap\": " << num(result.gap) << "\n"
+        << "    \"lb\": " << num_or_null(result.lb) << ",\n"
+        << "    \"ub\": " << num_or_null(result.ub) << ",\n"
+        << "    \"gap\": " << num_or_null(result.gap) << "\n"
         << "  },\n";
 
     // Assignment (x): sparse list of {job, agent} for x_ir = 1.
@@ -109,7 +122,9 @@ void write_deterministic_equivalent_results_json(const Instance& instance, const
                 for (int r = 0; r < instance.nR; ++r) {
                     if (scen.w[i][j][r] > 0.5) {
                         if (!first_r) out << ", ";
-                        out << "{\"job\": " << r << ", \"from\": " << i << ", \"to\": " << j << "}";
+                        const char* kind = (instance.t[i] == instance.t[j]) ? "peer" : "forward";
+                        out << "{\"job\": " << r << ", \"from\": " << i << ", \"to\": " << j
+                            << ", \"type\": \"" << kind << "\"}";
                         first_r = false;
                     }
                 }

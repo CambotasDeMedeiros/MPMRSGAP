@@ -19,6 +19,9 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\classic_lbbd_results_export.cpp" />
+    <ClCompile Include="src\classic_lbbd_solver.cpp" />
+    <ClCompile Include="src\classic_lbbd_subproblem.cpp" />
     <ClCompile Include="src\deterministic_equivalent.cpp" />
     <ClCompile Include="src\deterministic_equivalent_results_export.cpp" />
     <ClCompile Include="src\ga_heuristic.cpp" />
@@ -39,6 +42,9 @@
     <ClCompile Include="src\tree_solver.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="include\classic_lbbd_results_export.h" />
+    <ClInclude Include="include\classic_lbbd_solver.h" />
+    <ClInclude Include="include\classic_lbbd_subproblem.h" />
     <ClInclude Include="include\constants.h" />
     <ClInclude Include="include\cut_types.h" />
     <ClInclude Include="include\deterministic_equivalent.h" />

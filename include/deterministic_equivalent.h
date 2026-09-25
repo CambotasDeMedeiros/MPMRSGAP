@@ -113,13 +113,18 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <limits>
 
 ILOSTLBEGIN
 
 struct DeterministicEquivalentSolution {
-    bool feasible = false;
-    double objective_value = 0.0;
-    std::vector<std::vector<double>> x;   // x[i][r], rounded to {0,1} within EPS
+    bool feasible = false;               // an incumbent exists (optimal OR time-limited)
+    bool optimal = false;                // CPLEX proved optimality
+    bool time_limit_reached = false;     // CPLEX stopped because of the time limit
+    double objective_value = 0.0;        // incumbent objective (a valid LB, maximization)
+    double best_bound = std::numeric_limits<double>::infinity();  // CPLEX best bound (a valid UB)
+    double mip_gap = std::numeric_limits<double>::infinity();     // CPLEX relative gap (inf if no incumbent)
+    std::vector<std::vector<double>> x;
 
     // One entry per scenario s = 0..num_scenarios()-1 -- the FULL
     // enumerated {0,1}^nR sample space this class solves over (see

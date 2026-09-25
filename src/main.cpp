@@ -32,6 +32,10 @@ int main() {
 	// TO DO:
 	// Update README. 
 	// Update comments
+	// instance "benchmark_2_11_3-2", becomes infeasible in the master problem at round 152.
+	// Implement the LBBD
+	// Add the reassignment decisions in the export of the heuristic
+	// Add the MRGAP to be solved individuallt (no need to export)
 	// 
 	// Improve the cuts:
 
@@ -67,11 +71,11 @@ int main() {
 	// ==================================================
 
 	std::vector<std::string> instance_names = {
-		//"benchmark_2_05_3-1",
-		//"benchmark_2_05_3-2",
-		//"benchmark_2_05_3-3",
-		//"benchmark_2_05_3-4",
-		"benchmark_2_11_3-2",
+		"benchmark_2_05_3-1",
+		"benchmark_2_05_3-2",
+		"benchmark_2_05_3-3",
+		"benchmark_2_05_3-4",
+		"benchmark_2_05_3-5",
 	};
 
 	const bool export_models = false;
@@ -83,8 +87,9 @@ int main() {
 	// Number of threads to use. 1 = fully sequential (use this for timing
 	// benchmarks); 0 = auto (SLURM_CPUS_PER_TASK if set, otherwise all
 	// hardware threads). Drives worker_threads (parallel tree sweep / parallel
-	// GA) and the CPLEX threads of the master problem and the deterministic
-	// equivalent. Subproblem CPLEX threads stay at 1 (see constants.h).
+	// GA / parallel classic-LBBD branch solves) and the CPLEX threads of the
+	// master problem and the deterministic equivalent. Subproblem CPLEX
+	// threads stay at 1 (see constants.h).
 	const int requested_threads = 0;
 	{
 		int t = requested_threads;
@@ -118,7 +123,12 @@ int main() {
 	for (const auto& name : instance_names) {
 		std::cout << "\n========== running instance: " << name << " ==========\n";
 
-		// ===================== NLBBD ===================== 
+		// ===================== MRGAP =====================
+		// used only to verify if an instance admists feasible solution
+		std::cout << "\nMRGAP\n";
+		run_mrgap(name);
+
+		// ===================== NLBBD =====================
 		try {
 			std::cout << "\nNested Logic-Based Benders Decomposition using the Fast-Forward Heuristic - "
 				<< short_name << "\n";
@@ -133,6 +143,17 @@ int main() {
 		}
 		catch (const std::exception& e) {
 			std::cerr << "NLBBD failed for " << name << ": " << e.what() << "\n";
+		}
+
+		// ================ CLASSIC (2-STAGE) LBBD ================
+		try {
+			std::cout << "\nClassic (2-stage) Logic-Based Benders Decomposition\n";
+
+			run_classic_lbbd(name, time_limit_seconds_exact, active_pruning_condition, active_warm_start, export_models);
+
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
 		}
 
 		// ============ DETERMINISTIC EQUIVALENT ============

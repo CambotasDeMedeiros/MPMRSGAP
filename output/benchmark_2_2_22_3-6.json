@@ -1,0 +1,22 @@
+{
+  "instance": "benchmark_2_2_22_3-6",
+  "agent_period": [1, 2],
+  "nlbbd": {
+    "feasible": false,
+    "objective": 0,
+    "time_sec": 0,
+    "iterations": 0,
+    "lb": 0,
+    "ub": 0,
+    "gap": 0
+  },
+  "mrgap": {
+    "feasible": false,
+    "objective": 0,
+    "time_sec": 0
+  },
+  "MPMRSGAP assignment": [],
+  "scenarios": [
+  ],
+  "MRGAP assignment": []
+}

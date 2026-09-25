@@ -85,6 +85,12 @@ void write_heuristic_results_json(const Instance& instance, const std::string& i
 
     out << "{\n";
     out << "  \"instance\": \"" << json_escape(instance_name) << "\",\n";
+    out << "  \"agent_period\": [";
+    for (int i = 0; i < instance.nN; ++i) {
+        out << instance.t[i];
+        if (i + 1 < instance.nN) out << ", ";
+    }
+    out << "],\n";
 
     out << "  \"heuristic\": {\n"
         << "    \"feasible\": " << (result.feasible ? "true" : "false") << ",\n"
