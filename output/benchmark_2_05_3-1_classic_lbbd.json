@@ -4,7 +4,7 @@
   "classic_lbbd": {
     "feasible": true,
     "objective": 187.684,
-    "time_sec": 0.0725496,
+    "time_sec": 0.0407178,
     "iterations": 3,
     "lb": 187.684,
     "ub": 187.684,
@@ -13,7 +13,7 @@
   "mrgap": {
     "feasible": true,
     "objective": 183,
-    "time_sec": 0.0059948
+    "time_sec": 0.0026771
   },
   "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
   "MRGAP assignment": [{"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 3, "agent": 1}]

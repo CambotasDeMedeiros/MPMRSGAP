@@ -68,7 +68,6 @@ int main() {
 	// TO DO:
 	// Update README. 
 	// Update comments
-	// instance "benchmark_2_11_3-2", the DE and the NLBBD return two different values
 	// Add the reassignment decisions in the export of the heuristic and LBBD
 	// 
 	// In NLBBD only branch when there is overassignement.
@@ -84,11 +83,11 @@ int main() {
 	// in instances/<name>.txt. The solver will run all selected methods on each
 	// instance in sequence.
 	std::vector<std::string> instance_names = {
-		"benchmark_2_05_3-1",
+		//"benchmark_2_05_3-1",
 		"benchmark_2_11_3-2",
-		"benchmark_2_05_3-3",
-		"benchmark_2_05_3-4",
-		"benchmark_2_05_3-5",
+		//"benchmark_2_05_3-3",
+		//"benchmark_2_05_3-4",
+		//"benchmark_2_05_3-5",
 	};
 
 	// ---- Solver Option Flags ----

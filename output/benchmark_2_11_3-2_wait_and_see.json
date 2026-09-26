@@ -4,7 +4,7 @@
   "wait_and_see": {
     "feasible": true,
     "expected_value": 437.214832,
-    "time_sec": 98.9994803,
+    "time_sec": 29.9899322,
     "num_scenarios": 2048
   },
   "scenarios": [

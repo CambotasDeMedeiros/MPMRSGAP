@@ -219,6 +219,9 @@ void IndividualWaitAndSee::build() {
     cplex_.extract(model_);
     cplex_.setParam(IloCplex::Param::Advance, 0);
     cplex_.setParam(IloCplex::Param::Threads, master_threads);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
     set_verbose(false);
 
     built_ = true;
@@ -596,6 +599,9 @@ void ExpectedValueProblem::build() {
     cplex_.extract(model_);
     cplex_.setParam(IloCplex::Param::Advance, 0);
     cplex_.setParam(IloCplex::Param::Threads, master_threads);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
     set_verbose(false);
 
     built_ = true;

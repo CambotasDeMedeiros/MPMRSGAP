@@ -240,6 +240,62 @@ def main():
     print(f"Total recomputed Q(DE)    = {total_de:.10f}")
     print(f"Difference                = {total_nlbbd - total_de:.10f}")
     print(f"Scenarios with differing cost: {len(diffs)}")
+    print()
+
+    diffs.sort(key=lambda d: -abs(d[1] - d[2]))
+    print("--- Full detail of every differing scenario ---")
+    for gamma, n_cost, d_cost in diffs:
+        n_re = nlbbd_by_gamma[gamma]["reassignments"]
+        d_re = de_by_gamma[gamma]["reassignments"]
+        print(f"gamma={gamma}")
+        print(f"  NLBBD cost={n_cost:.10f}  reassignments={n_re}")
+        print(f"  DE    cost={d_cost:.10f}  reassignments={d_re}")
+        print(f"  delta={n_cost - d_cost:+.10f}")
+        print()
+
+    # --- Non-anticipativity self-consistency check ------------------
+    # Group scenarios by the "information partition" relevant to agent
+    # 0's own reassignment decisions: the realized materialization of
+    # every job AGENT 0 OWNS (agent 0 "knows" its own jobs' outcomes
+    # immediately; it must NOT know anything about jobs it doesn't own
+    # -- see deterministic_equivalent.h's known_i() derivation). Within
+    # one partition, a model's own chosen w for each of agent 0's own
+    # jobs must be IDENTICAL across every scenario in that partition --
+    # if it isn't, that's a hard non-anticipativity violation in that
+    # model's own reported output.
+    agent0_jobs = sorted(r for r in range(inst["nR"]) if owner[r] == 0)
+
+    def partition_key(gamma):
+        return tuple(gamma[r] for r in agent0_jobs)
+
+    def check_self_consistency(scenarios, label):
+        by_partition = {}
+        for scen in scenarios:
+            key = partition_key(scen["gamma"])
+            # Normalize this scenario's own reassignment decisions to a
+            # hashable, comparable form (job, from, to) -- ignore any
+            # extra fields like "type".
+            decision = tuple(
+                sorted((r["job"], r["from"], r["to"]) for r in scen["reassignments"])
+            )
+            by_partition.setdefault(key, set()).add(decision)
+
+        inconsistent = {k: v for k, v in by_partition.items() if len(v) > 1}
+        print(
+            f"[{label}] {len(by_partition)} distinct agent-0 partitions found; "
+            f"{len(inconsistent)} are INTERNALLY INCONSISTENT (same partition, different w)."
+        )
+        for key, decisions in list(inconsistent.items())[:10]:
+            print(
+                f"  partition (agent0 jobs {agent0_jobs} = {key}) has {len(decisions)} distinct decisions:"
+            )
+            for d in decisions:
+                print(f"    {list(d)}")
+        return inconsistent
+
+    print("=== Non-anticipativity self-consistency check (per model) ===")
+    check_self_consistency(nlbbd_scenarios, "NLBBD")
+    check_self_consistency(de_scenarios, "DE")
 
 
 if __name__ == "__main__":

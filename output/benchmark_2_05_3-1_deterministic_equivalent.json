@@ -6,7 +6,7 @@
     "optimal": true,
     "time_limit_hit": false,
     "objective": 187.684,
-    "time_sec": 0.0349433,
+    "time_sec": 0.0226413,
     "iterations": 1,
     "lb": 187.684,
     "ub": 187.684,

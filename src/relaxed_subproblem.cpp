@@ -204,12 +204,9 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
         cplex_.extract(model_);
         cplex_.setParam(IloCplex::Param::Advance, 0);
         cplex_.setParam(IloCplex::Param::Threads, n_threads);
-        //if (const char* env = std::getenv("SLURM_CPUS_PER_TASK")) {
-        //    const int n = std::atoi(env);
-        //    if (n > 0) {
-        //        cplex_.setParam(IloCplex::Param::Threads, n);
-        //    }
-        //}
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
     }
 }
 

@@ -369,6 +369,9 @@ double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solu
         cplex_.extract(model_);
         cplex_.setParam(IloCplex::Param::Advance, 0);
         cplex_.setParam(IloCplex::Param::Threads, n_threads);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
         if (deadline_.has_value()) {
             const double remaining = std::chrono::duration<double>(*deadline_ - std::chrono::steady_clock::now()).count();
             cplex_.setParam(IloCplex::Param::TimeLimit, remaining > 0.0 ? remaining : 1e-3);

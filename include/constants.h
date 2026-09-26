@@ -5,11 +5,18 @@
 #pragma once
 
 // Zero threshold: any |value| < EPS is treated as zero, and any binary
-// variable value within EPS of 0 or 1 is treated as exactly 0 or 1.
+// variable value within EPS of 0 or 1 is treated as exactly 0 or 1, respectively.
 // Used when reading solver output (rounding near-binary LP/MIP values)
 // and when comparing floating-point quantities elsewhere in the project.
 constexpr double EPS = 1e-6;
 constexpr double gap_tolerance = 1e-6;
+
+// MIP gap CPLEX itself is allowed to stop at, for every CPLEX-based
+// solve in this project. Must stay well below gap_tolerance (the outer
+// convergence/pruning tolerance above), or the outer checks are
+// comparing numbers to a precision the underlying solves don't
+// actually guarantee.
+constexpr double cplex_mip_gap = 1e-9;
 
 // --- Thread settings (set once at startup, see main.cpp; read-only after) ---
 // CPLEX threads for each Subproblem / RelaxedSubproblem. KEEP AT 1 whenever

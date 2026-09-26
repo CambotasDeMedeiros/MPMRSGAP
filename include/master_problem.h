@@ -1,27 +1,3 @@
-// ============================================================================
-// master_problem.h
-// ============================================================================
-// Master problem formulation for Nested Logic-Based Benders Decomposition.
-//
-// The master problem solves the first-stage assignment problem with Benders
-// cuts from recourse subproblems. It incrementally adds cuts, manages the
-// recourse variable theta_0, and supports warm-start from MRGAP.
-//
-// Formulation:
-//   max sum_i sum_r a_ir x_ir - theta_0
-//   s.t. sum_i x_ir = 1,           for each job r
-//        x_ir in {0,1}
-//        theta_0 >= 0
-//        [Benders cuts as they are added]
-//        [Hard last-period capacity if exactly one agent in final period]
-//
-// Key features:
-// - Incremental model building and warm-start
-// - Lazy theta_0 creation (created on first cut reference)
-// - Optional hard capacity constraint for last-period agent
-// - Supports both single and multicut optimality cuts
-// - Feasibility and no-good cuts for infeasible subproblems
-// ============================================================================
 #pragma once
 #include "../include/read_instance.h"
 #include "../include/constants.h"
@@ -34,7 +10,8 @@
 
 ILOSTLBEGIN
 
-// CutTerm, CutSense, CutType, CutInfo shared with Subproblem (cut_types.h).
+// CutTerm, CutSense, CutType, CutInfo now live in cut_types.h, shared
+// with Subproblem (see that header's top comment for why).
 
 // Solution snapshot returned after a successful solve().
 struct MasterSolution {
@@ -44,37 +21,33 @@ struct MasterSolution {
     std::unordered_map<int, double> theta; // theta[k] for every k created so far (empty if none)
 };
 
-// ============================================================================
-// MasterProblem: Master problem of Benders decomposition
-// ============================================================================
 class MasterProblem {
 public:
-    // Constructor: initializes CPLEX environment and stores instance reference.
-    // Note: does NOT build the model; call build() first.
     explicit MasterProblem(const Instance& instance);
     ~MasterProblem();
 
-    // Non-copyable: owns CPLEX environment (IloEnv). Move if needed.
+    // Non-copyable: this class owns a CPLEX environment (IloEnv), which
+    // is not meant to be duplicated. Move it instead if ownership needs
+    // to be transferred.
     MasterProblem(const MasterProblem&) = delete;
     MasterProblem& operator=(const MasterProblem&) = delete;
 
-    // Builds variables, objective, and base constraints. Must be called
-    // exactly once, before the first solve().
+    // Builds variables, objective and the base constraints. Must be
+    // called exactly once, before the first solve().
     //
-    // Variables:
-    //   x[i][r]: assignment of job r to agent i (binary)
-    //   theta_0: recourse cost proxy (continuous, created on first cut)
-    //
-    // Base constraints:
-    //   sum_i x_ir = 1 for each job r (assignment coverage)
-    //   Hard last-period capacity: ONLY when exactly ONE agent has t_i == nT.
-    //     When multiple agents share the last period, they can reallocate
-    //     jobs among themselves (see Subproblem), so a hard per-agent cap
-    //     would unnecessarily rule out feasible solutions. Instead,
-    //     solver_runner.cpp runs a group-level structural pre-check.
-    //
-    // Objective:
-    //   max sum_i sum_r a_ir x_ir - theta_0
+    // Hard, deterministic (gamma == 1) last-period capacity constraint:
+    // only added when EXACTLY ONE agent has t_i == nT. That is the only
+    // configuration in which a last-period agent has zero recourse
+    // options at all (no later period to push jobs to, and -- being the
+    // only one -- no same-period peer to trade with either), so
+    // enforcing its own worst-case demand directly in the master
+    // remains both valid and necessary. When MORE THAN ONE agent shares
+    // the last period, this constraint is deliberately NOT added here:
+    // those agents CAN trade jobs among themselves (see Subproblem's
+    // generalized, period-based, bidirectional-within-a-period
+    // eligibility), so a hard per-agent cap would needlessly rule out
+    // feasible, mutually-compensating assignments. solver_runner.cpp
+    // instead runs a cheap, sound group-level pre-check (see there)
     // before paying for a relaxed-subproblem solve or a full tree
     // sweep, as a safety net for the case no amount of trading among
     // them could help anyway.
