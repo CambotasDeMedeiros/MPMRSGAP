@@ -193,7 +193,9 @@ void DeterministicEquivalent::build() {
     // -- a multi-agent last-period group is left to its own later[]
     // trading, exactly like every other level.
 
-    // ---- Per-scenario eligibility + capacity --------------------------
+
+
+        // ---- Per-scenario eligibility + capacity --------------------------
     for (long long s = 0; s < num_scenarios_; ++s) {
         for (int i = 0; i < nN; ++i) {
             // Eligibility: sum_{j in later[i]} w[s][i][j][r] <= gamma_r^s * x_ir.
@@ -208,6 +210,21 @@ void DeterministicEquivalent::build() {
                     }
                     model_.add(expr <= static_cast<double>(gamma_[s][r]) * x_[i][r]);
                     expr.end();
+
+                    // Disaggregated companion, one row per (j, r) instead
+                    // of one per r: w[s][i][j][r] <= gamma_r^s * x_ir.
+                    // REDUNDANT given the aggregate row just added above
+                    // -- since every w[s][i][j][r] >= 0, each individual
+                    // term is already implied to be <= the sum, which is
+                    // itself already <= gamma_r^s * x_ir. Included anyway
+                    // (on request) for parity with IndividualWaitAndSee /
+                    // ExpectedValueProblem (other_runners.cpp), which
+                    // carry the same disaggregated form. Adds O(nN * nR)
+                    // extra rows per scenario with no effect on the
+                    // feasible region (LP relaxation included).
+                    for (int j : later[i]) {
+                        model_.add(w_[s][i][j][r] <= static_cast<double>(gamma_[s][r]) * x_[i][r]);
+                    }
                 }
             }
 
@@ -247,6 +264,7 @@ void DeterministicEquivalent::build() {
             }
         }
     }
+
 
     // ---- Non-anticipativity -------------------------------------------
     // For every agent i with at least one valid target (later[i]

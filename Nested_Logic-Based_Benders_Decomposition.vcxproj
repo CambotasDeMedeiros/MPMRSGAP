@@ -31,6 +31,8 @@
     <ClCompile Include="src\master_problem.cpp" />
     <ClCompile Include="src\mrgap.cpp" />
     <ClCompile Include="src\ga_mrgap.cpp" />
+    <ClCompile Include="src\other_runners.cpp" />
+    <ClCompile Include="src\other_runners_results_export.cpp" />
     <ClCompile Include="src\read_instance.cpp" />
     <ClCompile Include="src\relaxed_subproblem.cpp" />
     <ClCompile Include="src\results_export.cpp" />
@@ -55,6 +57,8 @@
     <ClInclude Include="include\master_problem.h" />
     <ClInclude Include="include\mrgap.h" />
     <ClInclude Include="include\ga_mrgap.h" />
+    <ClInclude Include="include\other_runners.h" />
+    <ClInclude Include="include\other_runners_results_export.h" />
     <ClInclude Include="include\parallel_for.h" />
     <ClInclude Include="include\read_instance.h" />
     <ClInclude Include="include\relaxed_subproblem.h" />

@@ -1,9 +1,12 @@
 {
   "instance": "benchmark_2_05_3-5",
+  "agent_period": [1, 2],
   "deterministic_equivalent": {
     "feasible": true,
+    "optimal": true,
+    "time_limit_hit": false,
     "objective": 194,
-    "time_sec": 0.0154144,
+    "time_sec": 0.0388903,
     "iterations": 1,
     "lb": 194,
     "ub": 194,

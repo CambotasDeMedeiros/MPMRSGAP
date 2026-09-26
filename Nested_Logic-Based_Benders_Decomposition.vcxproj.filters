@@ -52,6 +52,12 @@
     <Filter Include="Source Files\methods\lbbd">
       <UniqueIdentifier>{d56c7c80-7628-4fdf-86e1-b3692cbdb6b6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\methods\others">
+      <UniqueIdentifier>{c1380b59-f169-4bfe-b91f-a348271ef25f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\methods\others">
+      <UniqueIdentifier>{cda91b12-2fc3-4a6b-b84c-a7f33095d6c3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp">
@@ -116,6 +122,12 @@
     </ClCompile>
     <ClCompile Include="src\classic_lbbd_results_export.cpp">
       <Filter>Source Files\methods\lbbd</Filter>
+    </ClCompile>
+    <ClCompile Include="src\other_runners.cpp">
+      <Filter>Source Files\methods\others</Filter>
+    </ClCompile>
+    <ClCompile Include="src\other_runners_results_export.cpp">
+      <Filter>Source Files\methods\others</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -187,6 +199,12 @@
     </ClInclude>
     <ClInclude Include="include\classic_lbbd_subproblem.h">
       <Filter>Header Files\methods\lbbd</Filter>
+    </ClInclude>
+    <ClInclude Include="include\other_runners.h">
+      <Filter>Header Files\methods\others</Filter>
+    </ClInclude>
+    <ClInclude Include="include\other_runners_results_export.h">
+      <Filter>Header Files\methods\others</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

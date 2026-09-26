@@ -184,8 +184,8 @@ job-materialization scenarios.
   it — that an entire root-to-leaf subtree can never require a
   reassignment, and collapses it into a single zero-cost leaf instead of
   enumerating its branches.
-- **A hard capacity constraint on the last-period agent** (when there is 
-  exactly one) in `MasterProblem` guarantees the master never proposes 
+- **A hard capacity constraint on the last-period agent** (when there is
+  exactly one) in `MasterProblem` guarantees the master never proposes
   an `x*` that is infeasible by construction for that agent.
 - **Incremental CPLEX models.** `MasterProblem`, `Subproblem`, and
   `TreeSolver` build their CPLEX models once and add rows/variables
@@ -210,14 +210,14 @@ job-materialization scenarios.
 
 ### Notation
 
-| Symbol | Meaning |
-| ------ | ------- |
-| `nN, nR, nH, nT` | agents, jobs, resource types, periods |
-| `m_l` | jobs revealed at level `l` (`sum_l m_l = nR`); `m_max = max_l m_l ≤ nR` |
-| `N_tree` | nodes in a fully expanded scenario tree for one `x` |
-| `T_MIP(v)` | worst-case time of one branch-and-bound solve of a MIP with `v` binaries, i.e. `2^O(v)` |
-| `I, R, G, P` | SA iterations, heuristic outer rounds, GA generations, GA population size |
-| `B` | `ga_max_total_backtracks` |
+| Symbol           | Meaning                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| `nN, nR, nH, nT` | agents, jobs, resource types, periods                                                   |
+| `m_l`            | jobs revealed at level `l` (`sum_l m_l = nR`); `m_max = max_l m_l ≤ nR`                 |
+| `N_tree`         | nodes in a fully expanded scenario tree for one `x`                                     |
+| `T_MIP(v)`       | worst-case time of one branch-and-bound solve of a MIP with `v` binaries, i.e. `2^O(v)` |
+| `I, R, G, P`     | SA iterations, heuristic outer rounds, GA generations, GA population size               |
+| `B`              | `ga_max_total_backtracks`                                                               |
 
 Every complexity below is a **worst-case bound**. All three pipelines are
 NP-hard at their core and CPLEX/GA behaviour on real instances is usually far
@@ -239,12 +239,12 @@ on typical instances but not the worst case.
 
 ### Model sizes
 
-| Model | Binary variables | Constraints |
-| ----- | ---------------- | ----------- |
-| `MasterProblem` | `O(nN · nR)` | `O(nR + nH)` base rows, plus one dense `O(nN · nR)` cut per round |
-| `RelaxedSubproblem` | `O(nN · nR)` (`w[i][j][r]` only for `r` owned by `i`, `j` with `t_j ≥ t_i`) | `O(nR + nN · nH)` rows, rebuilt in `O(nN · nR · nH)` per call |
-| `Subproblem` at level `l` | `O(m_l · nN)`, plus `2^{m_{l+1}}` continuous `theta_t` | `O(nN · nH)` rows, plus cuts |
-| `DeterministicEquivalent` | `O(nN · nR + 2^nR · nN² · nR)` | see the DE section |
+| Model                     | Binary variables                                                            | Constraints                                                       |
+| ------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `MasterProblem`           | `O(nN · nR)`                                                                | `O(nR + nH)` base rows, plus one dense `O(nN · nR)` cut per round |
+| `RelaxedSubproblem`       | `O(nN · nR)` (`w[i][j][r]` only for `r` owned by `i`, `j` with `t_j ≥ t_i`) | `O(nR + nN · nH)` rows, rebuilt in `O(nN · nR · nH)` per call     |
+| `Subproblem` at level `l` | `O(m_l · nN)`, plus `2^{m_{l+1}}` continuous `theta_t`                      | `O(nN · nH)` rows, plus cuts                                      |
+| `DeterministicEquivalent` | `O(nN · nR + 2^nR · nN² · nR)`                                              | see the DE section                                                |
 
 ### 1. Nested Logic-Based Benders Decomposition (NLBBD)
 
@@ -255,13 +255,13 @@ iterations is therefore at most the number of assignments,
 
 Per iteration:
 
-| Step | Cost |
-| ---- | ---- |
-| Master solve | `T_M = T_MIP(nN · nR)` |
-| Group pre-check (multi-agent last period) | `O(nN · nR · nH)` |
-| `RelaxedSubproblem` (pruning) | `O(nN · nR · nH) + T_MIP(nN · nR)` per solve |
-| Tree construction | `O(nT · 2^nR · nR · nH)` |
-| Tree sweep | `O(N_tree · σ · T_SP)` |
+| Step                                      | Cost                                         |
+| ----------------------------------------- | -------------------------------------------- |
+| Master solve                              | `T_M = T_MIP(nN · nR)`                       |
+| Group pre-check (multi-agent last period) | `O(nN · nR · nH)`                            |
+| `RelaxedSubproblem` (pruning)             | `O(nN · nR · nH) + T_MIP(nN · nR)` per solve |
+| Tree construction                         | `O(nT · 2^nR · nR · nH)`                     |
+| Tree sweep                                | `O(N_tree · σ · T_SP)`                       |
 
 Here `T_SP = T_MIP(m_max · nN)` is one node solve, and `σ` is the number of
 forward/backward visits of a node. Every visit adds a cut that removes at
@@ -273,7 +273,6 @@ Putting it together:
 T_NLBBD = O( nN^nR · [ T_M + T_relaxed + nT · 2^nR · σ · T_SP ] )
 = 2^O(nN · nR)
 
-
 - For fixed `nN` this is `2^O(nR)`: single-exponential in the number of jobs.
 - The exact, solver-independent term is `2^nR`, the tree size.
   `aggregate_trivial_paths`, the trivial/degenerate `Subproblem` fast paths
@@ -283,13 +282,13 @@ T_NLBBD = O( nN^nR · [ T_M + T_relaxed + nT · 2^nR · σ · T_SP ] )
 
 The DE enumerates the full sample space `{0,1}^nR` explicitly.
 
-| Component | Count |
-| --------- | ----- |
-| Scenarios | `2^nR` |
-| Binary variables | `O(nN · nR + 2^nR · nN² · nR)` (`w[s][i][j][r]` for all `r`, as `x` is a variable) |
-| Eligibility constraints | `O(2^nR · nN · nR)` |
-| Capacity constraints | `O(2^nR · nN · nH)`, each with `O(nN · nR)` terms |
-| Non-anticipativity constraints | `O(2^nR · nN² · nR²)`, with `O(nN)` terms each |
+| Component                      | Count                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| Scenarios                      | `2^nR`                                                                             |
+| Binary variables               | `O(nN · nR + 2^nR · nN² · nR)` (`w[s][i][j][r]` for all `r`, as `x` is a variable) |
+| Eligibility constraints        | `O(2^nR · nN · nR)`                                                                |
+| Capacity constraints           | `O(2^nR · nN · nH)`, each with `O(nN · nR)` terms                                  |
+| Non-anticipativity constraints | `O(2^nR · nN² · nR²)`, with `O(nN)` terms each                                     |
 
 - Model size and build time: `Θ(2^nR · nN³ · nR²)` nonzeros in the worst case.
 - Solve time: a single MIP with `v = O(2^nR · nN² · nR)` binaries,
@@ -308,12 +307,12 @@ repair/local-search pass (shift is `O(n·m·k)`, swap is `O(n²·k)`). With the
 default constants (`max_m`, `max_k`, local-search passes) treated as
 constants, one local GA run costs `C_GA = O(G · P · C_ind)`.
 
-| Stage | Cost |
-| ----- | ---- |
-| Initial incumbent (`solve_mrgap_ga`, whole instance, `n = nR`, `m = nN`) | `O(G₀ · P₀ · (nR² · nH + nR · nN · nH))` |
-| SA (per round) | `O(I · (nN · nR + T_relaxed))`; a cache hit costs `O(nR)` (hash lookup) |
-| GA recourse estimate of one `x` | `O(B · N_tree · C_GA)` worst case |
-| Outer loop | `R ≤ max_outer_rounds` rounds, at most one recourse evaluation each |
+| Stage                                                                    | Cost                                                                    |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Initial incumbent (`solve_mrgap_ga`, whole instance, `n = nR`, `m = nN`) | `O(G₀ · P₀ · (nR² · nH + nR · nN · nH))`                                |
+| SA (per round)                                                           | `O(I · (nN · nR + T_relaxed))`; a cache hit costs `O(nR)` (hash lookup) |
+| GA recourse estimate of one `x`                                          | `O(B · N_tree · C_GA)` worst case                                       |
+| Outer loop                                                               | `R ≤ max_outer_rounds` rounds, at most one recourse evaluation each     |
 
 `B` is the number of restarts of the forward sweep, one per backtrack event.
 Each restart re-solves only the culprit's descendants; with no backtracking the
@@ -321,27 +320,27 @@ cost is `O(N_tree · C_GA)`. `T_relaxed = T_MIP(nN · nR)` is a small MIP but
 still exponential in the worst case.
 
 T_heur = O( T_MRGAP-GA
-+ R · [ I · (nN · nR + T_relaxed)
-+ B · nT · 2^nR · C_GA ] )
 
+- R · [ I · (nN · nR + T_relaxed)
+- B · nT · 2^nR · C_GA ] )
 
-- The heuristic removes the outer Benders loop (`nN^nR` rounds) and every
+* The heuristic removes the outer Benders loop (`nN^nR` rounds) and every
   per-node MIP, but **not** the `2^nR` scenario tree, which the GA still
   walks node by node. It is therefore still exponential in `nR` unless
   `aggregate_trivial_paths` collapses most of the tree.
-- Everything else is polynomial: for fixed `R, I, G, P, B` and the tree size
+* Everything else is polynomial: for fixed `R, I, G, P, B` and the tree size
   `N_tree`, the cost is `O(N_tree · poly(nN, nR, nH))` plus the `I · T_relaxed`
   term coming from the SA's relaxed MIPs.
-- The recourse cache holds at most `R` entries of size `O(nR)`, so
+* The recourse cache holds at most `R` entries of size `O(nR)`, so
   its memory cost is `O(R · nR)`.
 
 ### Summary
 
-| Method | Time (worst case) | Dominant driver |
-| ------ | ----------------- | --------------- |
-| NLBBD | `2^O(nN · nR)` (`2^O(nR)` for fixed `nN`) | `nN^nR` Benders rounds × `2^nR`-node tree × node MIPs |
-| DE | `2^O(2^nR · nN² · nR)` solve; `Θ(2^nR · nN³ · nR²)` size | explicit `2^nR` scenarios + non-anticipativity |
-| Heuristic | `O(R · (I · T_relaxed + B · nT · 2^nR · C_GA))` | `2^nR` tree walked by the GA; no outer Benders loop |
+| Method    | Time (worst case)                                        | Dominant driver                                       |
+| --------- | -------------------------------------------------------- | ----------------------------------------------------- |
+| NLBBD     | `2^O(nN · nR)` (`2^O(nR)` for fixed `nN`)                | `nN^nR` Benders rounds × `2^nR`-node tree × node MIPs |
+| DE        | `2^O(2^nR · nN² · nR)` solve; `Θ(2^nR · nN³ · nR²)` size | explicit `2^nR` scenarios + non-anticipativity        |
+| Heuristic | `O(R · (I · T_relaxed + B · nT · 2^nR · C_GA))`          | `2^nR` tree walked by the GA; no outer Benders loop   |
 
 ---
 
@@ -516,12 +515,12 @@ run.
 
 ### Configuration options (top of `main.cpp`)
 
-| Option                    | Default | Effect                                                                                                                                                                                                                                        |
-| ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `time_limit_seconds`      | `0.0`   | Wall-clock budget for the entire Nested-LBBD loop, per instance. `<= 0.0` means unlimited. This is a coarse, loop-boundary check (see `solver_runner.h`) rather than a hard per-solve CPLEX cutoff.                                           |
-| `active_pruning_condition`| `true`  | Activates the relaxed_subproblem loop                                                                                                                                                                                                         |
-| `active_warm_start`       | `true`  | Activates the MRGAP solution as the initial LB of the problem                                                                                                                                                                                 |
-| `export_models`           | `false` | Dumps every master/relaxed-subproblem/subproblem model built during the run to `.lp` files in `output/` each round, for debugging.                                                                                                            |
+| Option                     | Default | Effect                                                                                                                                                                                              |
+| -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `time_limit_seconds`       | `0.0`   | Wall-clock budget for the entire Nested-LBBD loop, per instance. `<= 0.0` means unlimited. This is a coarse, loop-boundary check (see `solver_runner.h`) rather than a hard per-solve CPLEX cutoff. |
+| `active_pruning_condition` | `true`  | Activates the relaxed_subproblem loop                                                                                                                                                               |
+| `active_warm_start`        | `true`  | Activates the MRGAP solution as the initial LB of the problem                                                                                                                                       |
+| `export_models`            | `false` | Dumps every master/relaxed-subproblem/subproblem model built during the run to `.lp` files in `output/` each round, for debugging.                                                                  |
 
 Each run also writes a JSON summary to `output/<instance_name>.json`
 (assignment, per-scenario reassignments, objective/LB/UB/gap, timings — see
@@ -569,3 +568,81 @@ This code accompanies a manuscript currently under peer review (see
 ---
 
 _Last edit: 24/09/2026 by Duarte Cambotas De Medeiros_
+
+# Classic (2-stage) LBBD benchmark
+
+This adds a "classic" Logic-Based Benders Decomposition counterpart to the
+existing Nested LBBD (NLBBD), for benchmarking one against the other on the
+same instances.
+
+## The one algorithmic difference
+
+**NLBBD** (`subproblem.h` / `tree_solver.h`) decomposes the recourse
+recursively, one period at a time: every scenario-tree node gets its own
+small CPLEX model, and adjacent levels are tied together by Benders cuts in
+a level-synchronized forward/backward sweep.
+
+**Classic LBBD** decomposes only _once_ — master vs. recourse — but the
+recourse naturally splits into one independent subtree per **level-0
+branch** (period 1's own job-materialization realization), since these
+subtrees share nothing once `x` is fixed. So each level-0 branch's _entire_
+remaining scenario subtree (periods 2..nT, fully enumerated) is solved as
+**one monolithic MIP** — no further Benders nesting inside it. This is
+exactly "collapsing the tree into the nodes in the first level."
+
+Concretely: instead of a Subproblem per scenario-tree node tied together by
+cuts, `LevelZeroSubproblem` puts every node of one branch's subtree into a
+single CPLEX model, with real (not exogenous/fixed) linear terms connecting
+an ancestor node's outbound `w` to a descendant node's inbound capacity.
+Solving that one MIP gives the _exact_ recourse cost of the whole branch in
+one shot.
+
+## New files
+
+| File                                 | Purpose                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `classic_lbbd_subproblem.h/.cpp`     | `LevelZeroSubproblem`: the monolithic per-branch MIP.                                                                                                                                                                                                                                                                                    |
+| `classic_lbbd_solver.h/.cpp`         | `ClassicLBBDSolver`: solves every level-0 branch in parallel (`parallel_for`/`worker_threads`, same as `TreeSolver`), sums their costs into `Q(x*)`.                                                                                                                                                                                     |
+| `classic_lbbd_runner.h/.cpp`         | `run_classic_lbbd(...)`: the outer Benders loop — same signature, same MRGAP warm start, same `RelaxedSubproblem` pruning loop, same last-period-group pre-check, same feasibility/multicut-optimality cut conventions as `run_nested_lbbd`. Only the recourse-evaluation step is swapped (`ClassicLBBDSolver` instead of `TreeSolver`). |
+| `classic_lbbd_results_export.h/.cpp` | Writes `output/<instance>_classic_lbbd.json` (same shape as `results_export.h`'s output, minus the per-scenario `scenarios` block — see the header comment for why).                                                                                                                                                                     |
+
+## What's parity, what's deliberately different
+
+Kept identical to NLBBD, by design, for a fair comparison:
+
+- Same `MasterProblem` class, same MRGAP warm start (`solve_mrgap`), same
+  `RelaxedSubproblem` pruning loop before ever paying for a real recourse
+  evaluation, same last-period multi-agent group structural pre-check.
+- Same cut types: no-good feasibility cuts, and one optimality cut per
+  level-0 branch (multicut) plus one aggregate cut, exactly mirroring
+  `solver_runner.cpp`'s own multicut section.
+- Same multithreading philosophy: independent work items (level-0 branches
+  here, tree-level nodes in NLBBD) solved via `parallel_for`/`worker_threads`;
+  each individual CPLEX model uses `n_threads == 1` internally.
+- Same time-limit checkpoints and `<= 0.0` = unlimited convention.
+- Optional trivial-subtree aggregation (`set_aggregate_trivial_paths`,
+  on by default), using the identical "trivial_prefix / suffix_safe"
+  argument already used in `TreeSolver` and `ga_recourse::RecourseEstimator`.
+
+Deliberately different (and unavoidable, given the algorithm):
+
+- Each `LevelZeroSubproblem` is exponential in the _remaining_ jobs (periods
+  after the branch's own period), same as `DeterministicEquivalent` is
+  exponential in _all_ jobs — so classic LBBD is expected to scale far worse
+  than NLBBD on non-trivial instances. That's the point of the benchmark.
+- No per-scenario `w` reassignment report in the JSON output (see
+  `classic_lbbd_results_export.h`'s header comment) — only the summary
+  (objective/LB/UB/gap/time) and the winning assignment `x`.
+
+## Wiring it in
+
+`main.cpp` has been updated with a `run_classic_lbbd_benchmark` flag (on by
+default) that calls `run_classic_lbbd(...)` right after `run_nested_lbbd(...)`
+for each instance, with the exact same `time_limit_seconds` /
+`active_pruning_condition` / `active_warm_start` / `export_models` values.
+Turn it off (or lower `time_limit_seconds_classic_lbbd`) for instances where
+the exponential blow-up per branch makes it impractical.
+
+Drop the eight new files into your `include/` and `src/` folders (headers vs.
+`.cpp`s, matching the existing project layout) and add the two new `.cpp`
+files to your build.

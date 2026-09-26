@@ -1,0 +1,15 @@
+{
+  "instance": "benchmark_2_05_3-1",
+  "agent_period": [1, 2],
+  "expected_value": {
+    "feasible": true,
+    "optimal": true,
+    "time_limit_reached": false,
+    "objective": 188,
+    "best_bound": 188,
+    "mip_gap": 0,
+    "time_sec": 0.008015
+  },
+  "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+  "reassignments": []
+}

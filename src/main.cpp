@@ -1,6 +1,7 @@
 // Nested_Logic-Based_Benders_Decomposition.cpp : This file contains the 'main' function. Program execution begins and ends there.
 #include "../include/solver_runner.h"
 #include "../include/heuristic_runner.h"
+#include "../include/other_runners.h"
 #include <vector>
 #include <string>
 #include <iostream>
@@ -32,10 +33,10 @@ int main() {
 	// TO DO:
 	// Update README. 
 	// Update comments
-	// instance "benchmark_2_11_3-2", becomes infeasible in the master problem at round 152.
-	// Implement the LBBD
-	// Add the reassignment decisions in the export of the heuristic
-	// Add the MRGAP to be solved individuallt (no need to export)
+	// instance "benchmark_2_11_3-2", the DE and the NLBBD return two different values
+	// Add the reassignment decisions in the export of the heuristic and LBBD
+	// 
+	// In NLBBD only branch when there is overassignement.
 	// 
 	// Improve the cuts:
 
@@ -72,7 +73,7 @@ int main() {
 
 	std::vector<std::string> instance_names = {
 		"benchmark_2_05_3-1",
-		"benchmark_2_05_3-2",
+		"benchmark_2_11_3-2",
 		"benchmark_2_05_3-3",
 		"benchmark_2_05_3-4",
 		"benchmark_2_05_3-5",
@@ -125,13 +126,33 @@ int main() {
 
 		// ===================== MRGAP =====================
 		// used only to verify if an instance admists feasible solution
-		std::cout << "\nMRGAP\n";
-		run_mrgap(name);
+		/*std::cout << "\nMRGAP\n";
+		run_mrgap(name);*/
+
+		// ================= Wait And See =================
+		try {
+			std::cout << "\n\n=== nWait and See ===\n";
+
+			run_wait_and_see(name, 0.0, export_models);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "WS failed for " << name << ": " << e.what() << "\n";
+		}
+
+		// ============ Expected Value Problem ============
+		try {
+			std::cout << "\n\n=== Expected Value Problem ===\n";
+
+			run_expected_value_problem(name, 0.0, export_models);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "EVP failed for " << name << ": " << e.what() << "\n";
+		}
 
 		// ===================== NLBBD =====================
 		try {
-			std::cout << "\nNested Logic-Based Benders Decomposition using the Fast-Forward Heuristic - "
-				<< short_name << "\n";
+			std::cout << "\n\n=== Nested Logic-Based Benders Decomposition using the Fast-Forward Heuristic - "
+				<< short_name << " ===\n";
 
 			run_nested_lbbd(
 				name,
@@ -145,12 +166,12 @@ int main() {
 			std::cerr << "NLBBD failed for " << name << ": " << e.what() << "\n";
 		}
 
-		// ================ CLASSIC (2-STAGE) LBBD ================
+		// ================= CLASSIC LBBD =================
 		try {
-			std::cout << "\nClassic (2-stage) Logic-Based Benders Decomposition\n";
-
+			std::cout << "\n\n=== Classic Logic-Based Benders Decomposition ===\n";
+		
 			run_classic_lbbd(name, time_limit_seconds_exact, active_pruning_condition, active_warm_start, export_models);
-
+		
 		}
 		catch (const std::exception& e) {
 			std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
@@ -158,7 +179,7 @@ int main() {
 
 		// ============ DETERMINISTIC EQUIVALENT ============
 		try {
-			std::cout << "\nDeterministic Equivalent\n";
+			std::cout << "\n\n=== Deterministic Equivalent ===\n";
 			run_deterministic_equivalent(name, time_limit_seconds_exact);
 		}
 		catch (const std::exception& e) {
@@ -168,7 +189,7 @@ int main() {
 
 		// ================ HEURISTIC SOLVER ================
 		try {
-			std::cout << "\nHeuristic\n";
+			std::cout << "\n\n=== Heuristic ===\n";
 			run_heuristic(
 				name,
 				HeuristicRunnerParams(),

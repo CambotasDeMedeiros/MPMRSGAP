@@ -94,7 +94,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 // is left empty (see classic_lbbd_results_export.h for why).
 int run_classic_lbbd(const std::string& instance_name, const double time_limit_seconds,
     const bool active_pruning_condition, const bool active_warm_start,
-    const bool export_models, RunResult* out_result = nullptr)
+    const bool export_models, RunResult* out_result = nullptr);
 
 // Runs the full Deterministic Equivalent algorithm for the instance named
 // `instance_name` (read via read_instance(), same "instances/<name>.txt"

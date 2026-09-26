@@ -347,6 +347,9 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 
             iteration++;
             ok = master.solve();
+            //if (iteration >= 151) {
+            //    master.export_model("output/master_round_" + std::to_string(iteration) + ".lp");
+            //}
             if (!ok) {
                 std::cerr << "Master problem became infeasible at round " << iteration
                     << " while pruning (every remaining x* is dominated or infeasible).\n";
@@ -396,10 +399,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             // cut added up to and including the previous round).
             master.export_model("output/master_round_" + std::to_string(iteration) + ".lp");
         }
-
-        //if (iteration >= 151) {
-        //    master.export_model("output/master_round_" + std::to_string(iteration) + ".lp");
-        //}
         if (master.converged) {
             have_best = true;   // the incumbent best_x is still valid, no need to re-evaluate it
             break;
@@ -420,7 +419,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         tree.build_levels();
 
         TreeSolver solver(inst, tree);
-        solver.set_aggregate_trivial_paths(true);
+        solver.set_aggregate_trivial_paths(false);
         if (time_limit_seconds > 0.0) {
             solver.set_deadline(nlbbd_start_time +
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
@@ -584,7 +583,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         }
 
         //std::cout << "  -> total expected recourse cost from the tree = " << recourse_cost << "\n";
-        master.add_optimality_cut(0, recourse_cost, sol->x);
+        //master.add_optimality_cut(0, recourse_cost, sol->x);
     }
 
     // Inspect the provenance of every cut added, e.g. for logging.
@@ -922,6 +921,11 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 << "\n[classic_lbbd] Iteration " << iteration
                 << " | LB = " << master.LB
                 << ", UB = " << master.UB
+                << " | Gap = "
+                << (master.LB > -std::numeric_limits<double>::infinity()
+                    ? (master.UB - master.LB) / std::abs(master.LB) * 100.0
+                    : std::numeric_limits<double>::infinity())
+                << "% "
                 << (master.converged ? "  (converged)" : "")
                 << "\n\n";
 
@@ -996,7 +1000,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         // Aggregate cut for the whole tree, same convention as
         // run_nested_lbbd (also on theta_0 -- harmless redundancy with
         // the k=0 branch cut above, both are valid lower bounds).
-        master.add_optimality_cut(0, recourse_cost, sol->x);
+        //master.add_optimality_cut(0, recourse_cost, sol->x);
     }
 
     const auto end_time = std::chrono::steady_clock::now();

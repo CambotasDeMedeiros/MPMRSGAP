@@ -418,7 +418,7 @@ void TreeSolver::process_backward(int level_index) {
                 continue;
             }
             if (child->get_solution().feasible) {
-                sp.add_optimality_cut(t, child->get_objective_value(), child->get_solution().w);
+                sp.add_optimality_cut(t, child->get_objective_value(), sp.get_solution().w);
             }
             else {
                 any_child_unresolved = true;   // its no-good cut was already added to sp in process_forward
