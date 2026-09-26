@@ -1,22 +1,62 @@
 # MPMRSGAP: Nested Logic-Based Benders Decomposition
 
-A C++/CPLEX implementation of a **Nested Logic-Based Benders Decomposition
-(NLBBD)** algorithm (using the Fast Forward heuristic) for the
-**Multi-Period Multi-Resource Stochastic Generalized Assignment Problem
-(MPMRSGAP)**.
+A C++/CPLEX implementation of a **Nested Logic-Based Benders Decomposition (NLBBD)** 
+algorithm (using the Fast Forward heuristic) for the **Multi-Period Multi-Resource 
+Stochastic Generalized Assignment Problem (MPMRSGAP)**.
 
-A heuristic approach based on **Simulated Annealing** for solving the master
-problems and a **Genetic Algorithm** for solving the subproblems is also
-implemented, using the same branching strategy as the NLBBD algorithm.
+## Overview
 
-Jobs are assigned to agents up front, but each job only "materializes" (actually
-needs to be done) with some probability, revealed period by period depending on
-the agent it was assigned to. If an agent's realized workload exceeds its
-capacity, jobs already assigned to it can be reassigned ("reallocated") to
-agents active in later periods, at a cost. The algorithm decomposes the
-resulting multi-stage stochastic combinatorial optimization problem into a
-**master assignment problem** and a **scenario tree of recourse subproblems**,
-connected by combinatorial Benders cuts.
+This project provides an exact optimization solver for complex multi-stage stochastic 
+combinatorial assignment problems. It includes:
+
+- **Nested Logic-Based Benders Decomposition (NLBBD)**: An exact algorithm that 
+  decomposes the stochastic problem into a master assignment problem and a scenario 
+  tree of recourse subproblems.
+- **Classic Logic-Based Benders Decomposition (LBBD)**: A 2-stage variant for comparison.
+- **Deterministic Equivalent (DE)**: A monolithic MIP solving the full stochastic problem.
+- **Heuristic Solver**: A hybrid approach using **Simulated Annealing** for the master 
+  problem and a **Genetic Algorithm** for subproblems, applying the same branching 
+  strategy as NLBBD.
+
+## Problem Description
+
+### Mathematical Model
+
+**Multi-Period Multi-Resource Stochastic Generalized Assignment Problem (MPMRSGAP)**
+
+Jobs must be assigned to agents up front (first-stage decision), but each job only 
+"materializes" (needs to be executed) with some probability, revealed period by period 
+based on the agent it was assigned to. If an agent's realized workload exceeds its 
+capacity, jobs can be reassigned ("reallocated") to other agents in later periods, 
+incurring a cost. The objective is to maximize expected profit (assignment revenue 
+minus expected recourse cost).
+
+### Problem Parameters
+
+- **nN**: number of agents
+- **nR**: number of jobs  
+- **nH**: number of resource types
+- **nT**: number of time periods
+- `t_i`: period in which agent `i` starts operating
+- `p_r`: probability that job `r` materializes (Bernoulli, independent)
+- `a[i][r]`: revenue of assigning job `r` to agent `i`
+- `q[i][h][r]`: resource-`h` consumption if job `r` is done by agent `i`
+- `Q[i][h]`: capacity of agent `i` for resource `h`
+- `c[i][j][r]`: cost of reassigning job `r` from agent `i` to agent `j`
+
+### Decision Variables
+
+- **First-stage**: `x[i][r] ∈ {0,1}` — assign job `r` to agent `i` 
+  (constraint: exactly one agent per job: `sum_i x_ir = 1`)
+- **Second-stage (per scenario)**: `w[i][j][r] ∈ {0,1}` — reassign job `r` from agent `i` 
+  to agent `j` if needed to respect `j`'s realized capacity
+
+### Objective
+
+Maximize expected profit = first-stage revenue minus expected recourse cost, 
+evaluated over the full tree of job-materialization scenarios.
+
+## Research Paper
 
 This code accompanies the following manuscript (submitted):
 
@@ -26,47 +66,181 @@ This code accompanies the following manuscript (submitted):
 
 ---
 
-## Problem overview
+## Core Assumptions and Constraints
 
-- **nN** agents, **nR** jobs, **nH** resource types, **nT** periods.
-- Each agent `i` starts operating at period `t_i`.
-- Each job `r` materializes with probability `p_r` (Bernoulli, independent).
-- `a[i][r]`: revenue of assigning job `r` to agent `i`.
-- `q[i][h][r]`: resource-`h` consumption if job `r` is done by agent `i`.
-- `Q[i][h]`: agent `i`'s capacity for resource `h`.
-- `c[i][j][r]`: cost of reassigning job `r` from agent `i` to agent `j`.
+The current implementation requires the following for validity:
 
-**First-stage decision:** `x[i][r] ∈ {0,1}` — assign job `r` to agent `i`
-(`sum_i x_ir = 1` for every job).
+### Agent Distribution Constraints
 
-**Second-stage (recourse) decision, per scenario:** `w[i][j][r] ∈ {0,1}` —
-reassign job `r` (originally given to `i`) to a later agent `j`, if needed to
-respect `j`'s realized capacity.
+1. Agents, in the instance file, *MUST* be sorted in non-decreasing order of starting period (t_i)
 
-**Objective:** maximize expected profit = first-stage revenue minus the
-expected cost of reassignments (recourse), evaluated over the full tree of
-job-materialization scenarios.
 
-### Core assumptions
+### Instance File Format
 
-- **One agent per period.** If more than one agent is active in the same
-  period, the model is not valid as-is: the `w` reallocation variables were
-  not designed for that case (see `Subproblem`'s one-agent-per-level
-  assumption). Supporting multiple agents per period requires changes to the
-  code itself, not just the instance data — specifically, allowing `w` to
-  equal one between two agents that start in the _same_ period, not just
-  strictly-later ones.
-- **One agent in the last period.** If more than one agent has `t_i == nT`,
-  the model is likewise not valid as-is. Handling that case requires a manual
-  reformulation — e.g. introducing a decision variable that discards any
-  solution where every last-period agent is overassigned (in at least one
-  resource type) — rather than a simple configuration change. Possibly, when
-  the master problem returns a solution where all agents in the last period
-  are overassigned, we immediatly discard it.
+Instances are stored in `instances/<name>.txt` format. The solver automatically:
+- Validates agent period ordering
+- Checks single-last-period assumption
+- Provides warnings or errors if assumptions are violated
 
 ---
 
-## Algorithmic architecture
+## Installation and Setup
+
+### Prerequisites
+
+- **C++17** or later compiler (MSVC 2019+, GCC 9+, Clang 10+)
+- **IBM CPLEX Optimization Studio** (version 12.9 or later, tested with 20.1)
+  - Set environment variable `CPLEX_DIR` to your CPLEX installation root
+  - Alternatively, update project include/library paths in the build configuration
+- **CMake** 3.16+ (optional, for build automation)
+- **Windows/Linux/macOS** (project uses cross-platform C++ and CPLEX)
+
+### Installation Steps
+
+#### 1. Clone the Repository
+
+```bash
+git clone https://github.com/CambotasDeMedeiros/MPMRSGAP_NLBBD.git
+cd MPMRSGAP_NLBBD
+```
+
+#### 2. Configure CPLEX
+
+**Windows (MSVC):**
+Set the environment variable `CPLEX_DIR` to your CPLEX installation directory:
+```cmd
+setx CPLEX_DIR "C:\Program Files\IBM\ILOG\CPLEX_Studio201"
+```
+Then rebuild the solution.
+
+**Linux/macOS:**
+```bash
+export CPLEX_DIR=/opt/ibm/ILOG/CPLEX_Studio201
+export LD_LIBRARY_PATH=$CPLEX_DIR/cplex/bin/x86-64_linux:$LD_LIBRARY_PATH
+```
+
+#### 3. Build the Project
+
+**Using Visual Studio (Windows):**
+1. Open `Nested_Logic-Based_Benders_Decomposition.vcxproj` in Visual Studio 2019+
+2. Select Release or Debug configuration
+3. Build (Ctrl+Shift+B)
+
+**Using CMake (Cross-platform):**
+```bash
+mkdir build && cd build
+cmake ..
+cmake --build . --config Release
+```
+
+#### 4. Verify Installation
+
+Run the built executable:
+```bash
+# Windows
+.\build\Release\Nested_Logic-Based_Benders_Decomposition.exe
+
+# Linux/macOS
+./build/Nested_Logic-Based_Benders_Decomposition
+```
+
+Expected output: Solver runs on instances defined in `main.cpp` and generates `.json` 
+result files in the `output/` directory.
+
+---
+
+## Usage
+
+### Running the Solver
+
+#### Quick Start
+
+The solver is configured in `src/main.cpp`. Edit the following settings:
+
+```cpp
+std::vector<std::string> instance_names = {
+    "benchmark_2_05_3-1",
+    "benchmark_2_11_3-2",
+    // ... more instance names
+};
+
+const bool export_models = false;           // Export CPLEX .lp files for debugging
+const bool active_pruning_condition = true; // Enable relaxed-subproblem pruning
+const bool active_warm_start = true;        // Warm-start from MRGAP solution
+const double time_limit_seconds_exact = 60 * 60 * 3;  // 3-hour limit for exact solvers
+const double time_limit_seconds_heuristic = 60 * 10;  // 10-minute limit for heuristic
+const int requested_threads = 0;            // 0 = auto-detect; N > 0 = use N threads
+```
+
+Then build and run:
+
+```bash
+./Nested_Logic-Based_Benders_Decomposition
+```
+
+#### Configuration Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `export_models` | bool | false | Export CPLEX models (`.lp` files) to `output/` for inspection and debugging |
+| `active_pruning_condition` | bool | true | Enable pruning via RelaxedSubproblem bounds; when false, skips to full tree solve |
+| `active_warm_start` | bool | true | Warm-start master problem with MRGAP solution; when false, starts from scratch |
+| `time_limit_seconds_exact` | double | 3 hours | Wall-clock time budget for exact solvers (NLBBD, Classic LBBD, Deterministic Equivalent) |
+| `time_limit_seconds_heuristic` | double | 10 min | Wall-clock time budget for heuristic solver |
+| `requested_threads` | int | 0 | Thread count (0 = auto-detect; respects `SLURM_CPUS_PER_TASK` if set) |
+
+#### Instance Files
+
+Place problem instances in `instances/<name>.txt`. Each instance file must:
+- Define agents (sorted by starting period)
+- Define jobs with materialization probabilities
+- Specify resources and capacities
+- Include assignment revenues and reallocation costs
+
+See existing benchmark instances for format examples.
+
+### Output
+
+The solver generates:
+
+1. **Console Output**: Algorithm progress, timings, bounds, and final solution details
+   - Master problem lower/upper bounds
+   - Pruning statistics
+   - Per-scenario recourse costs
+   - Final objective value and solution
+
+2. **Result Files**: `output/<instance_name>.json` containing:
+   - Problem parameters (nN, nR, nH, nT)
+   - Algorithm feasibility and optimality status
+   - Objective value, LB/UB, optimality gap
+   - Final assignment (first-stage x values)
+   - Per-scenario resource usage and reassignment decisions
+   - Timing breakdown (MRGAP, master iterations, tree solves, total)
+   - Algorithm-specific metrics (Benders cuts added, pruning events, etc.)
+
+3. **Model Files** (if `export_models=true`): `.lp` files for manual inspection
+   - Master problem: `master_<iteration>.lp`
+   - Relaxed subproblem: `relaxed_<iteration>.lp`
+   - Tree nodes: `subproblem_level_<l>_node_<id>.lp`
+
+### Example: Running a Single Instance
+
+```cpp
+// In src/main.cpp, replace the instance_names vector with:
+std::vector<std::string> instance_names = {"benchmark_2_05_3-1"};
+
+// Build and run
+./build/Release/Nested_Logic-Based_Benders_Decomposition
+
+// Check output:
+cat output/benchmark_2_05_3-1.json  # Detailed results
+```
+
+---
+
+## Algorithm Architecture
+
+### High-Level Flow
 
 ```
    main.cpp: for each instance name -> run_nested_lbbd(...)   [solver_runner.h/.cpp]
@@ -78,131 +252,135 @@ job-materialization scenarios.
                                  │ x*
                                  ▼
                    ┌─────────────────────────────┐
-   cheap bound ───► │      RelaxedSubproblem      │  (pruning gate before
-   (aggregated,     │  "everything materializes"  │   paying for a full tree
-    all-jobs-1)      │        single MIP          │   solve)
+   cheap bound ───► │      RelaxedSubproblem      │  (pruning gate)
+   (aggregated,     │  "all jobs materialize"     │  before full
+    all-jobs-1)      │        single MIP          │  tree solve
                    └─────────────────────────────┘
                                  │ survives pruning
                                  ▼
                        ┌───────────────────┐
-                       │   ScenarioTree     │  (levels = periods,
-                       │  (x*-dependent)    │   branches = job realizations)
+                       │   ScenarioTree     │  levels = periods,
+                       │  (x*-dependent)    │  branches = job realizations
                        └─────────┬──────────┘
                                  ▼
                        ┌───────────────────┐
-                       │    TreeSolver      │  level-synchronized
-                       │  (forward/backward │  forward/backward sweep of
-                       │      sweep)        │  per-node Subproblems
+                       │    TreeSolver      │  nested forward/backward
+                       │  (forward/backward │  sweep of per-node
+                       │      sweep)        │  Subproblems
                        └─────────┬──────────┘
                                  │ recourse cost Q(x*)
                                  ▼
-                     back to MasterProblem as an
-                     optimality cut on theta_0
+               Add Benders cut to MasterProblem
+               (optimality or no-good feasibility)
+                         │
+                         └────────────────────┐
+                                              ▼
+                  (loop until convergence or time limit)
 
-                                 │  (loop until UB - LB <= gap_tolerance,
-                                 │   or run out of candidates, or time limit)
-                                 ▼
                        ┌───────────────────┐
-                       │  results_export    │  writes output/<instance>.json
-                       │  solution_printer  │  prints final solution to stdout
+                       │  results_export    │  output/<instance>.json
+                       │  solution_printer  │  stdout report
                        └───────────────────┘
 ```
 
-1. **`main.cpp`** just picks a list of instance names and run-time options
-   (whether to export `.lp` models, whether to aggregate trivial scenario
-   paths, and an optional wall-clock time budget) and calls
-   **`run_nested_lbbd`** (`solver_runner.h/.cpp`) once per instance. All of
-   the algorithm's outer-loop logic described below lives in
-   `solver_runner.cpp`, not in `main.cpp`.
-2. **`solve_mrgap`** (deterministic MRGAP, `mrgap.h/.cpp`) produces a fast,
-   good starting assignment (every job treated as certain, every agent's own
-   capacity enforced directly) and is handed to `MasterProblem` as a CPLEX MIP
-   start, giving the outer loop an initial lower bound for free.
-3. **`MasterProblem`** (`master_problem.h/.cpp`) solves
-   `max sum a_ir x_ir - theta_0`, subject to assignment constraints, the
-   _last-period_ agent's capacity constraint, and every Benders cut added so
-   far. `theta_0` is a single recourse variable representing the whole
-   scenario tree's expected reassignment cost.
-4. **`RelaxedSubproblem`** (`relaxed_subproblem.h/.cpp`) is a cheap
-   single-MIP relaxation of the entire scenario tree (aggregates every
-   root-to-leaf path into one "all jobs materialize" model, reallocation
-   allowed from any agent to any valid period-based target). Its optimum is a valid
-   _lower bound_ on the true recourse cost, so `f(x*) − Q̂(x*)` is a valid
-   _upper bound_ on the true objective at `x*`. Used to prune obviously
-   dominated or infeasible `x*` candidates **before** paying for a full tree
-   solve.
-5. **`ScenarioTree`** (`scenario_tree.h/.cpp`) builds, level by level (one
-   level per period), the tree of job-materialization branches for a given
-   master solution `x`, computing each branch's realized demand (`xi`),
-   probability (`pi`), and cumulative path probability (`rho`).
-6. **`Subproblem`** (`subproblem.h/.cpp`) is one node of that tree: given the
-   single agent active at that level, decides which of its (materialized)
-   jobs must be pushed to a later agent to respect capacity, given jobs
-   already pushed in from ancestors (`inbound_jobs`). Persistent, incremental
-   CPLEX model — cuts accumulate across resolves instead of rebuilding.
-7. **`TreeSolver`** (`tree_solver.h/.cpp`) drives a **level-synchronized
-   nested-Benders forward/backward sweep** over the whole tree: descend,
-   solving newly-relevant nodes; ascend, tightening parents with optimality
-   cuts derived from their children's solved objectives; repeat until the
-   root level converges. It also implements early pruning (abort the sweep
-   the moment partial level-0 bounds prove `x*` can't beat the master's
-   current incumbent) and produces the true expected recourse cost `Q(x*)`.
-8. Back in **`solver_runner.cpp`**, `Q(x*)` becomes an integer optimality cut
-   on `theta_0` (or a no-good feasibility cut, if any subproblem was
-   infeasible, or the tree sweep was pruned early), the master is re-solved,
-   and the loop repeats until `master.UB - master.LB ≤ gap_tolerance`, the
-   master runs out of candidates, or an optional wall-clock time limit is hit.
-9. **`solution_printer`** (`solution_printer.h/.cpp`) prints the final
-   converged assignment, per-agent resource usage, every scenario's
-   reassignment decisions, and the objective summary.
-10. **`results_export`** (`results_export.h/.cpp`) serializes a summary of
-    the run (feasibility, objective, LB/UB/gap, timings, the winning
-    assignment, and every scenario's reassignment decisions) to
-    `output/<instance_name>.json`, one file per instance, so a downstream
-    script can aggregate results across many instances without re-running
-    the solver.
+### Core Components
 
-### Key algorithmic techniques
+1. **`main.cpp`** 
+   - Entry point: defines instance list and solver configuration
+   - Runs all solver variants (NLBBD, Classic LBBD, Deterministic Equivalent, Heuristic)
+   - Configurable thread count, time limits, and export options
 
-- **Warm start from a deterministic relaxation.** The MRGAP solution (every
-  job assumed certain) seeds both the master's MIP start and its initial
-  lower bound.
-- **Three levels of early pruning**, each cheaper than the one it guards:
-  1. `RelaxedSubproblem` gives a fast recourse _estimate_ per master
-     solution, discarding it immediately if it can't beat the current LB —
-     before a scenario tree is even built.
-  2. `TreeSolver`'s sweep aborts mid-solve the moment partial level-0
-     LB/UB bounds prove the current incumbent can't be improved.
-  3. Infeasible subproblems trigger an immediate no-good cut on their
-     parent, rather than waiting for the whole sweep to finish.
-- **Zero-decision shortcuts.** `Subproblem::solve()` and
-  `RelaxedSubproblem::solve()` skip CPLEX entirely when a node has no real
-  decision variable at all, falling back to a plain numeric feasibility
-  check.
-- **Trivial-subtree aggregation (optional).** When `aggregate_trivial_paths`
-  is enabled, `TreeSolver` proves — without ever building a `Subproblem` for
-  it — that an entire root-to-leaf subtree can never require a
-  reassignment, and collapses it into a single zero-cost leaf instead of
-  enumerating its branches.
-- **A hard capacity constraint on the last-period agent** (when there is
-  exactly one) in `MasterProblem` guarantees the master never proposes
-  an `x*` that is infeasible by construction for that agent.
-- **Incremental CPLEX models.** `MasterProblem`, `Subproblem`, and
-  `TreeSolver` build their CPLEX models once and add rows/variables
-  incrementally (`model_.add(...)`, `setLinearCoef`, `setUB`/`setBounds`)
-  rather than rebuilding from scratch, so CPLEX can warm-start each resolve.
-  `RelaxedSubproblem` is the one exception: since its variable set depends on
-  `x_solution`, it rebuilds from scratch on every `solve()` call.
-- **Lazy, single aggregated recourse variable.** `theta_k` (in
-  `MasterProblem`) and `theta_t` (in `Subproblem`) are created on demand,
-  the first time a cut references them. The master uses just one `theta_0`
-  for the whole tree's expected recourse cost — `TreeSolver` already
-  aggregates the full tree into one number per `x*`, so finer-grained
-  `theta_k`'s aren't needed.
-- **Terminal vs. pending nodes.** The forward/backward sweep carefully
-  distinguishes "infeasible" (terminal — only an ancestor's new decision can
-  fix it) from "pending" (needs its children revisited), to avoid infinite,
-  non-progressing loops between levels.
+2. **`solver_runner.h/cpp` (`run_nested_lbbd()`)**
+   - Orchestrates the entire NLBBD pipeline
+   - Main loop: master solve → pruning → tree solve → cut generation
+   - Manages convergence criteria and time limits
+   - Handles all solver variants (NLBBD, Classic LBBD, etc.)
+
+3. **`mrgap.h/cpp` (`solve_mrgap()`)**
+   - Solves the **Deterministic MRGAP** (all jobs assumed certain)
+   - Provides initial MIP start for master problem
+   - Warm-starts the main algorithm with a feasible lower bound
+
+4. **`master_problem.h/cpp`** (`MasterProblem`)
+   - Solves: `max sum a_ir x_ir - theta_0`
+   - Variables: `x[i][r]` (assignment), `theta_0` (recourse proxy)
+   - Constraints: assignment coverage, last-period capacity (if applicable), Benders cuts
+   - Incremental model: cuts added between solves, CPLEX warm-starts
+
+5. **`relaxed_subproblem.h/cpp`** (`RelaxedSubproblem`)
+   - Cheap, single-MIP upper bound on recourse cost
+   - Aggregates all root-to-leaf paths into one "all materialize" scenario
+   - If relaxed bound + master objective ≤ current best, prune x*
+   - Rebuilt from scratch on each call (variables depend on x*)
+
+6. **`scenario_tree.h/cpp`** (`ScenarioTree`)
+   - Builds the scenario tree level-by-level (one per period)
+   - Enumerates all job-realization combinations (2^nR leaves, filtered by probabilities)
+   - Computes per-node realized demand, probability, and path probability
+   - Supports trivial-path aggregation (collapses provably safe subtrees)
+
+7. **`subproblem.h/cpp`** (`Subproblem`)
+   - Solves one scenario-tree node (one agent, one period, given job realization)
+   - Decides which jobs to push to later agents to respect capacity
+   - Persistent, incremental CPLEX model (cuts/bounds survive resolves)
+   - Generates Benders optimality/feasibility cuts for parent nodes
+
+8. **`tree_solver.h/cpp`** (`TreeSolver`)
+   - Drives level-synchronized nested-Benders forward/backward sweep
+   - **Forward phase**: descend tree, solve new/updated nodes
+   - **Backward phase**: ascend, propagate optimality cuts from children
+   - **Early pruning**: abort if partial bounds prove x* can't improve incumbent
+   - Produces exact expected recourse cost Q(x*)
+
+9. **`solution_printer.h/cpp`** (`SolutionPrinter`)
+   - Prints final converged assignment to stdout
+   - Per-agent resource usage details
+   - Per-scenario reallocation decisions
+   - Objective summary and algorithm statistics
+
+10. **`results_export.h/cpp`** (`ResultsExporter`)
+    - Exports results to `output/<instance_name>.json` (structured format)
+    - Includes: problem parameters, solution status, bounds, gap, timings
+    - Per-scenario decisions and resource usage
+    - Algorithm-specific metrics (cuts, pruning events, branch count)
+
+### Key Algorithmic Techniques
+
+1. **Warm Start from Deterministic Relaxation**
+   - MRGAP solution (treat all jobs as certain) seeds master MIP start
+   - Provides immediate initial lower bound
+
+2. **Three Levels of Pruning** (progressively more expensive)
+   - **Level 1**: RelaxedSubproblem estimates recourse; prune if bound + master ≤ incumbent
+   - **Level 2**: TreeSolver aborts mid-sweep if partial level-0 bounds prove x* impossible to improve
+   - **Level 3**: Infeasible subproblems immediately trigger no-good cuts on parents
+
+3. **Zero-Decision Shortcuts**
+   - When a subproblem has no real decisions (all jobs fit capacity), skip CPLEX entirely
+   - Use closed-form feasibility check instead
+
+4. **Trivial-Subtree Aggregation** (optional optimization)
+   - Identify root-to-leaf paths that provably need no reallocation
+   - Collapse entire subtrees into single zero-cost leaves
+   - Avoids enumerating branches that cannot contribute to recourse cost
+
+5. **Last-Period Capacity Constraint** (when exactly one agent in final period)
+   - Hard constraint in MasterProblem guarantees master never proposes infeasible x*
+   - Reduces infeasibility feedback during outer loop
+
+6. **Incremental CPLEX Models**
+   - MasterProblem, Subproblem, TreeSolver build models once
+   - Add rows/variables incrementally between solves (`model_.add()`, `setLinearCoef`, `setUB`)
+   - Enable CPLEX warm-start for efficiency
+
+7. **Lazy, Single Aggregated Recourse Variable**
+   - Master uses one `theta_0` for entire expected recourse
+   - TreeSolver already aggregates full tree into one Q(x*) value
+   - Reduces model size vs. per-level theta variables
+
+8. **Terminal vs. Pending Node States**
+   - Distinguish "infeasible" (terminal, ancestor action required) from "pending" (children need revisit)
+   - Prevent infinite loops in forward/backward sweep
 
 ## Complexity
 
@@ -597,52 +775,4 @@ an ancestor node's outbound `w` to a descendant node's inbound capacity.
 Solving that one MIP gives the _exact_ recourse cost of the whole branch in
 one shot.
 
-## New files
-
-| File                                 | Purpose                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `classic_lbbd_subproblem.h/.cpp`     | `LevelZeroSubproblem`: the monolithic per-branch MIP.                                                                                                                                                                                                                                                                                    |
-| `classic_lbbd_solver.h/.cpp`         | `ClassicLBBDSolver`: solves every level-0 branch in parallel (`parallel_for`/`worker_threads`, same as `TreeSolver`), sums their costs into `Q(x*)`.                                                                                                                                                                                     |
-| `classic_lbbd_runner.h/.cpp`         | `run_classic_lbbd(...)`: the outer Benders loop — same signature, same MRGAP warm start, same `RelaxedSubproblem` pruning loop, same last-period-group pre-check, same feasibility/multicut-optimality cut conventions as `run_nested_lbbd`. Only the recourse-evaluation step is swapped (`ClassicLBBDSolver` instead of `TreeSolver`). |
-| `classic_lbbd_results_export.h/.cpp` | Writes `output/<instance>_classic_lbbd.json` (same shape as `results_export.h`'s output, minus the per-scenario `scenarios` block — see the header comment for why).                                                                                                                                                                     |
-
-## What's parity, what's deliberately different
-
-Kept identical to NLBBD, by design, for a fair comparison:
-
-- Same `MasterProblem` class, same MRGAP warm start (`solve_mrgap`), same
-  `RelaxedSubproblem` pruning loop before ever paying for a real recourse
-  evaluation, same last-period multi-agent group structural pre-check.
-- Same cut types: no-good feasibility cuts, and one optimality cut per
-  level-0 branch (multicut) plus one aggregate cut, exactly mirroring
-  `solver_runner.cpp`'s own multicut section.
-- Same multithreading philosophy: independent work items (level-0 branches
-  here, tree-level nodes in NLBBD) solved via `parallel_for`/`worker_threads`;
-  each individual CPLEX model uses `n_threads == 1` internally.
-- Same time-limit checkpoints and `<= 0.0` = unlimited convention.
-- Optional trivial-subtree aggregation (`set_aggregate_trivial_paths`,
-  on by default), using the identical "trivial_prefix / suffix_safe"
-  argument already used in `TreeSolver` and `ga_recourse::RecourseEstimator`.
-
-Deliberately different (and unavoidable, given the algorithm):
-
-- Each `LevelZeroSubproblem` is exponential in the _remaining_ jobs (periods
-  after the branch's own period), same as `DeterministicEquivalent` is
-  exponential in _all_ jobs — so classic LBBD is expected to scale far worse
-  than NLBBD on non-trivial instances. That's the point of the benchmark.
-- No per-scenario `w` reassignment report in the JSON output (see
-  `classic_lbbd_results_export.h`'s header comment) — only the summary
-  (objective/LB/UB/gap/time) and the winning assignment `x`.
-
-## Wiring it in
-
-`main.cpp` has been updated with a `run_classic_lbbd_benchmark` flag (on by
-default) that calls `run_classic_lbbd(...)` right after `run_nested_lbbd(...)`
-for each instance, with the exact same `time_limit_seconds` /
-`active_pruning_condition` / `active_warm_start` / `export_models` values.
-Turn it off (or lower `time_limit_seconds_classic_lbbd`) for instances where
-the exponential blow-up per branch makes it impractical.
-
-Drop the eight new files into your `include/` and `src/` folders (headers vs.
-`.cpp`s, matching the existing project layout) and add the two new `.cpp`
-files to your build.
+_Last edit 2026/09/26 by Duarte Medeiros_
