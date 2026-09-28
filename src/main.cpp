@@ -72,6 +72,12 @@ int main() {
 	// 
 	// In NLBBD only branch when there is overassignement.
 	// 
+	// Start with good UB (solve the problem with the first scenario) - Does not leadto better results (i think)
+	// 
+	// Check if the heuristic doubles the size and slowly returns to normal.
+	// 
+	// check: Basic Inequalities: (min) WS <= SP <= EEV => (max) EEV <= SP <= WS
+	// 
 	// Improve the cuts:
 
 
@@ -83,11 +89,11 @@ int main() {
 	// in instances/<name>.txt. The solver will run all selected methods on each
 	// instance in sequence.
 	std::vector<std::string> instance_names = {
-		//"benchmark_2_05_3-1",
+		"benchmark_2_11_3-1",
 		"benchmark_2_11_3-2",
-		//"benchmark_2_05_3-3",
-		//"benchmark_2_05_3-4",
-		//"benchmark_2_05_3-5",
+		"benchmark_2_11_3-3",
+		"benchmark_2_11_3-4",
+		"benchmark_2_11_3-5",
 	};
 
 	// ---- Solver Option Flags ----
@@ -186,25 +192,25 @@ int main() {
 		// Lower bound: assume optimal recourse decisions after all job
 		// realizations are known (perfect information). This represents the
 		// best-case scenario for a given first-stage assignment.
-		try {
+		/*try {
 			std::cout << "\n\n=== Wait-and-See (lower bound) ===\n";
 			run_wait_and_see(name, 0.0, export_models);
 		}
 		catch (const std::exception& e) {
 			std::cerr << "Wait-and-See failed for " << name << ": " << e.what() << "\n";
-		}
+		}*/
 
 		// ===== Expected Value Problem Bound =====
 		// Upper bound: solve assuming all jobs materialize with certainty
 		// (no stochasticity), then evaluate true recourse cost on that solution.
 		// This represents ignoring uncertainty in the first stage.
-		try {
+		/*try {
 			std::cout << "\n\n=== Expected Value Problem (upper bound) ===\n";
 			run_expected_value_problem(name, 0.0, export_models);
 		}
 		catch (const std::exception& e) {
 			std::cerr << "Expected Value Problem failed for " << name << ": " << e.what() << "\n";
-		}
+		}*/
 
 		// ===== Nested Logic-Based Benders Decomposition (Exact) =====
 		// Main algorithm: decomposes recursively via Benders cuts at each
@@ -229,7 +235,7 @@ int main() {
 		// Alternative: 2-stage decomposition. Solves each level-0 branch's
 		// entire remaining tree as one monolithic MIP. Simpler but potentially
 		// slower than nested approach on large instances.
-		try {
+		/*try {
 			std::cout << "\n\n=== Classic Logic-Based Benders Decomposition (exact) ===\n";
 			run_classic_lbbd(
 				name,
@@ -241,25 +247,25 @@ int main() {
 		}
 		catch (const std::exception& e) {
 			std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
-		}
+		}*/
 
 		// ===== Deterministic Equivalent (Exact) =====
 		// Validation method: solves full stochastic MIP with all 2^nR scenarios
 		// and non-anticipativity constraints. Practical only for nR <= 20.
 		// Used to verify correctness of other methods on small instances.
-		try {
+		/*try {
 			std::cout << "\n\n=== Deterministic Equivalent (exact, monolithic) ===\n";
 			run_deterministic_equivalent(name, time_limit_seconds_exact);
 		}
 		catch (const std::exception& e) {
 			std::cerr << "Deterministic Equivalent failed for " << name << ": " << e.what() << "\n";
-		}
+		}*/
 
 		// ===== Heuristic Solver (GA + Simulated Annealing) =====
 		// Metaheuristic pipeline: no CPLEX required (optional for recourse bounds).
 		// Fast but no optimality guarantee. Useful for large instances where
 		// exact methods are too slow.
-		try {
+		/*try {
 			std::cout << "\n\n=== Heuristic Solver (GA + SA, no optimality guarantee) ===\n";
 			run_heuristic(
 				name,
@@ -269,7 +275,7 @@ int main() {
 		}
 		catch (const std::exception& e) {
 			std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
-		}
+		}*/
 	}
 
 	return 0;

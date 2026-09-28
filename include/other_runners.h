@@ -1,16 +1,21 @@
 // ============================================================================
 // other_runners.h
 // ============================================================================
-// Bounding methods and benchmark solvers for the MPMRSGAP.
+// Benchmark computations for the MPMRSGAP (a MAXIMIZATION problem):
 //
-// This module provides two key bound computations:
-// 1. Wait-and-See (WAS): Lower bound assuming perfect information
-// 2. Expected Value Problem (EVP): Upper bound ignoring stochasticity
+//   1. Wait-and-See (WS):  E_gamma[ max_x,w  f(x) - c(w) | gamma known ]
+//        -> UPPER bound on the stochastic optimum SP  (WS >= SP)
+//   2. Expected Value problem (EV) and its evaluation (EEV):
+//        EV : optimum of the mean-value problem (every job replaced by its
+//             expectation p_r, reallocation relaxed to be continuous).
+//             Its only purpose is to produce a first-stage decision x_bar.
+//        EEV: true value of x_bar in the REAL stochastic problem,
+//             f(x_bar) - Q(x_bar), with Q evaluated exactly on the full
+//             scenario tree (ClassicLBBDSolver).
+//        -> LOWER bound on SP whenever x_bar is feasible (EEV <= SP).
 //
-// These bounds are useful for:
-// - Validating exact solver optimality (WAS <= OPT <= EVP)
-// - Assessing solution quality of heuristic methods
-// - Reporting as benchmarks in computational experiments
+//   Valid chain (maximization):   EEV <= SP <= WS
+//   (EV itself is NOT a bound on SP; only EEV is.)
 // ============================================================================
 #pragma once
 
@@ -18,6 +23,7 @@
 #include "../include/tree_solver.h" 
 
 #include <ilcplex/ilocplex.h>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -25,18 +31,11 @@
 ILOSTLBEGIN
 
 // ============================================================================
-// Wait-and-See (WAS) Lower Bound
+// Wait-and-See (WS): UPPER bound (maximization)
 // ============================================================================
-// The Wait-and-See bound represents the best-case value when perfect
-// information is available: each scenario solves its own optimal problem
-// after the realized job set (gamma) is known.
-//
-// Algorithm: Enumerate all 2^nR scenarios, for each scenario solve an
-// optimal assignment problem with gamma fixed, then average weighted by
-// scenario probability.
-//
-// Validly a LOWER BOUND: the stochastic solution must commit to x without
-// knowing gamma, while WAS can choose x separately for each gamma.
+// For each realization gamma of ALL jobs, x and w are chosen knowing gamma.
+// Relaxing non-anticipativity (and letting x depend on gamma) can only help,
+// so WS >= SP.
 
 struct IndividualWaitAndSeeSolution {
     bool feasible = false;
@@ -49,37 +48,22 @@ struct IndividualWaitAndSeeSolution {
     std::vector<std::vector<std::vector<double>>> w;
 };
 
-// IndividualWaitAndSee: Solve one scenario's problem given realized gamma
-//
-// For a specific realization gamma (which jobs materialize):
-// max sum_i sum_r a_ir x_ir - recourse costs
-// subject to: assign each realized job to exactly one agent,
-//             respect capacity constraints for realized jobs
-//
-// Class manages CPLEX model construction, solving, and solution extraction.
 class IndividualWaitAndSee {
 public:
-    // Constructor: bind to instance and this scenario's gamma vector
     explicit IndividualWaitAndSee(const Instance& instance, const std::vector<int>& gamma);
     ~IndividualWaitAndSee();
 
-    // Non-copyable: owns a CPLEX environment (IloEnv).
     IndividualWaitAndSee(const IndividualWaitAndSee&) = delete;
     IndividualWaitAndSee& operator=(const IndividualWaitAndSee&) = delete;
 
-    // Build the CPLEX model (must be called before solve)
     void build();
-
-    // Solve the MIP; returns true iff a feasible solution was found
     bool solve();
-
     double get_objective_value() const;
-
-    // Enable/disable CPLEX console logging (off by default)
     void set_verbose(bool verbose);
-
-    // Export model to CPLEX LP format for inspection
     void export_model(const std::string& filename);
+
+    // Wall-clock limit (seconds) for this scenario's MIP. <= 0 = unlimited.
+    void set_time_limit(double seconds);
 
     const IndividualWaitAndSeeSolution& get_solution() const { return last_solution_; }
 
@@ -91,8 +75,7 @@ private:
     IloModel model_;
     IloCplex cplex_;
 
-    IloArray<IloBoolVarArray> x_;   // x_[i][r]: assignment variables
-    // w_[i][j][r]: reallocation variables (sparse, only for valid i, j pairs)
+    IloArray<IloBoolVarArray> x_;
     std::unordered_map< int, std::unordered_map< int, std::unordered_map<int, IloBoolVar>>> w_;
 
     bool built_ = false;
@@ -100,65 +83,53 @@ private:
 
     IndividualWaitAndSeeSolution last_solution_;
 
-    // Extract x, w from CPLEX solution
     void extract_solution();
 };
 
 // ============================================================================
-// Expected Value Problem (EVP) Upper Bound
+// Expected Value problem (mean-value problem)
 // ============================================================================
-// The Expected Value Problem bound treats all jobs as certain: solve
-// assuming every job materializes with probability 1.0, ignoring
-// stochasticity entirely.
+// Every job r is replaced by its expectation: expected load p_r * q_ir^h.
+// Because a binary w cannot move a "fraction" of a job, w is CONTINUOUS in
+// [0, 1] here, with w_ijr <= p_r * x_ir (an expected amount of job r moved).
+// The model is therefore a MIP in x with a continuous recourse part.
 //
-// Algorithm: Build and solve a single deterministic MIP where all jobs
-// must be assigned and must fit capacity.
+//   max  sum a_ir x_ir - sum c_ijr w_ijr
+//   s.t. sum_i x_ir = 1
+//        sum_j w_ijr <= p_r x_ir,   w_ijr <= p_r x_ir
+//        sum_r p_r q_ir^h x_ir + inbound(w) - outbound(w) <= Q_i^h
+//        (last-period hard cap on x, only when exactly one last-period agent)
 //
-// Validly an UPPER BOUND: the stochastic solution must hedge for all
-// scenarios, while EVP optimizes for the best-case (no job failures).
+// Its optimal x is x_bar, which is then evaluated in the true stochastic
+// problem to obtain EEV (see ExpectedValueResult).
 
 struct ExpectedValueProblemSolution {
     bool feasible = false;
     bool optimal = false;
     bool time_limit_reached = false;
-    double objective_value = 0.0;
+    double objective_value = 0.0;   // EV value (mean-value model; NOT a bound on SP)
     double best_bound = 0.0;
     double mip_gap = 0.0;
     std::vector<std::vector<double>> x;
-    std::vector<std::vector<std::vector<double>>> w;
+    std::vector<std::vector<std::vector<double>>> w;   // continuous, in [0, p_r]
 };
 
-// ExpectedValueProblem: Solve deterministic problem (all jobs certain)
-//
-// max sum_i sum_r a_ir x_ir - recourse costs
-// subject to: assign each job to exactly one agent,
-//             respect capacity constraints for ALL jobs (deterministic),
-//             no job failures (p_r = 1.0 for all r)
-//
-// Class manages CPLEX model construction, solving, and solution extraction.
-class  ExpectedValueProblem {
+class ExpectedValueProblem {
 public:
-    // Constructor: bind to instance
     explicit ExpectedValueProblem(const Instance& instance);
     ~ExpectedValueProblem();
 
-    // Non-copyable: owns a CPLEX environment (IloEnv).
     ExpectedValueProblem(const ExpectedValueProblem&) = delete;
     ExpectedValueProblem& operator=(const ExpectedValueProblem&) = delete;
 
-    // Build the CPLEX model (must be called before solve)
     void build();
-
-    // Solve the MIP; returns true iff a feasible solution was found
     bool solve();
-
     double get_objective_value() const;
-
-    // Enable/disable CPLEX console logging (off by default)
     void set_verbose(bool verbose);
-
-    // Export model to CPLEX LP format for inspection
     void export_model(const std::string& filename);
+
+    // Wall-clock limit (seconds) for the MIP. <= 0 = unlimited.
+    void set_time_limit(double seconds);
 
     const ExpectedValueProblemSolution& get_solution() const { return last_solution_; }
 
@@ -169,119 +140,82 @@ private:
     IloModel model_;
     IloCplex cplex_;
 
-    IloArray<IloBoolVarArray> x_;   // x_[i][r]: assignment variables
-    // w_[i][j][r]: reallocation variables (sparse, only for valid i, j pairs)
-    std::unordered_map< int, std::unordered_map< int, std::unordered_map<int, IloBoolVar>>> w_;
+    IloArray<IloBoolVarArray> x_;
+    // Continuous reallocation variables (see class comment).
+    std::unordered_map< int, std::unordered_map< int, std::unordered_map<int, IloNumVar>>> w_;
 
     bool built_ = false;
     bool verbose_ = false;
 
     ExpectedValueProblemSolution last_solution_;
 
-    // Extract x, w from CPLEX solution
     void extract_solution();
 };
 
 // ============================================================================
-// Result Structures
+// Result structures
 // ============================================================================
 
-// One scenario's own optimal (perfect-information) solution from Wait-and-See.
-// Note: x is NOT fixed across scenarios (unlike tree scenarios) -- each
-// scenario can choose its own best assignment since it knows gamma first.
 struct WaitAndSeeScenarioResult {
-    double probability = 0.0;                            // P(this exact gamma)
-    std::vector<int> gamma;                              // gamma[r] in {0,1}, job realizations
+    double probability = 0.0;
+    std::vector<int> gamma;
     bool feasible = false;
-    double objective_value = 0.0;                        // this scenario's optimal value
-    std::vector<std::vector<double>> x;                   // this scenario's optimal assignment
-    std::vector<std::vector<std::vector<double>>> w;      // this scenario's optimal reallocations
+    double objective_value = 0.0;                        // incumbent value of this scenario
+    std::vector<std::vector<double>> x;                   // this scenario's own x
+    std::vector<std::vector<std::vector<double>>> w;
 };
 
-// Aggregated results from run_wait_and_see():
-// - Solves all 2^nR scenarios
-// - Aggregates into expected value: E[objective]
 struct WaitAndSeeResult {
-    bool feasible = false;             // false iff any scenario is infeasible
-    double expected_value = 0.0;       // sum_s probability_s * objective_s
+    bool feasible = false;             // false iff some scenario has no solution
+    bool all_optimal = false;          // every scenario MIP proven optimal
+    double expected_value = 0.0;       // sum_s prob_s * incumbent_s (== WS when all_optimal)
+    double upper_bound = 0.0;          // sum_s prob_s * best_bound_s (valid UB on SP even if not all optimal)
     double time_sec = 0.0;
-    std::vector<WaitAndSeeScenarioResult> scenarios;   // per-scenario details
+    std::vector<WaitAndSeeScenarioResult> scenarios;
 };
 
-// Aggregated results from run_expected_value_problem():
-// - Solves ONE deterministic MIP (all jobs certain)
-// - Reports its objective as the EVP upper bound
 struct ExpectedValueResult {
     bool feasible = false;
     bool optimal = false;
     bool time_limit_reached = false;
-    double objective_value = 0.0;
+    double objective_value = 0.0;      // EV: value of the mean-value model
     double best_bound = 0.0;
     double mip_gap = 0.0;
     double time_sec = 0.0;
-    std::vector<std::vector<double>> x;
-    std::vector<std::vector<std::vector<double>>> w;
+    std::vector<std::vector<double>> x;                   // x_bar
+    std::vector<std::vector<std::vector<double>>> w;      // continuous
+
+    // --- EEV: x_bar evaluated in the TRUE stochastic problem ---------------
+    bool eev_evaluated = false;        // false if skipped (nR too large / disabled) or timed out
+    bool eev_feasible = false;         // x_bar admits a feasible recourse in every scenario
+    double eev_revenue = 0.0;          // f(x_bar)
+    double eev_recourse_cost = 0.0;    // Q(x_bar), exact (only meaningful if eev_feasible)
+    double eev = -std::numeric_limits<double>::infinity();   // f(x_bar) - Q(x_bar); -inf if infeasible
+    double eev_time_sec = 0.0;
 };
 
 // ============================================================================
-// run_wait_and_see: Compute the Wait-and-See lower bound
+// run_wait_and_see
 // ============================================================================
-// Enumerates all 2^nR job-realization scenarios (gamma vectors), solves
-// each scenario's optimal problem with gamma fixed, aggregates results
-// into expected wait-and-see value (average optimal value across scenarios,
-// weighted by probability).
-//
-// This is a LOWER BOUND on the stochastic optimum (perfect information).
-//
-// Parameters:
-//   instance_name (string): Instance filename prefix
-//   time_limit_seconds (double): Wall-clock budget per scenario solve (<= 0.0 = no limit)
-//   export_model_flag (bool): Export individual scenario MIPs to .lp files
-//   out_result (WaitAndSeeResult*): Optional pointer to receive results
-//
-// Returns: 0 on success, 1 if any scenario is infeasible
-// Output: Console output and optional .lp files in output/
-
-// ============================================================================
-// run_wait_and_see: Compute the Wait-and-See lower bound
-// ============================================================================
-// Enumerates all 2^nR job-realization scenarios (gamma vectors), solves
-// each scenario's optimal problem with gamma fixed, aggregates results
-// into expected wait-and-see value (average optimal value across scenarios,
-// weighted by probability).
-//
-// This is a LOWER BOUND on the stochastic optimum (perfect information).
-//
-// Parameters:
-//   instance_name (string): Instance filename prefix
-//   time_limit_seconds (double): Wall-clock budget per scenario solve (<= 0.0 = no limit)
-//   export_model_flag (bool): Export individual scenario MIPs to .lp files
-//   out_result (WaitAndSeeResult*): Optional pointer to receive results
-//
-// Returns: 0 on success, 1 if any scenario is infeasible
-// Output: Console output and optional .lp files in output/
+// Enumerates all 2^nR scenarios, solves each with gamma fixed, and averages.
+// Result is an UPPER bound on SP (maximization).
+//   time_limit_seconds: budget PER scenario MIP (<= 0 = unlimited)
+// Scenarios with probability 0 are skipped (contribute 0).
+// Returns 0 on success, 1 if any scenario has no solution.
 int run_wait_and_see(const std::string& instance_name,
     double time_limit_seconds = 0.0,
     bool export_model_flag = false,
     WaitAndSeeResult* out_result = nullptr);
 
 // ============================================================================
-// run_expected_value_problem: Compute the Expected Value Problem upper bound
+// run_expected_value_problem
 // ============================================================================
-// Solves the deterministic relaxation where all jobs are treated as certain
-// (all p_r = 1.0), ignoring stochasticity entirely.
-//
-// This is an UPPER BOUND on the stochastic optimum (no hedging needed).
-//
-// Parameters:
-//   instance_name (string): Instance filename prefix
-//   time_limit_seconds (double): Wall-clock budget for solve (<= 0.0 = no limit)
-//   export_model_flag (bool): Export MIP to .lp file
-//   out_result (ExpectedValueResult*): Optional pointer to receive results
-//
-// Returns: 0 on success, 1 if infeasible
-// Output: Console output and optional .lp file in output/
+// Solves the mean-value problem (EV), then, if evaluate_eev is true and
+// nR <= 20, evaluates x_bar exactly in the real stochastic problem (EEV).
+//   time_limit_seconds: overall wall-clock budget (EV solve + EEV evaluation)
+// Returns 0 if the EV model was solved, 1 otherwise.
 int run_expected_value_problem(const std::string& instance_name,
     double time_limit_seconds = 0.0,
     bool export_model_flag = false,
-    ExpectedValueResult* out_result = nullptr);
+    ExpectedValueResult* out_result = nullptr,
+    bool evaluate_eev = true);

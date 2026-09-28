@@ -4,6 +4,7 @@
 // and why it isn't a byte-for-byte clone of the other exporters.
 // -----------------------------------------------------------------------
 #include "../include/other_runners_results_export.h"
+#include "../include/constants.h"
 
 #include <filesystem>
 #include <fstream>
@@ -94,6 +95,31 @@ namespace {
         out << "]";
     }
 
+    // EV model only: w is CONTINUOUS (expected amount of job r moved), so
+    // export the amount instead of thresholding at 0.5.
+    void write_fractional_reassignments(std::ofstream& out, const Instance& instance,
+        const std::vector<std::vector<std::vector<double>>>& w) {
+        out << "[";
+        bool first = true;
+        if (!w.empty()) {
+            for (int i = 0; i < instance.nN; ++i) {
+                for (int j = 0; j < instance.nN; ++j) {
+                    for (int r = 0; r < instance.nR; ++r) {
+                        if (w[i][j][r] > EPS) {
+                            if (!first) out << ", ";
+                            const char* kind = (instance.t[i] == instance.t[j]) ? "peer" : "forward";
+                            out << "{\"job\": " << r << ", \"from\": " << i << ", \"to\": " << j
+                                << ", \"amount\": " << num(w[i][j][r])
+                                << ", \"type\": \"" << kind << "\"}";
+                            first = false;
+                        }
+                    }
+                }
+            }
+        }
+        out << "]";
+    }
+
 } // namespace
 
 void write_wait_and_see_results_json(const Instance& instance, const std::string& instance_name,
@@ -114,6 +140,8 @@ void write_wait_and_see_results_json(const Instance& instance, const std::string
     out << "  \"wait_and_see\": {\n"
         << "    \"feasible\": " << (result.feasible ? "true" : "false") << ",\n"
         << "    \"expected_value\": " << num_or_null(result.expected_value) << ",\n"
+        << "    \"upper_bound\": " << num_or_null(result.upper_bound) << ",\n"
+        << "    \"all_optimal\": " << (result.all_optimal ? "true" : "false") << ",\n"
         << "    \"time_sec\": " << num(result.time_sec) << ",\n"
         << "    \"num_scenarios\": " << result.scenarios.size() << "\n"
         << "  },\n";
@@ -181,6 +209,15 @@ void write_expected_value_results_json(const Instance& instance, const std::stri
         << "    \"time_sec\": " << num(result.time_sec) << "\n"
         << "  },\n";
 
+    out << "  \"eev\": {\n"
+        << "    \"evaluated\": " << (result.eev_evaluated ? "true" : "false") << ",\n"
+        << "    \"feasible\": " << (result.eev_feasible ? "true" : "false") << ",\n"
+        << "    \"revenue\": " << (result.eev_evaluated ? num(result.eev_revenue) : std::string("null")) << ",\n"
+        << "    \"recourse_cost\": " << (result.eev_feasible ? num(result.eev_recourse_cost) : std::string("null")) << ",\n"
+        << "    \"value\": " << num_or_null(result.eev) << ",\n"
+        << "    \"time_sec\": " << num(result.eev_time_sec) << "\n"
+        << "  },\n";
+
     out << "  \"assignment\": ";
     if (result.feasible) {
         write_assignment(out, instance, result.x);
@@ -192,7 +229,7 @@ void write_expected_value_results_json(const Instance& instance, const std::stri
 
     out << "  \"reassignments\": ";
     if (result.feasible) {
-        write_reassignments(out, instance, result.w);
+        write_fractional_reassignments(out, instance, result.w);
     }
     else {
         out << "[]";

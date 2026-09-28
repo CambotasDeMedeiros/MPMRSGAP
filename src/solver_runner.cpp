@@ -17,6 +17,7 @@
 #include "../include/mrgap.h"
 #include "../include/classic_lbbd_solver.h"
 #include "../include/classic_lbbd_results_export.h"
+#include "../include/other_runners.h"
 #include <filesystem>
 
 #include <chrono>
@@ -142,6 +143,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
     // just gives the master's own branch-and-bound a decent incumbent to
     // start from on round 0 instead of searching from scratch.
     if (active_warm_start) {
+        //LB
         try {
             const auto mrgap_start = std::chrono::steady_clock::now();
             const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
@@ -176,12 +178,38 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 
         }
         catch (const std::exception& e) {
-            std::cerr << "MRGAP Infeasible: " << e.what() << "\n";
-            std::cout << "The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
+            std::cerr << "[nlbbd] MRGAP Infeasible: " << e.what() << "\n";
+            std::cout << "[nlbbd] The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
             result.mrgap_feasible = false;
             result.nlbbd_feasible = false;
             write_results_json(inst, instance_name, result);
             if (out_result) *out_result = result;
+            return 1;
+        }
+        // UB
+        try {
+            double rho_all = 1.0;
+            for (double p : inst.p) rho_all *= p;
+            const bool compute_ub_all = rho_all >= std::pow(0.5, inst.nR);
+
+            if (compute_ub_all) {
+
+                std::vector<int> gamma_all(inst.nR, 1);
+
+                IndividualWaitAndSee upperbound(inst, gamma_all);
+                upperbound.build();
+                const bool ok = upperbound.solve();
+                if (ok) { //infeasible relaxation => problem infeasible
+                    master.UB = std::min(upperbound.get_solution().objective_value, master.UB);
+                }
+            }
+            else {
+                std::cout << "[nlbbd] The computation of an UB was skipped.\n\n";
+            }
+        }
+        catch (const std::exception& e) {
+            std::cerr << "[nlbbd] UB problem Infeasible: " << e.what() << "\n";
+            std::cout << "[nlbbd] The overall problem is infeasible because the UB problem is infeasible.\n\n";
             return 1;
         }
     }
@@ -384,11 +412,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             }
         }
 
-        if (time_limit_hit) {
-            // Caught inside the pruning loop -- bail out of the outer
-            // loop too instead of proceeding to a tree sweep.
-            break;
-        }
         if (sol == nullptr) {
             // Every candidate x* this round was dominated or infeasible,
             // and the master itself ran out of alternatives.
@@ -401,6 +424,12 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         }
         if (master.converged) {
             have_best = true;   // the incumbent best_x is still valid, no need to re-evaluate it
+            //std::cout << "Prunned Iterations: " << prune_iter << "\n";
+            break;
+        }
+        if (time_limit_hit) {
+            // Caught inside the pruning loop -- bail out of the outer
+            // loop too instead of proceeding to a tree sweep.
             break;
         }
 
@@ -419,7 +448,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         tree.build_levels();
 
         TreeSolver solver(inst, tree);
-        solver.set_aggregate_trivial_paths(false);
+        solver.set_aggregate_trivial_paths(true);
         if (time_limit_seconds > 0.0) {
             solver.set_deadline(nlbbd_start_time +
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
@@ -794,6 +823,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
     RelaxedSubproblem relaxed(inst);
 
     if (active_warm_start) {
+        // LB
         try {
             const auto mrgap_start = std::chrono::steady_clock::now();
             const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
@@ -826,6 +856,23 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             result.nlbbd_feasible = false;
             write_classic_lbbd_results_json(inst, instance_name, result);
             if (out_result) *out_result = result;
+            return 1;
+        }
+        // UB
+        try {
+            std::vector<int> gamma_all(inst.nR, 1), gamma_mode(inst.nR);
+            for (int r = 0; r < inst.nR; ++r) gamma_mode[r] = inst.p[r] >= 0.5 ? 1 : 0;
+
+            IndividualWaitAndSee upperbound(inst, gamma_mode);
+            upperbound.build();
+            const bool ok = upperbound.solve();
+            if (ok) { //infeasible relaxation => problem infeasible
+                master.UB = std::min(upperbound.get_solution().objective_value, master.UB);
+            }
+        }
+        catch (const std::exception& e) {
+            std::cerr << "[classic_lbbd] UB problem Infeasible: " << e.what() << "\n";
+            std::cout << "[classic_lbbd] The overall problem is infeasible because the UB problem is infeasible.\n\n";
             return 1;
         }
     }
