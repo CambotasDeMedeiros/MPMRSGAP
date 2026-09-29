@@ -1,0 +1,23 @@
+{
+  "instance": "benchmark_2_11_3-4",
+  "agent_period": [1, 2],
+  "expected_value": {
+    "feasible": true,
+    "optimal": true,
+    "time_limit_reached": false,
+    "objective": 354,
+    "best_bound": 354,
+    "mip_gap": 0,
+    "time_sec": 0.1253508
+  },
+  "eev": {
+    "evaluated": true,
+    "feasible": false,
+    "revenue": 354,
+    "recourse_cost": null,
+    "value": null,
+    "time_sec": 0.0934826
+  },
+  "assignment": [{"job": 0, "agent": 0}, {"job": 1, "agent": 0}, {"job": 3, "agent": 0}, {"job": 5, "agent": 0}, {"job": 7, "agent": 0}, {"job": 8, "agent": 0}, {"job": 9, "agent": 0}, {"job": 2, "agent": 1}, {"job": 4, "agent": 1}, {"job": 6, "agent": 1}, {"job": 10, "agent": 1}],
+  "reassignments": []
+}

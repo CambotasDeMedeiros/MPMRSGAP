@@ -1,0 +1,20 @@
+{
+  "instance": "benchmark_2_11_3-1",
+  "agent_period": [1, 2],
+  "classic_lbbd": {
+    "feasible": true,
+    "objective": 342.9070903,
+    "time_sec": 17.7768443,
+    "iterations": 61,
+    "lb": 342.9070903,
+    "ub": 342.9070903,
+    "gap": 1.657691558e-16
+  },
+  "mrgap": {
+    "feasible": true,
+    "objective": 334,
+    "time_sec": 0.0235602
+  },
+  "MPMRSGAP assignment": [{"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 5, "agent": 0}, {"job": 6, "agent": 0}, {"job": 7, "agent": 0}, {"job": 8, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 4, "agent": 1}, {"job": 9, "agent": 1}, {"job": 10, "agent": 1}],
+  "MRGAP assignment": [{"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 5, "agent": 0}, {"job": 6, "agent": 0}, {"job": 8, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 4, "agent": 1}, {"job": 7, "agent": 1}, {"job": 9, "agent": 1}, {"job": 10, "agent": 1}]
+}

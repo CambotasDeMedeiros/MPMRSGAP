@@ -1,0 +1,386 @@
+// solver_runner.cpp
+// -----------------------------------------------------------------------
+// See solver_runner.h for the entry point description. Body moved
+// verbatim out of the old main() -- see that function's own former
+// comments (preserved below) for the algorithm's design rationale.
+// -----------------------------------------------------------------------
+#include "../include/lbbd_runner.h"
+
+#include "../include/read_instance.h"
+#include "../include/master_problem.h"
+#include "../include/scenario_tree.h"
+#include "../include/solution_printer.h"
+#include "../include/relaxed_subproblem.h"
+#include "../include/mrgap.h"
+#include "../include/classic_lbbd_solver.h"
+#include "../include/classic_lbbd_results_export.h"
+#include <filesystem>
+
+#include <chrono>
+#include <cmath>
+#include <random>
+#include <iostream>
+#include <limits>
+#include <utility>
+
+namespace {
+
+    // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
+    // least one currently-assigned (agent, job) pair to change.
+    //
+    // SIMPLIFICATION (thanks to the assignment constraint sum_i x_ir=1,
+    // enforced unconditionally by MasterProblem): the textbook form also
+    // carries a sum_{S0} x_ir term (S0 = {(i,r): x_ir=0}), but at any
+    // feasible x that term equals nR - sum_{S1} x_ir already, so
+    // including it changes nothing about which x satisfy the cut -- it
+    // only adds nN*nR - nR redundant nonzeros. Dropped here:
+    //   sum_{S1} (-x_ir)  >=  1 - n1   <=>   sum_{S1} x_ir <= n1 - 1
+    std::pair<std::vector<CutMasterTerm>, int> build_no_good_terms(
+        const Instance& inst, const std::vector<std::vector<double>>& x) {
+        std::vector<CutMasterTerm> terms;
+        terms.reserve(static_cast<std::size_t>(inst.nR));
+        int num_ones = 0;
+        for (int i = 0; i < inst.nN; ++i) {
+            for (int r = 0; r < inst.nR; ++r) {
+                if (x[i][r] > 0.5) {
+                    terms.push_back({ i, r, -1.0 });
+                    ++num_ones;
+                }
+            }
+        }
+        return { std::move(terms), num_ones };
+    }
+
+    // Cheap, sound pre-check for the case master.last_period_agents()
+    // has more than one member -- i.e. the master no longer enforces
+    // ANY hard per-agent capacity constraint on them (see
+    // MasterProblem::build()'s own doc comment for why), so an x* that
+    // is hopeless for this group needs to be caught here instead,
+    // before paying for relaxed.solve() or a full tree sweep.
+    //
+    // SOUNDNESS: "every last-period agent individually over capacity,
+    // each possibly in a DIFFERENT resource" would NOT be a sound proof
+    // of infeasibility -- e.g. agent A over in resource 1 and agent B
+    // over in resource 2 could still both be fixed by trading (A ships
+    // out a resource-1-heavy job, B ships out a resource-2-heavy job).
+    // The rigorous, still-cheap version fixes ONE resource h at a time:
+    // if EVERY last-period agent's own baseline demand (x_ir, gamma=1,
+    // no exchange) for that SAME h already exceeds its own capacity for
+    // h, then summing those individual inequalities directly proves the
+    // group's TOTAL demand for h exceeds their TOTAL capacity for h --
+    // and no internal reallocation among them can ever fix that
+    // (trading only moves jobs around within the group, it never
+    // creates capacity, and there is nowhere later to send the excess).
+    bool last_period_group_structurally_infeasible(const Instance& inst,
+        const std::vector<int>& last_period_agents,
+        const std::vector<std::vector<double>>& x) {
+        for (int h = 0; h < inst.nH; ++h) {
+            bool every_agent_over_in_h = true;
+            for (int i : last_period_agents) {
+                double demand = 0.0;
+                for (int r = 0; r < inst.nR; ++r) {
+                    if (x[i][r] > 0.5) {
+                        demand += inst.q[i][h][r];
+                    }
+                }
+                if (demand <= inst.Q[i][h] + EPS) {
+                    every_agent_over_in_h = false;
+                    break;
+                }
+            }
+            if (every_agent_over_in_h) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+
+// -----------------------------------------------------------------------
+// See classic_lbbd_runner.h. Deliberately mirrors run_nested_lbbd()
+// (solver_runner.cpp) wherever the algorithm doesn't differ, so the two
+// are an apples-to-apples benchmarking pair: same MRGAP warm start, same
+// RelaxedSubproblem pruning loop, same last-period-group pre-check, same
+// feasibility/optimality cut conventions, same time-limit checkpoints.
+// The ONLY difference is how a surviving x*'s TRUE recourse cost Q(x*)
+// gets computed: TreeSolver's nested, level-by-level Benders sweep is
+// replaced by ClassicLBBDSolver's parallel, per-level-0-branch monolithic
+// MIP solves (see classic_lbbd_solver.h / classic_lbbd_subproblem.h).
+// -----------------------------------------------------------------------
+int run_classic_lbbd(const std::string& instance_name, const double time_limit_seconds,
+    const bool active_pruning_condition, const bool active_warm_start,
+    const bool export_models, RunResult* out_result) {
+
+    std::filesystem::create_directories("output");
+    Instance inst = read_instance(instance_name);
+
+    const auto start_time = std::chrono::steady_clock::now();
+    auto elapsed_seconds = [&start_time]() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
+        };
+    auto time_limit_exceeded = [&]() {
+        return time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds;
+        };
+
+    RunResult result;
+    int iteration = 0;
+
+    std::vector<std::vector<double>> best_x;
+    double best_recourse_cost = 0.0;
+    bool have_best = false;
+    bool time_limit_hit = false;
+
+    MasterProblem master(inst);
+    master.build();
+
+    RelaxedSubproblem relaxed(inst);
+
+    if (active_warm_start) {
+        // LB
+        try {
+            const auto mrgap_start = std::chrono::steady_clock::now();
+            const std::vector<std::vector<double>> x_mrgap = solve_mrgap(inst);
+            const auto mrgap_end = std::chrono::steady_clock::now();
+            result.mrgap_time_sec = std::chrono::duration<double>(mrgap_end - mrgap_start).count();
+            result.mrgap_feasible = true;
+            master.add_mip_start(x_mrgap);
+
+            double mrgap_obj = 0.0;
+            for (int i = 0; i < inst.nN; ++i) {
+                for (int r = 0; r < inst.nR; ++r) {
+                    if (x_mrgap[i][r] > 0.5) mrgap_obj += inst.a[i][r];
+                }
+            }
+
+            result.mrgap_objective = mrgap_obj;
+            result.mrgap_x = x_mrgap;
+
+            have_best = true;
+            result.mpmrsgap_x = x_mrgap;
+            result.nlbbd_objective = mrgap_obj;
+
+            master.LB = mrgap_obj;
+            best_x = x_mrgap;
+        }
+        catch (const std::exception& e) {
+            std::cerr << "[classic_lbbd] MRGAP Infeasible: " << e.what() << "\n";
+            std::cout << "[classic_lbbd] The overall problem is infeasible because the MRGAP problem is infeasible.\n\n";
+            result.mrgap_feasible = false;
+            result.nlbbd_feasible = false;
+            write_classic_lbbd_results_json(inst, instance_name, result);
+            if (out_result) *out_result = result;
+            return 1;
+        }
+    }
+
+    while (true) {
+
+        if (time_limit_exceeded()) {
+            std::cout << "\n[classic_lbbd] Time limit of " << time_limit_seconds << "s reached ("
+                << elapsed_seconds() << "s elapsed) before round " << (iteration + 1)
+                << " could start; stopping.\n";
+            time_limit_hit = true;
+            break;
+        }
+
+        iteration++;
+        bool ok = master.solve();
+        if (!ok) {
+            std::cerr << "[classic_lbbd] Master problem infeasible at round " << iteration << "\n";
+            break;
+        }
+
+        const MasterSolution* sol = &master.get_solution();
+
+        master.UB = std::min(master.UB, sol->objective_value);
+        master.converged = (master.UB - master.LB <= gap_tolerance);
+
+        std::cout
+            << "\n[classic_lbbd] Iteration " << iteration
+            << " | LB = " << master.LB
+            << ", UB = " << master.UB
+            << " | Gap = "
+            << (master.LB > -std::numeric_limits<double>::infinity()
+                ? (master.UB - master.LB) / std::abs(master.LB) * 100.0
+                : std::numeric_limits<double>::infinity())
+            << "% "
+            << (master.converged ? "  (converged)" : "")
+            << "\n\n";
+
+        if (master.converged) {
+            have_best = true;
+            break;
+        }
+
+        if (master.last_period_agents().size() > 1 &&
+            last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+            master.add_feasibility_cut(terms, 1.0 - static_cast<double>(num_ones), CutSense::GreaterEq);
+            continue;
+        }
+
+        // --- Same cheap RelaxedSubproblem pruning loop as run_nested_lbbd,
+        // shared verbatim (both pipelines lean on the same, already
+        // validated bound) -- see solver_runner.cpp for the full
+        // reasoning. ---
+        int prune_iter = 0;
+        while (active_pruning_condition) {
+            if (time_limit_exceeded()) {
+                time_limit_hit = true;
+                break;
+            }
+
+            const double Q_hat = relaxed.solve(sol->x);
+            const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
+            const double x_upper_bound = relaxed_infeasible
+                ? -std::numeric_limits<double>::infinity()
+                : (sol->objective_value - Q_hat);
+            const bool dominated = !relaxed_infeasible && (x_upper_bound < master.LB - gap_tolerance);
+
+            if (export_models) {
+                relaxed.export_model("output/classic_lbbd_relaxed_round_" + std::to_string(iteration)
+                    + "_prune" + std::to_string(prune_iter) + ".lp");
+            }
+
+            if (!relaxed_infeasible && !dominated) {
+                break;   // worth a full classic-LBBD evaluation
+            }
+
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+            master.add_feasibility_cut(terms, 1.0 - static_cast<double>(num_ones), CutSense::GreaterEq);
+            ++prune_iter;
+
+            iteration++;
+            ok = master.solve();
+            if (!ok) {
+                sol = nullptr;
+                break;
+            }
+
+            sol = &master.get_solution();
+            master.UB = std::min(master.UB, sol->objective_value);
+            master.converged = (master.UB - master.LB <= gap_tolerance);
+            std::cout
+                << "\n[classic_lbbd] Iteration " << iteration
+                << " | LB = " << master.LB
+                << ", UB = " << master.UB
+                << " | Gap = "
+                << (master.LB > -std::numeric_limits<double>::infinity()
+                    ? (master.UB - master.LB) / std::abs(master.LB) * 100.0
+                    : std::numeric_limits<double>::infinity())
+                << "% "
+                << (master.converged ? "  (converged)" : "")
+                << "\n\n";
+
+            if (master.converged) {
+                have_best = true;
+                break;
+            }
+        }
+
+        if (time_limit_hit) break;
+        if (sol == nullptr) break;
+
+        if (export_models) {
+            master.export_model("output/classic_lbbd_master_round_" + std::to_string(iteration) + ".lp");
+        }
+        if (master.converged) {
+            have_best = true;
+            break;
+        }
+
+        if (time_limit_exceeded()) {
+            time_limit_hit = true;
+            break;
+        }
+
+        // --- Evaluate the master's current x* via the CLASSIC LBBD: one
+        // monolithic, independent subproblem per level-0 branch, solved
+        // in parallel, instead of TreeSolver's nested sweep. ---
+        ScenarioTree tree(inst, sol->x);
+        tree.build_levels();
+        const std::vector<int> level0_nodes = tree.expand_level(0, { -1 });
+        const int num_level0_branches = static_cast<int>(level0_nodes.size());
+
+        ClassicLBBDSolver classic_solver(inst);
+        classic_solver.set_aggregate_trivial_paths(true);
+        if (time_limit_seconds > 0.0) {
+            classic_solver.set_deadline(start_time +
+                std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    std::chrono::duration<double>(time_limit_seconds)));
+        }
+        const ClassicLBBDResult cl_result = classic_solver.solve(sol->x, num_level0_branches);
+
+        if (cl_result.status == ClassicLBBDStatus::TimeLimit) {
+            time_limit_hit = true;
+            break;   // this x* was never fully evaluated -- no cut, no incumbent update
+        }
+
+        if (cl_result.any_infeasible) {
+            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+            master.add_feasibility_cut(terms, 1.0 - static_cast<double>(num_ones), CutSense::GreaterEq);
+            continue;
+        }
+
+        const double recourse_cost = cl_result.recourse_cost;
+
+        const double candidate_lb = sol->objective_value - recourse_cost;
+        if (candidate_lb > master.LB) {
+            master.LB = candidate_lb;
+            best_x = sol->x;
+            best_recourse_cost = recourse_cost;
+            have_best = true;
+        }
+
+        master.update_objective_bounds(master.LB, master.UB);
+
+        // MULTICUT: one optimality cut per level-0 branch -- mirrors
+        // solver_runner.cpp's own multicut section exactly, k = the
+        // branch's own s0-1 position within this round's level 0.
+        for (const ClassicLBBDBranchResult& br : cl_result.branches) {
+            master.add_optimality_cut(br.s0 - 1, br.objective_value, sol->x);
+        }
+        // Aggregate cut for the whole tree, same convention as
+        // run_nested_lbbd (also on theta_0 -- harmless redundancy with
+        // the k=0 branch cut above, both are valid lower bounds).
+        //master.add_optimality_cut(0, recourse_cost, sol->x);
+    }
+
+    const auto end_time = std::chrono::steady_clock::now();
+    result.nlbbd_time_sec = std::chrono::duration<double>(end_time - start_time).count();
+    result.iterations = iteration;
+    result.lb = master.LB;
+    result.ub = master.UB;
+    result.gap = (std::isfinite(master.LB) && std::isfinite(master.UB) && std::abs(master.LB) > EPS)
+        ? (master.UB - master.LB) / std::abs(master.LB) : 0.0;
+    result.nlbbd_feasible = have_best;
+
+    if (time_limit_hit) {
+        std::cout << "\n*** [classic_lbbd] Stopped early: time limit reached after "
+            << elapsed_seconds() << "s (limit = " << time_limit_seconds << "s). "
+            << "Reporting the best incumbent proven feasible so far, if any. "
+            << "No optimality (or even convergence) guarantee applies to this result. ***\n";
+    }
+
+    if (have_best) {
+        double revenue = 0.0;
+        for (int i = 0; i < inst.nN; ++i) {
+            for (int r = 0; r < inst.nR; ++r) {
+                if (best_x[i][r] > 0.5) revenue += inst.a[i][r];
+            }
+        }
+        result.nlbbd_objective = revenue - best_recourse_cost;
+        result.mpmrsgap_x = best_x;
+    }
+
+    write_classic_lbbd_results_json(inst, instance_name, result);
+    if (out_result) *out_result = result;
+
+    std::cout << "\n[classic_lbbd] Finished '" << instance_name << "'. Feasible = " << (have_best ? "yes" : "no")
+        << ", objective = " << result.nlbbd_objective
+        << ", iterations = " << result.iterations
+        << ", time = " << result.nlbbd_time_sec << "s\n";
+
+    return 0;
+}

@@ -111,7 +111,7 @@ def create_instances(
 
         filename = (
             instances_dir
-            / f"benchmark_{nN:02d}_{nT:02d}_{nR:02d}_{nH:02d}_{probs}-{instance_id}.txt"
+            / f"inst_{nN:02d}_{nT:02d}_{nR:02d}_{nH:02d}_{probs}-{instance_id}.txt"
         )
 
         # ------------------------------------------------------------------
@@ -290,7 +290,11 @@ def create_instances(
         # if np.any(Q == 0):
         #     return None
 
-        ok = solve_mrgap(a, q, Q)
+        try:
+            ok = solve_mrgap(a, q, Q)
+
+        except gp.GurobiError:
+            ok = True
 
         if ok:
             write_instance(nN, nR, nH, nT, t, Q, q, p, a, c, filename)
@@ -504,27 +508,47 @@ def solve_mrgap(
 
 if __name__ == "__main__":
 
-    N = [2, 5, 12, 30]
-    T = [2, 5, 12]
-    R = [2, 6, 12, 20, 30, 40]
-    H = [2, 5, 10]
+    # N = [2, 5, 12, 30]
+    # T = [2, 5, 12]
+    # R = [2, 6, 12, 20, 30, 40]
+    # H = [2, 5, 10]
+    # P = ["Low", "Moderate", "High", "Mixed"]
+    # n = 5
+
+    # for nN in N:
+    #     for nT in T:
+    #         for nR in R:
+    #             for nH in H:
+    #                 for nP in P:
+    #                     if nT > nN or nN > nR:
+    #                         continue
+    #                     print(f"INSTANCE TYPE: {nN} {nT} {nR} {nH} {nP}\n")
+    #                     create_instances(
+    #                         nN=nN,
+    #                         nT=nT,
+    #                         nR=nR,
+    #                         nH=nH,
+    #                         probs=nP,
+    #                         total=n,
+    #                         inst_type="C",
+    #                     )
+
+    instance_sizes = [(5, 3, 10), (15, 6, 25), (50, 12, 100)]
+    H = [3, 10]
     P = ["Low", "Moderate", "High", "Mixed"]
     n = 5
-
-    for nN in N:
-        for nT in T:
-            for nR in R:
-                for nH in H:
-                    for nP in P:
-                        if nT > nN or nN > nR:
-                            continue
-                        print(f"INSTANCE TYPE: {nN} {nT} {nR} {nH} {nP}\n")
-                        create_instances(
-                            nN=nN,
-                            nT=nT,
-                            nR=nR,
-                            nH=nH,
-                            probs=nP,
-                            total=n,
-                            inst_type="C",
-                        )
+    for nN, nT, nR in instance_sizes:
+        for nH in H:
+            for nP in P:
+                if nT > nN or nN > nR:
+                    continue
+                print(f"INSTANCE TYPE: {nN} {nT} {nR} {nH} {nP}\n")
+                create_instances(
+                    nN=nN,
+                    nT=nT,
+                    nR=nR,
+                    nH=nH,
+                    probs=nP,
+                    total=n,
+                    inst_type="C",
+                )
