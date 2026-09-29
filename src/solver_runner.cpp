@@ -18,10 +18,12 @@
 #include "../include/classic_lbbd_solver.h"
 #include "../include/classic_lbbd_results_export.h"
 #include "../include/other_runners.h"
+#include "../include/saa_recourse.h"
 #include <filesystem>
 
 #include <chrono>
 #include <cmath>
+#include <random>
 #include <iostream>
 #include <limits>
 #include <utility>
@@ -98,6 +100,21 @@ namespace {
         return false;
     }
 
+    std::vector<int> random_binary_vector(const std::vector<double>& p)
+    {
+        std::random_device rd;
+        std::mt19937 gen(rd());
+
+        std::vector<int> x;
+        x.reserve(p.size());
+
+        for (double prob : p) {
+            std::bernoulli_distribution dist(prob);
+            x.push_back(dist(gen));
+        }
+
+        return x;
+    }
 }
 
 int run_nested_lbbd(const std::string& instance_name, const double time_limit_seconds, const bool active_pruning_condition, const bool active_warm_start, const bool export_models, RunResult* out_result) {
@@ -567,13 +584,13 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             continue;
         }
 
-        if (any_infeasible) {
-            //std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
-            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
-            const double rhs = 1.0 - static_cast<double>(num_ones);
-            master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
-            continue;
-        }
+        //if (any_infeasible) {
+        //    //std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
+        //    auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+        //    const double rhs = 1.0 - static_cast<double>(num_ones);
+        //    master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+        //    continue;
+        //}
 
         // --- MULTICUT: one optimality cut per level-0 branch of the
         // scenario tree, instead of a single aggregated theta_0 cut for
@@ -1101,5 +1118,182 @@ int run_mrgap(const std::string& instance_name) {
         return 1;
     }
     
+    return 0;
+}
+
+int run_SAA(const std::string& instance_name, const double time_limit_seconds,
+    const int number_scenarios, const bool export_model_flag, RunResult* out_result) {
+
+    std::filesystem::create_directories("output");
+    Instance inst = read_instance(instance_name);
+
+    const auto start_time = std::chrono::steady_clock::now();
+    auto elapsed_seconds = [&]() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
+        };
+    auto time_limit_exceeded = [&]() {
+        return time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds;
+        };
+
+    RunResult result;
+    int iteration = 0;
+    std::vector<std::vector<double>> best_x;
+    double best_recourse_cost = 0.0;
+    std::vector<ScenarioSolution> best_scenarios;
+    bool have_best = false;
+    bool time_limit_hit = false;
+
+    // ONE sample, reused for every x* (common random numbers).
+    std::mt19937_64 rng(std::random_device{}());
+    const SAASample sample = draw_saa_sample(inst, number_scenarios, rng);
+
+    MasterProblem master(inst);
+    master.build();
+    RelaxedSubproblem relaxed(inst);
+
+    // ---- LB: MRGAP warm start ----
+    try {
+        const auto t0 = std::chrono::steady_clock::now();
+        const auto x_mrgap = solve_mrgap(inst);
+        result.mrgap_time_sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        result.mrgap_feasible = true;
+        master.add_mip_start(x_mrgap);
+
+        double mrgap_obj = 0.0;
+        for (int i = 0; i < inst.nN; ++i)
+            for (int r = 0; r < inst.nR; ++r)
+                if (x_mrgap[i][r] > 0.5) mrgap_obj += inst.a[i][r];
+
+        result.mrgap_objective = mrgap_obj;
+        result.mrgap_x = x_mrgap;
+        have_best = true;
+        result.mpmrsgap_x = x_mrgap;
+        result.nlbbd_objective = mrgap_obj;
+        master.LB = mrgap_obj;
+        best_x = x_mrgap;
+    }
+    catch (const std::exception& e) {
+        std::cerr << "[saa] MRGAP Infeasible: " << e.what() << "\n";
+        result.mrgap_feasible = false;
+        result.nlbbd_feasible = false;
+        write_results_json(inst, instance_name, result);
+        if (out_result) *out_result = result;
+        return 1;
+    }
+
+    // ---- UB ----
+    try {
+        double rho_all = 1.0;
+        for (double p : inst.p) rho_all *= p;
+        if (rho_all >= std::pow(0.5, inst.nR)) {
+            std::vector<int> gamma_all(inst.nR, 1);
+            IndividualWaitAndSee ub(inst, gamma_all);
+            ub.build();
+            if (ub.solve()) master.UB = std::min(ub.get_solution().objective_value, master.UB);
+        }
+    }
+    catch (const std::exception& e) {
+        std::cerr << "[saa] UB problem infeasible: " << e.what() << "\n";
+        return 1;
+    }
+
+    while (true) {
+        if (time_limit_exceeded()) { time_limit_hit = true; break; }
+
+        iteration++;
+        bool ok = master.solve();
+        if (!ok) { std::cerr << "Master problem infeasible at round " << iteration << "\n"; break; }
+
+        const MasterSolution* sol = &master.get_solution();
+        master.UB = std::min(master.UB, sol->objective_value);
+        master.converged = (master.UB - master.LB <= gap_tolerance);
+        std::cout << "\n[saa] Iteration " << iteration << " | LB = " << master.LB << ", UB = " << master.UB
+            << (master.converged ? "  (converged)" : "") << "\n";
+        if (master.converged) { have_best = true; break; }
+
+        if (master.last_period_agents().size() > 1 &&
+            last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
+            auto [terms, n1] = build_no_good_terms(inst, sol->x);
+            master.add_feasibility_cut(terms, 1.0 - n1, CutSense::GreaterEq);
+            continue;
+        }
+
+        // ---- Relaxed-subproblem pruning (as in NLBBD) ----
+        while (true) {
+            if (time_limit_exceeded()) { time_limit_hit = true; break; }
+            const double Q_hat = relaxed.solve(sol->x);
+            const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
+            const double x_ub = relaxed_infeasible ? -std::numeric_limits<double>::infinity()
+                : (sol->objective_value - Q_hat);
+            const bool dominated = !relaxed_infeasible && (x_ub < master.LB - gap_tolerance);
+            if (!relaxed_infeasible && !dominated) break;
+
+            auto [terms, n1] = build_no_good_terms(inst, sol->x);
+            master.add_feasibility_cut(terms, 1.0 - n1, CutSense::GreaterEq);
+            iteration++;
+            ok = master.solve();
+            if (!ok) { sol = nullptr; break; }
+            sol = &master.get_solution();
+            master.UB = std::min(master.UB, sol->objective_value);
+            master.converged = (master.UB - master.LB <= gap_tolerance);
+            if (master.converged) { have_best = true; break; }
+        }
+        if (sol == nullptr || time_limit_hit) break;
+        if (master.converged) { have_best = true; break; }
+        if (time_limit_exceeded()) { time_limit_hit = true; break; }
+
+        // ---- SAA evaluation of x*: joint MIP WITH non-anticipativity ----
+        SAARecourse saa(inst, sol->x, sample);
+        saa.build();
+        if (time_limit_seconds > 0.0) {
+            const double remaining = time_limit_seconds - elapsed_seconds();
+            if (remaining <= 0.0) { time_limit_hit = true; break; }
+            saa.set_time_limit(remaining);
+        }
+        const bool saa_ok = saa.solve();
+        const SAARecourseSolution& ss = saa.get_solution();
+        if (export_model_flag) saa.export_model("output/saa_round_" + std::to_string(iteration) + ".lp");
+
+        if (!saa_ok) {
+            if (ss.time_limit_reached) { time_limit_hit = true; break; }
+            // Infeasible even on the sample (with NA) => x* infeasible in the true problem.
+            auto [terms, n1] = build_no_good_terms(inst, sol->x);
+            master.add_feasibility_cut(terms, 1.0 - n1, CutSense::GreaterEq);
+            continue;
+        }
+
+        const double recourse_approx = ss.recourse_cost;   // already the weighted mean
+        const double candidate_lb = sol->objective_value - recourse_approx;
+        if (candidate_lb > master.LB) {
+            master.LB = candidate_lb;
+            best_x = sol->x;
+            best_recourse_cost = recourse_approx;
+            best_scenarios = ss.scenarios;
+            have_best = true;
+        }
+        master.update_objective_bounds(master.LB, master.UB);
+        master.add_optimality_cut(0, recourse_approx, sol->x);
+    }
+
+    result.nlbbd_time_sec = elapsed_seconds();
+    result.iterations = iteration;
+    result.lb = master.LB;
+    result.ub = master.UB;
+    result.gap = (std::isfinite(master.LB) && std::isfinite(master.UB) && std::abs(master.LB) > EPS)
+        ? (master.UB - master.LB) / std::abs(master.LB) : 0.0;
+    result.nlbbd_feasible = have_best;
+
+    if (have_best) {
+        double revenue = 0.0;
+        for (int i = 0; i < inst.nN; ++i)
+            for (int r = 0; r < inst.nR; ++r)
+                if (best_x[i][r] > 0.5) revenue += inst.a[i][r];
+        result.nlbbd_objective = revenue - best_recourse_cost;
+        result.mpmrsgap_x = best_x;
+        result.scenarios = best_scenarios;
+    }
+
+    write_results_json(inst, instance_name, result);
+    if (out_result) *out_result = result;
     return 0;
 }

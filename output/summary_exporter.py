@@ -29,6 +29,10 @@ def get_instance_name(data, filename):
 
     name = Path(filename).stem
     for suffix in [
+        "-lbbd",
+        "_lbbd",
+        "-nlbbd",
+        "_nlbbd",
         "_heuristic",
         "-heuristic",
         "_deterministic_equivalent",
@@ -39,17 +43,50 @@ def get_instance_name(data, filename):
     return name
 
 
-def get_section(data, section_name):
-    """Safely return a section from the JSON."""
-    if not data or not isinstance(data, dict):
+def get_section(data, *section_names):
+    """Return the first matching non-empty section from a JSON object."""
+    if not isinstance(data, dict):
         return {}
-    section = data.get(section_name, {})
-    return section if section is not None else {}
+
+    for section_name in section_names:
+        section = data.get(section_name)
+        if isinstance(section, dict):
+            return section
+
+    return {}
 
 
 def get_value(section, key, default=None):
     """Safely retrieve a value from a JSON section."""
+    if not isinstance(section, dict):
+        return default
     return section.get(key, default)
+
+
+def classify_json(data, filename):
+    """Classify a result JSON as DE, exact NLBBD, or heuristic."""
+    filename_lower = Path(filename).name.lower()
+    keys = {str(k).lower() for k in data} if isinstance(data, dict) else set()
+
+    if (
+        "deterministic_equivalent" in filename_lower
+        or "deterministic_equivalent" in keys
+        or "de" in keys
+    ):
+        return "de"
+
+    if "heuristic" in filename_lower or "heuristic" in keys:
+        return "heuristic"
+
+    if (
+        "nlbbd" in filename_lower
+        or "nested_logic_based_benders" in filename_lower
+        or "nlbbd" in keys
+        or "nested_logic_based_benders" in keys
+    ):
+        return "nlbbd"
+
+    return None
 
 
 # ============================================================
@@ -78,19 +115,16 @@ for json_file in json_files:
     fname_lower = json_file.name.lower()
 
     if instance not in instances:
-        instances[instance] = {"de": None, "exact": None, "heuristic": None}
+        instances[instance] = {"de": None, "nlbbd": None, "heuristic": None}
 
-    # Classify file based on content or filename
-    if (
-        "deterministic_equivalent" in fname_lower
-        or "deterministic_equivalent" in data
-        or "de" in data
-    ):
-        instances[instance]["de"] = data
-    elif "heuristic" in fname_lower or "heuristic" in data:
-        instances[instance]["heuristic"] = data
-    else:
-        instances[instance]["exact"] = data
+    classification = classify_json(data, json_file.name)
+
+    if classification is None:
+        print(f"  WARNING: Could not classify {json_file.name}; skipping.")
+        continue
+
+    instances[instance][classification] = data
+    print(f"  Classified as: {classification.upper()}")
 
 
 # ============================================================
@@ -175,7 +209,7 @@ start_row = 4
 for row_number, instance_name in enumerate(sorted(instances.keys()), start=start_row):
 
     de_data = instances[instance_name]["de"]
-    exact_data = instances[instance_name]["exact"]
+    exact_data = instances[instance_name]["nlbbd"]
     heuristic_data = instances[instance_name]["heuristic"]
 
     # Instance Name
@@ -185,9 +219,7 @@ for row_number, instance_name in enumerate(sorted(instances.keys()), start=start
     # 1. Deterministic Equivalent (DE) - Cols B-D
     # --------------------------------------------------------
     if de_data is not None:
-        de_sec = get_section(de_data, "deterministic_equivalent") or get_section(
-            de_data, "de"
-        )
+        de_sec = get_section(de_data, "deterministic_equivalent", "de")
         ws.cell(row=row_number, column=2, value=get_value(de_sec, "objective"))
         ws.cell(row=row_number, column=3, value=get_value(de_sec, "time_sec"))
         ws.cell(row=row_number, column=4, value=get_value(de_sec, "gap", 0))
@@ -196,20 +228,23 @@ for row_number, instance_name in enumerate(sorted(instances.keys()), start=start
     # 2. Exact Solver - NLBBD - Cols E-H
     # --------------------------------------------------------
     if exact_data is not None:
-        nlbbd_sec = get_section(exact_data, "nlbbd")
+        nlbbd_sec = get_section(
+            exact_data,
+            "nlbbd",
+            "nested_logic_based_benders",
+            "nested_logic_benders",
+        )
         ws.cell(row=row_number, column=5, value=get_value(nlbbd_sec, "objective"))
         ws.cell(row=row_number, column=6, value=get_value(nlbbd_sec, "time_sec"))
         ws.cell(row=row_number, column=7, value=get_value(nlbbd_sec, "gap", 0))
 
         # Rel DE Gap: (DE - NLBBD) / DE
         if de_data is not None:
-            de_sec = get_section(de_data, "deterministic_equivalent") or get_section(
-                de_data, "de"
-            )
+            de_sec = get_section(de_data, "deterministic_equivalent", "de")
             de_val = get_value(de_sec, "objective")
             nlbbd_val = get_value(nlbbd_sec, "objective")
 
-            if de_val and nlbbd_val and de_val != 0:
+            if de_val is not None and nlbbd_val is not None and de_val != 0:
                 ws.cell(
                     row=row_number,
                     column=8,
@@ -255,7 +290,7 @@ for row_number, instance_name in enumerate(sorted(instances.keys()), start=start
             exact_val = get_value(mrgap_exact, "objective")
             heur_val = get_value(mrgap_heur, "objective")
 
-            if exact_val and heur_val and exact_val != 0:
+            if exact_val is not None and heur_val is not None and exact_val != 0:
                 ws.cell(
                     row=row_number,
                     column=17,

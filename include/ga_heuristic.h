@@ -242,7 +242,7 @@ struct GAHeuristicParams {
     std::size_t ga_max_excluded = 50;
 
     bool ga_aggregate_trivial_paths = true;
-    int ga_max_backtrack_attempts_per_node = 5;
+    int ga_max_backtrack_attempts_per_node = 3;
     int ga_max_total_backtracks = 50;
 };
 
@@ -511,7 +511,7 @@ namespace ga_recourse {
             std::size_t operator()(const std::vector<int>& v) const noexcept {
                 std::size_t seed = v.size();
                 for (int x : v) {
-                    seed ^= static_cast<std::size_t>(x) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+                    seed ^= static_cast<std::size_t>(x) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2); //what is this?
                 }
                 return seed;
             }

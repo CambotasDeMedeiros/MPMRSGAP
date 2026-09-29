@@ -3,6 +3,7 @@
 #include "../include/classic_lbbd_solver.h"
 #include "../include/scenario_tree.h"
 #include "../include/constants.h"
+#include "../include/saa_recourse.h"
 
 #include <chrono>
 #include <cmath>

@@ -1,0 +1,18 @@
+{
+  "instance": "benchmark_3_10_3-4",
+  "heuristic": {
+    "feasible": true,
+    "revenue": 358,
+    "recourse_cost": 0,
+    "objective": 358,
+    "outer_rounds_run": 20,
+    "cache_size": 16,
+    "time_sec": 19.14800453
+  },
+  "mrgap": {
+    "objective": 358,
+    "time_sec": 1.455120764
+  },
+  "MPMRSGAP assignment": [],
+  "MRGAP assignment": [{"job": 0, "agent": 0}, {"job": 4, "agent": 0}, {"job": 7, "agent": 0}, {"job": 1, "agent": 1}, {"job": 2, "agent": 1}, {"job": 3, "agent": 2}, {"job": 5, "agent": 2}, {"job": 6, "agent": 2}, {"job": 8, "agent": 2}, {"job": 9, "agent": 2}]
+}

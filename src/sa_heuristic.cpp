@@ -1,17 +1,19 @@
 // sa_heuristic.cpp
 // -----------------------------------------------------------------------
-// See sa_heuristic.h for the algorithm description and the optional
-// RecourseCache protocol.
+// See sa_heuristic.h for the algorithm, the calibrated schedule and the
+// swap move.
 // -----------------------------------------------------------------------
 #include "../include/sa_heuristic.h"
 #include "../include/constants.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <limits>
 #include <random>
 #include <stdexcept>
+#include <chrono>
 #include <string>
 #include <unordered_map>
 
@@ -19,10 +21,7 @@ std::vector<int> owner_of_from_x(const Instance& instance, const std::vector<std
     std::vector<int> owner_of(instance.nR, -1);
     for (int r = 0; r < instance.nR; ++r) {
         for (int i = 0; i < instance.nN; ++i) {
-            if (x[i][r] > 0.5) {
-                owner_of[r] = i;
-                break;
-            }
+            if (x[i][r] > 0.5) { owner_of[r] = i; break; }
         }
     }
     return owner_of;
@@ -30,104 +29,59 @@ std::vector<int> owner_of_from_x(const Instance& instance, const std::vector<std
 
 std::vector<std::vector<double>> dense_x_from_owner(const Instance& instance, const std::vector<int>& owner_of) {
     std::vector<std::vector<double>> x(instance.nN, std::vector<double>(instance.nR, 0.0));
-    for (int r = 0; r < instance.nR; ++r) {
-        x[owner_of[r]][r] = 1.0;
-    }
+    for (int r = 0; r < instance.nR; ++r) x[owner_of[r]][r] = 1.0;
     return x;
 }
 
 namespace {
 
+    struct Change { int job; int from; int to; };
+
     double compute_revenue(const Instance& inst, const std::vector<int>& owner_of) {
         double revenue = 0.0;
-        for (int r = 0; r < inst.nR; ++r) {
-            revenue += inst.a[owner_of[r]][r];
-        }
+        for (int r = 0; r < inst.nR; ++r) revenue += inst.a[owner_of[r]][r];
         return revenue;
     }
 
-    // Agents whose LAST-PERIOD capacity is enforced here as a HARD, individual
-    // constraint -- mirrors MasterProblem::build()'s own conditional exactly:
-    // added only when EXACTLY ONE agent has t_i == nT. When more than one agent
-    // shares the last period, MasterProblem does NOT hard-constrain them
-    // individually either -- they can trade jobs among themselves (Subproblem's
-    // bidirectional same-period eligibility / RelaxedSubproblem's period-based
-    // eligibility, both already generalized), so a hard per-agent cap here would
-    // wrongly reject moves that are only infeasible in isolation and perfectly
-    // fine once trading is accounted for. relaxed.solve() (called on every
-    // candidate move regardless) already evaluates that correctly, so returning
-    // an empty list here simply defers those agents to it, exactly like every
-    // other non-hard-constrained agent.
+    // Mirrors MasterProblem::build(): the individual last-period capacity is a
+    // hard constraint only when EXACTLY ONE agent has t_i == nT.
     std::vector<int> identify_hard_capacity_agents(const Instance& inst) {
         std::vector<int> agents;
-        for (int i = 0; i < inst.nN; ++i) {
-            if (inst.t[i] == inst.nT) {
-                agents.push_back(i);
-            }
-        }
-        if (agents.size() != 1) {
-            return {};
-        }
+        for (int i = 0; i < inst.nN; ++i) if (inst.t[i] == inst.nT) agents.push_back(i);
+        if (agents.size() != 1) return {};
         return agents;
     }
 
-    std::vector<int> identify_last_period_agents(const Instance& inst) {
-        std::vector<int> agents;
-        for (int i = 0; i < inst.nN; ++i) {
-            if (inst.t[i] == inst.nT) {
-                agents.push_back(i);
-            }
-        }
-        return agents;
-    }
-
-    // usage[i][h], for i in hard_capacity_agents only -- see identify_hard_capacity_agents().
-    std::unordered_map<int, std::vector<double>> compute_last_period_usage(
-        const Instance& inst, const std::vector<int>& owner_of, const std::vector<int>& hard_capacity_agents) {
+    std::unordered_map<int, std::vector<double>> compute_usage(
+        const Instance& inst, const std::vector<int>& owner_of, const std::vector<int>& hard_agents) {
         std::unordered_map<int, std::vector<double>> usage;
-        for (int i : hard_capacity_agents) {
-            usage[i] = std::vector<double>(inst.nH, 0.0);
-        }
+        for (int i : hard_agents) usage[i] = std::vector<double>(inst.nH, 0.0);
         for (int r = 0; r < inst.nR; ++r) {
-            const int i = owner_of[r];
-            auto it = usage.find(i);
-            if (it != usage.end()) {
-                for (int h = 0; h < inst.nH; ++h) {
-                    it->second[h] += inst.q[i][h][r];
-                }
-            }
+            auto it = usage.find(owner_of[r]);
+            if (it != usage.end())
+                for (int h = 0; h < inst.nH; ++h) it->second[h] += inst.q[owner_of[r]][h][r];
         }
         return usage;
     }
 
     bool fits_capacity(const Instance& inst, int agent, const std::vector<double>& usage_after) {
-        for (int h = 0; h < inst.nH; ++h) {
-            if (usage_after[h] > inst.Q[agent][h] + EPS) {
-                return false;
-            }
-        }
+        for (int h = 0; h < inst.nH; ++h)
+            if (usage_after[h] > inst.Q[agent][h] + EPS) return false;
         return true;
     }
 
-    // Looks up owner_of in recourse_cache (if supplied). Returns true
-    // and sets *out_value on a hit; leaves *out_value untouched on a
-    // miss (caller falls back to RelaxedSubproblem::solve()).
-    bool try_cache_lookup(const RecourseCache* recourse_cache, const std::vector<int>& owner_of, double* out_value) {
-        if (!recourse_cache) {
-            return false;
-        }
-        auto it = recourse_cache->find(owner_of);
-        if (it == recourse_cache->end()) {
-            return false;
-        }
-        *out_value = it->second;
+    bool try_cache_lookup(const RecourseCache* cache, const std::vector<int>& owner_of, double* out) {
+        if (!cache) return false;
+        auto it = cache->find(owner_of);
+        if (it == cache->end()) return false;
+        *out = it->second;
         return true;
     }
 
 } // namespace
 
 SAHeuristicResult solve_sa_heuristic(const Instance& instance,
-    RelaxedSubproblem& relaxed,
+    const RecourseProxy& proxy,
     const std::vector<std::vector<double>>& initial_x,
     std::mt19937_64& rng,
     const SAHeuristicParams& params,
@@ -136,197 +90,207 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     const int nN = instance.nN;
     const int nR = instance.nR;
     const int nH = instance.nH;
+    const double inf = std::numeric_limits<double>::infinity();
 
-    // --- Validate initial_x and derive owner_of[] -------------------------
-    // (owner_of[] is the search's own compact state -- see class comment
-    // in sa_heuristic.h for why this representation keeps the
-    // assignment constraint satisfied by construction.)
+    // --- Validate initial_x, derive owner_of[] ---------------------------
     std::vector<int> owner_of(nR, -1);
     for (int r = 0; r < nR; ++r) {
-        int owners_found = 0;
+        int found = 0;
         for (int i = 0; i < nN; ++i) {
-            if (initial_x[i][r] > 0.5) {
-                owner_of[r] = i;
-                ++owners_found;
-            }
+            if (initial_x[i][r] > 0.5) { owner_of[r] = i; ++found; }
         }
-        if (owners_found != 1) {
+        if (found != 1) {
             throw std::invalid_argument("solve_sa_heuristic: initial_x violates the assignment "
-                "constraint for job " + std::to_string(r) + " (expected exactly one owner, found "
-                + std::to_string(owners_found) + ").");
+                "constraint for job " + std::to_string(r) + " (found " + std::to_string(found) + " owners).");
         }
     }
-    const std::vector<int> last_period_agents = identify_hard_capacity_agents(instance);
-    std::unordered_map<int, std::vector<double>> usage =
-        compute_last_period_usage(instance, owner_of, last_period_agents);
-    for (int i : last_period_agents) {
+    const std::vector<int> hard_agents = identify_hard_capacity_agents(instance);
+    std::unordered_map<int, std::vector<double>> usage = compute_usage(instance, owner_of, hard_agents);
+    for (int i : hard_agents) {
         if (!fits_capacity(instance, i, usage.at(i))) {
             throw std::invalid_argument("solve_sa_heuristic: initial_x violates agent "
                 + std::to_string(i) + "'s last-period capacity constraint.");
         }
     }
 
-    // --- RNG -----------------------------------------------------------------
     std::uniform_int_distribution<int> job_dist(0, nR - 1);
     std::uniform_int_distribution<int> agent_dist(0, nN - 1);
-    std::uniform_real_distribution<double> unit_dist(0.0, 1.0);
+    std::uniform_real_distribution<double> unit(0.0, 1.0);
 
     SAHeuristicResult result;
 
-    // --- Initial evaluation ----------------------------------------------------
-    // Prefer a cached TRUE recourse cost for initial_x if one exists;
-    // only fall back to the cheap RelaxedSubproblem estimate otherwise
-    // (see sa_heuristic.h's "OPTIONAL RECOURSE CACHE" section).
-    double current_revenue = compute_revenue(instance, owner_of);
+    // Cache first (ground truth), proxy otherwise.
+    auto evaluate = [&](const std::vector<int>& owner, bool& is_true) {
+        double q;
+        is_true = try_cache_lookup(recourse_cache, owner, &q);
+        if (!is_true) q = proxy(owner);
+        return q;
+        };
 
-    double initial_q_hat;
-    bool initial_is_true = try_cache_lookup(recourse_cache, owner_of, &initial_q_hat);
-    if (!initial_is_true) {
-        initial_q_hat = relaxed.solve(dense_x_from_owner(instance, owner_of));
-    }
-    if (initial_q_hat == -std::numeric_limits<double>::infinity()) {
-        throw std::runtime_error("solve_sa_heuristic: initial_x is reported infeasible "
-            "(checked against the recourse cache, then the aggregated 'everything materializes' "
-            "relaxation) -- cannot start SA from it.");
-    }
-    double current_objective = current_revenue - initial_q_hat;
+    // --- Hard-capacity check for a (1- or 2-job) move ---------------------
+    auto hard_ok = [&](const std::array<Change, 2>& ch, int n) {
+        if (usage.empty()) return true;
+        std::unordered_map<int, std::vector<double>> tmp;
+        for (int k = 0; k < n; ++k) {
+            for (int agent : { ch[k].from, ch[k].to }) {
+                auto it = usage.find(agent);
+                if (it != usage.end() && !tmp.count(agent)) tmp[agent] = it->second;
+            }
+        }
+        for (int k = 0; k < n; ++k) {
+            auto f = tmp.find(ch[k].from);
+            if (f != tmp.end())
+                for (int h = 0; h < nH; ++h) f->second[h] -= instance.q[ch[k].from][h][ch[k].job];
+            auto t = tmp.find(ch[k].to);
+            if (t != tmp.end())
+                for (int h = 0; h < nH; ++h) t->second[h] += instance.q[ch[k].to][h][ch[k].job];
+        }
+        for (const auto& [agent, u] : tmp) if (!fits_capacity(instance, agent, u)) return false;
+        return true;
+        };
+
+    // --- Move generator: single reassignment or two-job swap --------------
+    auto draw_move = [&](std::array<Change, 2>& ch, int& n) -> bool {
+        for (int attempt = 0; attempt < params.max_infeasible_redraws; ++attempt) {
+            if (nR >= 2 && nN >= 2 && unit(rng) < params.swap_move_probability) {
+                const int r1 = job_dist(rng);
+                const int r2 = job_dist(rng);
+                if (r1 == r2 || owner_of[r1] == owner_of[r2]) continue;
+                ch[0] = { r1, owner_of[r1], owner_of[r2] };
+                ch[1] = { r2, owner_of[r2], owner_of[r1] };
+                n = 2;
+            }
+            else {
+                const int r = job_dist(rng);
+                const int to = agent_dist(rng);
+                if (to == owner_of[r]) continue;
+                ch[0] = { r, owner_of[r], to };
+                n = 1;
+            }
+            if (hard_ok(ch, n)) return true;
+        }
+        return false;
+        };
+
+    auto revenue_delta = [&](const std::array<Change, 2>& ch, int n) {
+        double d = 0.0;
+        for (int k = 0; k < n; ++k) d += instance.a[ch[k].to][ch[k].job] - instance.a[ch[k].from][ch[k].job];
+        return d;
+        };
+    auto apply = [&](const std::array<Change, 2>& ch, int n) { for (int k = 0; k < n; ++k) owner_of[ch[k].job] = ch[k].to; };
+    auto revert = [&](const std::array<Change, 2>& ch, int n) { for (int k = 0; k < n; ++k) owner_of[ch[k].job] = ch[k].from; };
+
+    // --- Initial evaluation ------------------------------------------------
+    double current_revenue = compute_revenue(instance, owner_of);
+    bool initial_is_true = false;
+    const double initial_q = evaluate(owner_of, initial_is_true);
+    const bool initial_feasible = (initial_q != -inf);
+    // Known-infeasible start is allowed: objective -inf => any feasible neighbour is accepted.
+    double current_objective = initial_feasible ? (current_revenue - initial_q) : -inf;
 
     std::vector<int> best_owner_of = owner_of;
     double best_revenue = current_revenue;
-    double best_recourse = initial_q_hat;
+    double best_recourse = initial_feasible ? initial_q : 0.0;
     double best_objective = current_objective;
     bool best_is_true = initial_is_true;
 
-    double temperature = params.initial_temperature;
+    // --- Temperature schedule ---------------------------------------------
+    double T0 = params.initial_temperature;
+    if (T0 <= 0.0) {
+        double sum_abs = 0.0;
+        int count = 0;
+        if (initial_feasible) {
+            for (int s = 0; s < params.calibration_samples; ++s) {
+                std::array<Change, 2> ch; int n = 0;
+                if (!draw_move(ch, n)) continue;
+                apply(ch, n);
+                bool t;
+                const double q = evaluate(owner_of, t);
+                revert(ch, n);
+                if (q == -inf) continue;
+                const double obj = current_revenue + revenue_delta(ch, n) - q;
+                sum_abs += std::abs(obj - current_objective);
+                ++count;
+            }
+        }
+        const double p0 = std::min(0.99, std::max(0.01, params.initial_accept_prob));
+        T0 = (count > 0 && sum_abs > 1e-9) ? (sum_abs / count) / std::log(1.0 / p0) : 10.0;
+    }
+    const double ratio = std::min(1.0, std::max(1e-9, params.final_temperature_ratio));
+    const double cooling = std::pow(ratio, 1.0 / static_cast<double>(std::max(1, params.max_iterations)));
+    double temperature = T0;
+    result.initial_temperature_used = T0;
 
     for (int iter = 0; iter < params.max_iterations; ++iter) {
-        result.iterations_run = iter + 1;
 
-        // --- Draw a feasible candidate move -----------------------------------
-        int r = -1;
-        int old_agent = -1;
-        int new_agent = -1;
-        bool found_feasible_move = false;
-
-        for (int attempt = 0; attempt < params.max_infeasible_redraws; ++attempt) {
-            r = job_dist(rng);
-            old_agent = owner_of[r];
-            new_agent = agent_dist(rng);
-            if (new_agent == old_agent) {
-                continue;
-            }
-
-            // Hard feasibility check: only matters if new_agent is a
-            // last-period agent (the only agent(s) with a capacity
-            // constraint in MasterProblem itself -- see build()).
-            auto usage_it = usage.find(new_agent);
-            if (usage_it != usage.end()) {
-                std::vector<double> after = usage_it->second;
-                for (int h = 0; h < nH; ++h) {
-                    after[h] += instance.q[new_agent][h][r];
-                }
-                if (!fits_capacity(instance, new_agent, after)) {
-                    continue;   // redraw -- this move would blow new_agent's hard capacity
-                }
-            }
-
-            found_feasible_move = true;
+        if (params.deadline && std::chrono::steady_clock::now() >= *params.deadline) {
             break;
         }
 
-        if (!found_feasible_move) {
-            // No move satisfying the hard capacity constraint was found
-            // in max_infeasible_redraws tries this iteration -- skip it
-            // (still counts toward iterations_run/cooling).
-            temperature *= params.cooling_rate;
-            if (params.verbose && (iter % 50 == 0)) {
-                std::cout << "  [SA] iter " << iter << ": no feasible move found, T = " << temperature << "\n";
-            }
+        result.iterations_run = iter + 1;
+
+        std::array<Change, 2> ch; int n = 0;
+        if (!draw_move(ch, n)) {
+            temperature *= cooling;
             continue;
         }
 
-        // --- Evaluate the candidate ---------------------------------------------
-        owner_of[r] = new_agent;   // tentatively apply
+        apply(ch, n);   // tentative
 
-        double candidate_q_hat;
-        const bool candidate_is_true = try_cache_lookup(recourse_cache, owner_of, &candidate_q_hat);
-        if (candidate_is_true) {
-            ++result.cache_hits;
-        }
-        else {
-            candidate_q_hat = relaxed.solve(dense_x_from_owner(instance, owner_of));
-        }
+        bool cand_true = false;
+        const double q = evaluate(owner_of, cand_true);
+        if (cand_true) ++result.cache_hits;
 
-        bool candidate_feasible;
-        double candidate_revenue = current_revenue;
-        double candidate_objective;
-        if (candidate_q_hat == -std::numeric_limits<double>::infinity()) {
-            // Infeasible -- whether that came from the cache (proven
-            // infeasible under the TRUE recourse model) or the relaxed
-            // model (a valid NECESSARY condition for the real tree too
-            // -- see relaxed_subproblem.h) -- never accept.
-            candidate_feasible = false;
-            candidate_objective = -std::numeric_limits<double>::infinity();
-        }
-        else {
-            candidate_feasible = true;
-            candidate_revenue = current_revenue - instance.a[old_agent][r] + instance.a[new_agent][r];
-            candidate_objective = candidate_revenue - candidate_q_hat;
+        const bool cand_feasible = (q != -inf);
+        double cand_revenue = current_revenue;
+        double cand_objective = -inf;
+        if (cand_feasible) {
+            cand_revenue = current_revenue + revenue_delta(ch, n);
+            cand_objective = cand_revenue - q;
         }
 
-        const double delta = candidate_objective - current_objective;
-        bool accept;
-        if (!candidate_feasible) {
-            accept = false;
-        }
-        else if (delta >= 0.0) {
-            accept = true;
-        }
-        else {
-            const double accept_prob = std::exp(delta / std::max(temperature, 1e-12));
-            accept = unit_dist(rng) < accept_prob;
+        bool accept = false;
+        if (cand_feasible) {
+            const double delta = cand_objective - current_objective;   // +inf if current is infeasible
+            if (delta >= 0.0) accept = true;
+            else accept = unit(rng) < std::exp(delta / std::max(temperature, 1e-12));
         }
 
         if (accept) {
-            // Commit the move: update usage, revenue, current_objective.
-            auto old_usage_it = usage.find(old_agent);
-            if (old_usage_it != usage.end()) {
-                for (int h = 0; h < nH; ++h) {
-                    old_usage_it->second[h] -= instance.q[old_agent][h][r];
-                }
+            for (int k = 0; k < n; ++k) {
+                auto f = usage.find(ch[k].from);
+                if (f != usage.end())
+                    for (int h = 0; h < nH; ++h) f->second[h] -= instance.q[ch[k].from][h][ch[k].job];
+                auto t = usage.find(ch[k].to);
+                if (t != usage.end())
+                    for (int h = 0; h < nH; ++h) t->second[h] += instance.q[ch[k].to][h][ch[k].job];
             }
-            auto new_usage_it = usage.find(new_agent);
-            if (new_usage_it != usage.end()) {
-                for (int h = 0; h < nH; ++h) {
-                    new_usage_it->second[h] += instance.q[new_agent][h][r];
-                }
-            }
-
-            current_revenue = candidate_revenue;
-            current_objective = candidate_objective;
+            current_revenue = cand_revenue;
+            current_objective = cand_objective;
             ++result.accepted_moves;
 
             if (current_objective > best_objective) {
                 best_objective = current_objective;
                 best_revenue = current_revenue;
-                best_recourse = candidate_q_hat;
+                best_recourse = q;
                 best_owner_of = owner_of;
-                best_is_true = candidate_is_true;
+                best_is_true = cand_true;
                 ++result.improving_updates;
             }
         }
         else {
-            owner_of[r] = old_agent;   // revert the tentative move
+            revert(ch, n);
         }
 
-        temperature *= params.cooling_rate;
+        temperature *= cooling;
 
-        if (params.verbose && (iter % 50 == 0)) {
+        if (params.verbose && iter % 500 == 0) {
             std::cout << "  [SA] iter " << iter << ": current = " << current_objective
                 << ", best = " << best_objective << ", T = " << temperature << "\n";
         }
     }
 
+    result.final_temperature = temperature;
     result.x = dense_x_from_owner(instance, best_owner_of);
     result.revenue = best_revenue;
     result.recourse_estimate = best_recourse;
@@ -334,15 +298,25 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     result.recourse_estimate_is_true = best_is_true;
 
     if (params.verbose) {
-        std::cout << "\n[SA] Finished after " << result.iterations_run << " iterations.\n"
-            << "  Best objective       = " << result.objective_value
-            << (result.recourse_estimate_is_true ? "  (TRUE recourse, from cache)" : "  (relaxed recourse estimate)") << "\n"
-            << "  Revenue f(x*)        = " << result.revenue << "\n"
-            << "  Recourse used        = " << result.recourse_estimate << "\n"
-            << "  Accepted moves       = " << result.accepted_moves << "\n"
-            << "  Improving updates    = " << result.improving_updates << "\n"
-            << "  Cache hits           = " << result.cache_hits << "\n";
+        std::cout << "\n[SA] " << result.iterations_run << " iterations, T0 = " << T0
+            << " -> T = " << temperature << "\n"
+            << "  Best objective = " << result.objective_value
+            << (best_is_true ? " (TRUE recourse, from cache)" : " (proxy recourse)") << "\n"
+            << "  Revenue = " << result.revenue << ", recourse used = " << result.recourse_estimate << "\n"
+            << "  Accepted = " << result.accepted_moves << ", improving = " << result.improving_updates
+            << ", cache hits = " << result.cache_hits << "\n";
     }
-
     return result;
+}
+
+SAHeuristicResult solve_sa_heuristic(const Instance& instance,
+    RelaxedSubproblem& relaxed,
+    const std::vector<std::vector<double>>& initial_x,
+    std::mt19937_64& rng,
+    const SAHeuristicParams& params,
+    RecourseCache* recourse_cache) {
+    RecourseProxy proxy = [&](const std::vector<int>& owner) {
+        return relaxed.solve(dense_x_from_owner(instance, owner));
+        };
+    return solve_sa_heuristic(instance, proxy, initial_x, rng, params, recourse_cache);
 }

@@ -69,14 +69,10 @@ int main() {
 	// Update README. 
 	// Update comments
 	// Add the reassignment decisions in the export of the heuristic and LBBD
+	// Some reassignment decisions are always set to zero, so we can remove those from the cut. Also, if one job is reassigned the remaining variables from that job can be removed from the cut.
+	// check: Basic Inequalities: (max) EEV <= SP <= WS
 	// 
-	// In NLBBD only branch when there is overassignement.
-	// 
-	// Start with good UB (solve the problem with the first scenario) - Does not leadto better results (i think)
-	// 
-	// Check if the heuristic doubles the size and slowly returns to normal.
-	// 
-	// check: Basic Inequalities: (min) WS <= SP <= EEV => (max) EEV <= SP <= WS
+	// Check heuristic, check SAA
 	// 
 	// Improve the cuts:
 
@@ -192,25 +188,25 @@ int main() {
 		// Lower bound: assume optimal recourse decisions after all job
 		// realizations are known (perfect information). This represents the
 		// best-case scenario for a given first-stage assignment.
-		/*try {
-			std::cout << "\n\n=== Wait-and-See (lower bound) ===\n";
-			run_wait_and_see(name, 0.0, export_models);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Wait-and-See failed for " << name << ": " << e.what() << "\n";
-		}*/
+		//try {
+		//	std::cout << "\n\n=== Wait-and-See ===\n";
+		//	run_wait_and_see(name, 0.0, export_models);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Wait-and-See failed for " << name << ": " << e.what() << "\n";
+		//}
 
 		// ===== Expected Value Problem Bound =====
 		// Upper bound: solve assuming all jobs materialize with certainty
 		// (no stochasticity), then evaluate true recourse cost on that solution.
 		// This represents ignoring uncertainty in the first stage.
-		/*try {
-			std::cout << "\n\n=== Expected Value Problem (upper bound) ===\n";
-			run_expected_value_problem(name, 0.0, export_models);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Expected Value Problem failed for " << name << ": " << e.what() << "\n";
-		}*/
+		//try {
+		//	std::cout << "\n\n=== Expected Value Problem ===\n";
+		//	run_expected_value_problem(name, 0.0, export_models);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Expected Value Problem failed for " << name << ": " << e.what() << "\n";
+		//}
 
 		// ===== Nested Logic-Based Benders Decomposition (Exact) =====
 		// Main algorithm: decomposes recursively via Benders cuts at each
@@ -218,7 +214,7 @@ int main() {
 		try {
 			std::cout << "\n\n=== Nested Logic-Based Benders Decomposition - " 
 				<< short_name << " (exact) ===\n";
-
+		
 			run_nested_lbbd(
 				name,
 				time_limit_seconds_exact,
@@ -235,31 +231,31 @@ int main() {
 		// Alternative: 2-stage decomposition. Solves each level-0 branch's
 		// entire remaining tree as one monolithic MIP. Simpler but potentially
 		// slower than nested approach on large instances.
-		/*try {
-			std::cout << "\n\n=== Classic Logic-Based Benders Decomposition (exact) ===\n";
-			run_classic_lbbd(
-				name,
-				time_limit_seconds_exact,
-				active_pruning_condition,
-				active_warm_start,
-				export_models
-			);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
-		}*/
+		//try {
+		//	std::cout << "\n\n=== Classic Logic-Based Benders Decomposition (exact) ===\n";
+		//	run_classic_lbbd(
+		//		name,
+		//		time_limit_seconds_exact,
+		//		active_pruning_condition,
+		//		active_warm_start,
+		//		export_models
+		//	);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
+		//}
 
 		// ===== Deterministic Equivalent (Exact) =====
 		// Validation method: solves full stochastic MIP with all 2^nR scenarios
 		// and non-anticipativity constraints. Practical only for nR <= 20.
 		// Used to verify correctness of other methods on small instances.
-		/*try {
-			std::cout << "\n\n=== Deterministic Equivalent (exact, monolithic) ===\n";
-			run_deterministic_equivalent(name, time_limit_seconds_exact);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Deterministic Equivalent failed for " << name << ": " << e.what() << "\n";
-		}*/
+		//try {
+		//	std::cout << "\n\n=== Deterministic Equivalent (exact, monolithic) ===\n";
+		//	run_deterministic_equivalent(name, time_limit_seconds_exact);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Deterministic Equivalent failed for " << name << ": " << e.what() << "\n";
+		//}
 
 		// ===== Heuristic Solver (GA + Simulated Annealing) =====
 		// Metaheuristic pipeline: no CPLEX required (optional for recourse bounds).

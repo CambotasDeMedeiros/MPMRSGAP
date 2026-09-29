@@ -36,6 +36,7 @@
     <ClCompile Include="src\read_instance.cpp" />
     <ClCompile Include="src\relaxed_subproblem.cpp" />
     <ClCompile Include="src\results_export.cpp" />
+    <ClCompile Include="src\saa_recourse.cpp" />
     <ClCompile Include="src\sa_heuristic.cpp" />
     <ClCompile Include="src\scenario_tree.cpp" />
     <ClCompile Include="src\solution_printer.cpp" />
@@ -63,6 +64,7 @@
     <ClInclude Include="include\read_instance.h" />
     <ClInclude Include="include\relaxed_subproblem.h" />
     <ClInclude Include="include\results_export.h" />
+    <ClInclude Include="include\saa_recourse.h" />
     <ClInclude Include="include\sa_heuristic.h" />
     <ClInclude Include="include\scenario_tree.h" />
     <ClInclude Include="include\solution_printer.h" />

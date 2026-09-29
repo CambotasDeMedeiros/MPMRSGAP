@@ -1,0 +1,21 @@
+{
+  "instance": "benchmark_2_2_27_3-1",
+  "nlbbd": {
+    "feasible": true,
+    "objective": 943,
+    "time_sec": 10842.83406,
+    "iterations": 3159,
+    "lb": 943,
+    "ub": 993,
+    "gap": 0.05302226935
+  },
+  "mrgap": {
+    "feasible": true,
+    "objective": 943,
+    "time_sec": 18.79782105
+  },
+  "MPMRSGAP assignment": [{"job": 0, "agent": 0}, {"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 6, "agent": 0}, {"job": 8, "agent": 0}, {"job": 11, "agent": 0}, {"job": 12, "agent": 0}, {"job": 14, "agent": 0}, {"job": 16, "agent": 0}, {"job": 17, "agent": 0}, {"job": 18, "agent": 0}, {"job": 19, "agent": 0}, {"job": 22, "agent": 0}, {"job": 25, "agent": 0}, {"job": 3, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 7, "agent": 1}, {"job": 9, "agent": 1}, {"job": 10, "agent": 1}, {"job": 13, "agent": 1}, {"job": 15, "agent": 1}, {"job": 20, "agent": 1}, {"job": 21, "agent": 1}, {"job": 23, "agent": 1}, {"job": 24, "agent": 1}, {"job": 26, "agent": 1}],
+  "scenarios": [
+  ],
+  "MRGAP assignment": [{"job": 0, "agent": 0}, {"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 6, "agent": 0}, {"job": 8, "agent": 0}, {"job": 11, "agent": 0}, {"job": 12, "agent": 0}, {"job": 14, "agent": 0}, {"job": 16, "agent": 0}, {"job": 17, "agent": 0}, {"job": 18, "agent": 0}, {"job": 19, "agent": 0}, {"job": 22, "agent": 0}, {"job": 25, "agent": 0}, {"job": 3, "agent": 1}, {"job": 4, "agent": 1}, {"job": 5, "agent": 1}, {"job": 7, "agent": 1}, {"job": 9, "agent": 1}, {"job": 10, "agent": 1}, {"job": 13, "agent": 1}, {"job": 15, "agent": 1}, {"job": 20, "agent": 1}, {"job": 21, "agent": 1}, {"job": 23, "agent": 1}, {"job": 24, "agent": 1}, {"job": 26, "agent": 1}]
+}

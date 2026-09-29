@@ -129,6 +129,9 @@
     <ClCompile Include="src\other_runners_results_export.cpp">
       <Filter>Source Files\methods\others</Filter>
     </ClCompile>
+    <ClCompile Include="src\saa_recourse.cpp">
+      <Filter>Source Files\heuristic</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\cut_types.h">
@@ -205,6 +208,9 @@
     </ClInclude>
     <ClInclude Include="include\other_runners_results_export.h">
       <Filter>Header Files\methods\others</Filter>
+    </ClInclude>
+    <ClInclude Include="include\saa_recourse.h">
+      <Filter>Header Files\heuristic</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

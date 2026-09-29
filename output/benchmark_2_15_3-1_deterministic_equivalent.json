@@ -1,0 +1,15 @@
+{
+  "instance": "benchmark_2_15_3-1",
+  "deterministic_equivalent": {
+    "feasible": false,
+    "objective": 0,
+    "time_sec": 10806.92364,
+    "iterations": 1,
+    "lb": 0,
+    "ub": 0,
+    "gap": 0
+  },
+  "assignment": [],
+  "scenarios": [
+  ]
+}

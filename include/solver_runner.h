@@ -110,3 +110,13 @@ int run_deterministic_equivalent(const std::string& instance_name,
     RunResult* out_result = nullptr);
 
 int run_mrgap(const std::string& instance_name);
+
+// ============================================================================
+// run_SAAA
+// ============================================================================
+// Enumerates a sample of the 2^nR scenarios, solves each with gamma fixed, and estimates the recourse.
+// Result is a LOWER bound on SP (maximization).
+//   time_limit_seconds: budget PER scenario MIP (<= 0 = unlimited)
+// Scenarios with probability 0 are skipped (contribute 0).
+// Returns 0 on success, 1 if any scenario has no solution.
+int run_SAA(const std::string& instance_name, const double time_limit_seconds = 0.0, const int number_scenarios = 1000, const bool export_model_flag = false, RunResult* out_result = nullptr);
