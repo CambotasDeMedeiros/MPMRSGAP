@@ -1,3 +1,9 @@
+// cut_types.h
+// -----------------------------------------------------------------------
+// Defines the cuts both to the master problem and to the subproblem for 
+// the NLBBD and the classical LBBD.
+// -----------------------------------------------------------------------
+
 #pragma once
 
 #include <vector>

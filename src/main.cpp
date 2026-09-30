@@ -77,7 +77,6 @@ int main() {
 	// check: Basic Inequalities: (max) EEV <= SP <= WS
 	// The cheap check of the of the SA is rather weak. We can still do it because it provides valuable information, but we need another way to cheaply check the recourse. Maybe a SAA.
 	// Optimize the parameters of the heuristic.
-	// Reorganize the code.
 	// 
 	// 
 	// Improve the cuts:
@@ -190,24 +189,33 @@ int main() {
 
 	for (const auto& name : instance_names) {
 		std::cout << "\n\n\n\n========== running instance: " << name << " ==========\n";
-
+		
 		// ===== MRGAP =====
-		try {
-			std::cout << "\n\n=== MRGAP ===\n";
-			run_mrgap(name);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "MRGAP failed for " << name << ": " << e.what() << "\n";
-		}
+		//try {
+		//	std::cout << "\n\n=== MRGAP ===\n";
+		//	run_mrgap(name);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "MRGAP failed for " << name << ": " << e.what() << "\n";
+		//}
 
-		// ===== Wait-and-See Bound =====
-		try {
-			std::cout << "\n\n=== Wait-and-See (WS) ===\n";
-			run_wait_and_see(name, 0.0, export_models);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Wait-and-See failed for " << name << ": " << e.what() << "\n";
-		}
+		//// ===== MRGAP =====
+		//try {
+		//	std::cout << "\n\n=== MRGAP ===\n";
+		//	run_mrgap(name);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "MRGAP failed for " << name << ": " << e.what() << "\n";
+		//}
+
+		//// ===== Wait-and-See Bound =====
+		//try {
+		//	std::cout << "\n\n=== Wait-and-See (WS) ===\n";
+		//	run_wait_and_see(name, 0.0, export_models);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Wait-and-See failed for " << name << ": " << e.what() << "\n";
+		//}
 
 		// ===== Expected Value Problem Bound =====
 		try {
@@ -218,71 +226,71 @@ int main() {
 			std::cerr << "Expected Value Problem failed for " << name << ": " << e.what() << "\n";
 		}
 
-		// ===== Nested Logic-Based Benders Decomposition (Exact) =====
-		try {
-			std::cout << "\n\n=== Nested Logic-Based Benders Decomposition - " 
-				<< short_name << " ===\n";
-		
-			run_nested_lbbd(
-				name,
-				time_limit_seconds_exact,
-				active_pruning_condition,
-				active_warm_start,
-				export_models
-			);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "NLBBD failed for " << name << ": " << e.what() << "\n";
-		}
+		//// ===== Nested Logic-Based Benders Decomposition (Exact) =====
+		//try {
+		//	std::cout << "\n\n=== Nested Logic-Based Benders Decomposition - " 
+		//		<< short_name << " ===\n";
+		//
+		//	run_nested_lbbd(
+		//		name,
+		//		time_limit_seconds_exact,
+		//		active_pruning_condition,
+		//		active_warm_start,
+		//		export_models
+		//	);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "NLBBD failed for " << name << ": " << e.what() << "\n";
+		//}
 
-		// ===== Classic Logic-Based Benders Decomposition (Exact) =====
-		try {
-			std::cout << "\n\n=== Classic Logic-Based Benders Decomposition ===\n";
-			run_classic_lbbd(
-				name,
-				time_limit_seconds_exact,
-				active_pruning_condition,
-				active_warm_start,
-				export_models
-			);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
-		}
+		//// ===== Classic Logic-Based Benders Decomposition (Exact) =====
+		//try {
+		//	std::cout << "\n\n=== Classic Logic-Based Benders Decomposition ===\n";
+		//	run_classic_lbbd(
+		//		name,
+		//		time_limit_seconds_exact,
+		//		active_pruning_condition,
+		//		active_warm_start,
+		//		export_models
+		//	);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
+		//}
 
-		// ===== Deterministic Equivalent (Exact) =====
-		try {
-			std::cout << "\n\n=== Deterministic Equivalent (DE) ===\n";
-			run_deterministic_equivalent(name, time_limit_seconds_exact);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Deterministic Equivalent failed for " << name << ": " << e.what() << "\n";
-		}
+		//// ===== Deterministic Equivalent (Exact) =====
+		//try {
+		//	std::cout << "\n\n=== Deterministic Equivalent (DE) ===\n";
+		//	run_deterministic_equivalent(name, time_limit_seconds_exact);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Deterministic Equivalent failed for " << name << ": " << e.what() << "\n";
+		//}
 
-		// ===== Heuristic Solver (Simulated Annealing + Genetic Algortihm) =====
-		try {
-			std::cout << "\n\n=== Heuristic Solver (GA + SA) ===\n";
-			run_heuristic(
-				name,
-				HeuristicRunnerParams(),
-				time_limit_seconds_heuristic
-			);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
-		}
+		//// ===== Heuristic Solver (Simulated Annealing + Genetic Algortihm) =====
+		//try {
+		//	std::cout << "\n\n=== Heuristic Solver (GA + SA) ===\n";
+		//	run_heuristic(
+		//		name,
+		//		HeuristicRunnerParams(),
+		//		time_limit_seconds_heuristic
+		//	);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
+		//}
 
-		// ===== Heuristic Solver (Sample Average Approximation) =====
-		try {
-			std::cout << "\n\n=== Heuristic Solver (SAA) ===\n";
-			run_SAA(
-				name,
-				time_limit_seconds_heuristic
-			);
-		}
-		catch (const std::exception& e) {
-			std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
-		}
+		//// ===== Heuristic Solver (Sample Average Approximation) =====
+		//try {
+		//	std::cout << "\n\n=== Heuristic Solver (SAA) ===\n";
+		//	run_SAA(
+		//		name,
+		//		time_limit_seconds_heuristic
+		//	);
+		//}
+		//catch (const std::exception& e) {
+		//	std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
+		//}
 	}
 
 	return 0;

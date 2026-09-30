@@ -1,6 +1,6 @@
-// mrgap_ga.cpp
+// ga_mrgap.cpp
 // -----------------------------------------------------------------------
-// See mrgap_ga.h for the model mapping and feasibility caveat.
+// See ga_mrgap.h for the model mapping and feasibility caveat.
 // -----------------------------------------------------------------------
 #include "../include/ga_mrgap.h"
 #include "../include/ga_heuristic.h"

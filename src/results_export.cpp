@@ -1,3 +1,7 @@
+// results_export.cpp
+// -----------------------------------------------------------------------
+// See results_export.h to see why this exists.
+// -----------------------------------------------------------------------
 #include "../include/results_export.h"
 
 #include <filesystem>

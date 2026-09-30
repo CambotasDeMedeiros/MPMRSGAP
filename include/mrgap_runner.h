@@ -1,20 +1,14 @@
 // ============================================================================
-// solver_runner.h
+// mrgap_runner.h
 // ============================================================================
-// Entry point functions for all solver variants of the Multi-Period
-// Multi-Resource Stochastic Generalized Assignment Problem (MPMRSGAP).
+// Entry point functions for the solver of the MRGAP.
 //
 // This module orchestrates the full solving pipeline:
 // 1. Read instance from file (instances/<name>.txt)
-// 2. (Optional) Solve deterministic MRGAP for warm start
-// 3. Run outer Benders loop with the selected algorithm variant
-// 4. Export results to JSON and print solution summary
-//
-// Supported algorithms:
-// - run_nested_lbbd(): Exact, nested Benders decomposition
-// - run_classic_lbbd(): Exact, 2-stage Benders decomposition
-// - run_deterministic_equivalent(): Exact, monolithic stochastic MIP
-// - (See heuristic_runner.h for metaheuristic methods)
+// 2. Solve deterministic MRGAP
+// 
+// DOES NOT export results to JSON files, its the primary purpose is to check
+// if an instance admits feasible solution.
 // ============================================================================
 #pragma once
 

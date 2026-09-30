@@ -1,3 +1,7 @@
+// saa_results_export.cpp
+// -----------------------------------------------------------------------
+// See saa_results_export.h to see why this exists.
+// -----------------------------------------------------------------------
 #include "../include/saa_results_export.h"
 
 #include <cmath>

@@ -25,7 +25,6 @@
 #pragma once
 
 #include "../include/read_instance.h"
-#include "../include/classic_lbbd_subproblem.h"
 
 #include <chrono>
 #include <optional>

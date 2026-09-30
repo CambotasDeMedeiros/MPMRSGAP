@@ -8,6 +8,7 @@
 #include "../include/subproblem.h"
 
 #include <iostream>
+#include <unordered_set>
 
 Subproblem::Subproblem(const Instance& instance, const ScenarioTree& tree, SubproblemId id,
     int node_index, int num_children,
@@ -371,6 +372,46 @@ void Subproblem::update_inbound_jobs(const std::unordered_map<int, std::vector<i
     inbound_jobs_ = new_inbound_jobs;
 }
 
+std::vector<Subproblem::CutVariable> Subproblem::relevant_cut_variables(
+    const std::vector<std::vector<std::vector<double>>>& w_solution) const {
+
+    const ScenarioNode& node = tree_.nodes()[node_index_];
+    std::unordered_map<int, int> gamma_by_job;
+    gamma_by_job.reserve(jobs_.size());
+    for (std::size_t k = 0; k < jobs_.size(); ++k) {
+        gamma_by_job[jobs_[k]] = node.gamma[k];
+    }
+
+    // Jobs that w_solution reassigns (some variable of the job equals 1).
+    std::unordered_set<int> reassigned_jobs;
+    for (const auto& [i, row] : w_) {
+        for (const auto& [j, col] : row) {
+            for (const auto& [r, var] : col) {
+                (void)var;
+                if (w_solution[i][j][r] > 0.5) {
+                    reassigned_jobs.insert(r);
+                }
+            }
+        }
+    }
+
+    std::vector<CutVariable> result;
+    for (const auto& [i, row] : w_) {
+        for (const auto& [j, col] : row) {
+            for (const auto& [r, var] : col) {
+                const bool is_one = w_solution[i][j][r] > 0.5;
+                if (!is_one) {
+                    if (trivial_) continue;                      // every w is fixed at 0
+                    if (reassigned_jobs.count(r)) continue;      // job already moved: the rest of its variables are 0
+                    if (gamma_by_job.at(r) == 0) continue;       // job did not materialize: all its w are 0
+                }
+                result.push_back({ i, j, r, is_one, var });
+            }
+        }
+    }
+    return result;
+}
+
 void Subproblem::add_feasibility_cut(const std::vector<CutSubproblemTerm>& terms, double rhs, CutSense sense) {
     if (!built_) {
         throw std::logic_error("Subproblem::add_feasibility_cut called before build().");
@@ -428,16 +469,10 @@ void Subproblem::add_no_good_cut() {
     // silently assume every job belongs to a single current agent).
     std::vector<CutSubproblemTerm> terms;
     int n1 = 0;
-    for (const auto& [i, row] : w_) {
-        for (const auto& [j, col] : row) {
-            for (const auto& [r, var] : col) {
-                (void)var;
-                const bool is_one = last_solution_.w[i][j][r] > 0.5;
-                terms.push_back({ i, j, r, is_one ? -1.0 : 1.0 });
-                if (is_one) {
-                    ++n1;
-                }
-            }
+    for (const CutVariable& cv : relevant_cut_variables(last_solution_.w)) {
+        terms.push_back({ cv.owner, cv.target, cv.job, cv.is_one ? -1.0 : 1.0 });
+        if (cv.is_one) {
+            ++n1;
         }
     }
     const double rhs = 1.0 - static_cast<double>(n1);
@@ -467,18 +502,13 @@ void Subproblem::add_optimality_cut(int t, double objective_value,
     IloExpr expr(env_);
     expr += theta_[t];
     int n1 = 0;
-    for (const auto& [i, row] : w_) {
-        for (const auto& [j, col] : row) {
-            for (const auto& [r, var] : col) {
-                const bool is_one = w_solution[i][j][r] > 0.5;
-                if (is_one) {
-                    expr -= M * var;
-                    ++n1;
-                }
-                else {
-                    expr += M * var;
-                }
-            }
+    for (const CutVariable& cv : relevant_cut_variables(w_solution)) {
+        if (cv.is_one) {
+            expr -= M * cv.var;
+            ++n1;
+        }
+        else {
+            expr += M * cv.var;
         }
     }
     const double rhs = Q - M * static_cast<double>(n1);
@@ -514,7 +544,8 @@ bool Subproblem::solve() {
         if (last_solution_.feasible) {
             last_solution_.w.assign(instance_.nN,
                 std::vector<std::vector<double>>(instance_.nN, std::vector<double>(instance_.nR, 0.0)));
-        } else {
+        }
+        else {
             last_solution_.w.clear();
         }
 

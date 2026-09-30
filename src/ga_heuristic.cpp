@@ -1,6 +1,6 @@
-// ga_recourse.cpp
+// ga_heuristic.cpp
 // -----------------------------------------------------------------------
-// See ga_recourse.h for the design rationale (non-anticipativity via
+// See ga_heuristic.h for the design rationale (non-anticipativity via
 // per-node solving, "infinite" target capacity, trivial-node skipping,
 // the rho-weighted total-cost identity, and -- new in this revision --
 // node-level solution memory / bounded backtracking).

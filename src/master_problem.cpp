@@ -1,3 +1,7 @@
+// master_problem.cpp
+// -----------------------------------------------------------------------
+// See master_problem.h to see why this exists.
+// -----------------------------------------------------------------------
 #include "../include/master_problem.h"
 #include <cmath>
 #include <iostream>

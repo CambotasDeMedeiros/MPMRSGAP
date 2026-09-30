@@ -1,6 +1,6 @@
-// other_runners_results_export.cpp
+// ws_results_export.cpp
 // -----------------------------------------------------------------------
-// See other_runners_results_export.h for the shape of each output file
+// See ws_results_export.h for the shape of each output file
 // and why it isn't a byte-for-byte clone of the other exporters.
 // -----------------------------------------------------------------------
 #include "../include/ws_results_export.h"

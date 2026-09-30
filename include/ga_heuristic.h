@@ -1,4 +1,4 @@
-// ga_recourse.h
+// ga_heuristic.h
 // -----------------------------------------------------------------------
 // Genetic-algorithm-based, NON-ANTICIPATIVE estimator of the total
 // expected recourse cost Q(x) for a fixed master solution x, built with

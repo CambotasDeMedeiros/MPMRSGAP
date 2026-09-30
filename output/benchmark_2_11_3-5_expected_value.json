@@ -8,7 +8,7 @@
     "objective": 374,
     "best_bound": 374,
     "mip_gap": 0,
-    "time_sec": 0.1428744
+    "time_sec": 0.048282
   },
   "eev": {
     "evaluated": true,
@@ -16,7 +16,7 @@
     "revenue": 374,
     "recourse_cost": null,
     "value": null,
-    "time_sec": 0.0991082
+    "time_sec": 0.0352471
   },
   "assignment": [{"job": 0, "agent": 0}, {"job": 3, "agent": 0}, {"job": 5, "agent": 0}, {"job": 6, "agent": 0}, {"job": 7, "agent": 0}, {"job": 10, "agent": 0}, {"job": 1, "agent": 1}, {"job": 2, "agent": 1}, {"job": 4, "agent": 1}, {"job": 8, "agent": 1}, {"job": 9, "agent": 1}],
   "reassignments": []

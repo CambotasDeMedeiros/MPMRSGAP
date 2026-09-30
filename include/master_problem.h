@@ -1,3 +1,17 @@
+// master_problem.h
+// -----------------------------------------------------------------------
+// Defines the master problem of the MPMRSGAP:
+//
+//   max  sum_ir a_ir x_ir
+//   s.t. sum_i x_ir = 1                    for all r   (assignment)
+//        sum_r q_i^h_r x_ir <= Q_i^h       for all i in the last period,h
+//                                                  (capacity, every agent)
+//        x_ir in {0,1}
+//
+// The capacity constraint, the second constraint, is only utilized when 
+// a single agent in the last period.
+// -----------------------------------------------------------------------
+
 #pragma once
 #include "../include/read_instance.h"
 #include "../include/constants.h"

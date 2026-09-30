@@ -1,6 +1,6 @@
-// heuristic_results_export.cpp
+// sa_ga_results_export.cpp
 // -----------------------------------------------------------------------
-// See heuristic_results_export.h for the shape of the output and why it
+// See sa_ga_results_export.h for the shape of the output and why it
 // isn't a byte-for-byte clone of write_results_json.
 // -----------------------------------------------------------------------
 #include "../include/sa_ga_results_export.h"

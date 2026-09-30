@@ -1,24 +1,26 @@
+// read_instance.cpp
+// -----------------------------------------------------------------------
+// Reader for MPMRSGAP instances: Multi-Period Multi-Resource Stochastic Generalized Assignment Problem
+//
+// File format (flat token stream, whitespace/newlines are cosmetic only
+// -- exactly like Beasley's OR-Library GAP files):
+//
+//   nN nR nH nT
+//   t_1 ... t_nN
+//   p_1 ... p_nR
+//   a_{i,r}   for i=1..nN, r=1..nR      (nN rows of nR values)
+//   Q_{i,h}   for i=1..nN, h=1..nH      (nN rows of nH values)
+//   q_{i,r}^h for i=1..nN, h=1..nH, r=1..nR   (nN*nH rows of nR values)
+//   c_{i,j,r} for i=1..nN, j=1..nN, r=1..nR   (nN*nN rows of nR values)
+// 
+// It is assumed that the agents are sorted by non-decreasing order of starting period.
+//
+// See generate_instance.py for the full description of every parameter.
+// -----------------------------------------------------------------------
+
 #include "../include/read_instance.h"
 
 Instance read_instance(const std::string& instance_name) {
-
-    // read_instance.cpp
-    // -----------------------------------------------------------------------
-    // Reader for MPMRSGAP instances: Multi-Period Multi-Resource Stochastic Generalized Assignment Problem
-    //
-    // File format (flat token stream, whitespace/newlines are cosmetic only
-    // -- exactly like Beasley's OR-Library GAP files):
-    //
-    //   nN nR nH nT
-    //   t_1 ... t_nN
-    //   p_1 ... p_nR
-    //   a_{i,r}   for i=1..nN, r=1..nR      (nN rows of nR values)
-    //   Q_{i,h}   for i=1..nN, h=1..nH      (nN rows of nH values)
-    //   q_{i,r}^h for i=1..nN, h=1..nH, r=1..nR   (nN*nH rows of nR values)
-    //   c_{i,j,r} for i=1..nN, j=1..nN, r=1..nR   (nN*nN rows of nR values)
-    //
-    // See generate_instance.py for the full description of every parameter.
-    // -----------------------------------------------------------------------
 
     const std::string path = "instances/" + instance_name + ".txt";
 

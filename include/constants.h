@@ -23,10 +23,12 @@ constexpr double cplex_mip_gap = 1e-9;
 // worker_threads > 1: parallelism comes from solving many small models at
 // once, and CPLEX threads on top of that would oversubscribe the cores.
 inline int n_threads = 1;
+
 // CPLEX threads for the single big models: MasterProblem and
 // DeterministicEquivalent. (More than 1 makes CPLEX's MIP search
 // non-deterministic run to run.)
 inline int master_threads = 1;
+
 // Outer worker threads: TreeSolver solves the nodes of one scenario-tree
 // level in parallel, and RecourseEstimator runs the per-node GAs of one
 // level in parallel (see parallel_for.h).

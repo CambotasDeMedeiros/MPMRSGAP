@@ -1,3 +1,7 @@
+// scenario_tree.cpp
+// -----------------------------------------------------------------------
+// See scenario_tree.h to see why this exists.
+// -----------------------------------------------------------------------
 #include "../include/scenario_tree.h".
 #include "../include/constants.h"
 

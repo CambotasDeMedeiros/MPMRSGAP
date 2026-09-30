@@ -1,11 +1,9 @@
 // ============================================================================
-// other_runners.h
+// ev_runner.h
 // ============================================================================
 // Benchmark computations for the MPMRSGAP (a MAXIMIZATION problem):
 //
-//   1. Wait-and-See (WS):  E_gamma[ max_x,w  f(x) - c(w) | gamma known ]
-//        -> UPPER bound on the stochastic optimum SP  (WS >= SP)
-//   2. Expected Value problem (EV) and its evaluation (EEV):
+//   1. Expected Value problem (EV) and its evaluation (EEV):
 //        EV : optimum of the mean-value problem (every job replaced by its
 //             expectation p_r, reallocation relaxed to be continuous).
 //             Its only purpose is to produce a first-stage decision x_bar.
@@ -35,13 +33,10 @@ ILOSTLBEGIN
 // Expected Value problem (mean-value problem)
 // ============================================================================
 // Every job r is replaced by its expectation: expected load p_r * q_ir^h.
-// Because a binary w cannot move a "fraction" of a job, w is CONTINUOUS in
-// [0, 1] here, with w_ijr <= p_r * x_ir (an expected amount of job r moved).
-// The model is therefore a MIP in x with a continuous recourse part.
 //
 //   max  sum a_ir x_ir - sum c_ijr w_ijr
 //   s.t. sum_i x_ir = 1
-//        sum_j w_ijr <= p_r x_ir,   w_ijr <= p_r x_ir
+//        sum_j w_ijr <= 1,   w_ijr <= p_r x_ir
 //        sum_r p_r q_ir^h x_ir + inbound(w) - outbound(w) <= Q_i^h
 //        (last-period hard cap on x, only when exactly one last-period agent)
 //

@@ -1,7 +1,15 @@
+// saa_recourse.h
+// -----------------------------------------------------------------------
+// Sample Averega Approxiamtion-algorithm-based, NON-ANTICIPATIVE 
+// estimator of the total expected recourse cost Q(x) for a fixed master 
+// solution x. Independent scenarios are randomly generated and the corresponding 
+// problem is solved using CPLEX.
+//
+// -----------------------------------------------------------------------
 #pragma once
 
 #include "../include/read_instance.h"
-#include "../include/tree_solver.h"   // ScenarioSolution (probability, gamma, w)
+#include "../include/tree_solver.h"
 
 #include <ilcplex/ilocplex.h>
 #include <limits>
@@ -45,6 +53,7 @@ public:
     void set_time_limit(double seconds);   // <= 0: unlimited
     void export_model(const std::string& filename);
     const SAARecourseSolution& get_solution() const { return last_solution_; }
+
 
 private:
     const Instance& instance_;

@@ -1,3 +1,8 @@
+// ev_runner.cpp
+// -----------------------------------------------------------------------
+// See ev_runner.h for the shape of each output file
+// and why it isn't a byte-for-byte clone of the other exporters.
+// -----------------------------------------------------------------------
 #include "../include/ev_runner.h"
 #include "../include/ev_results_export.h"
 #include "../include/classic_lbbd_solver.h"

@@ -1,3 +1,7 @@
+// ws_runner.cpp
+// -----------------------------------------------------------------------
+// See ws_runner.h to see why this exists.
+// -----------------------------------------------------------------------
 #include "../include/ws_runner.h"
 #include "../include/ws_results_export.h"
 #include "../include/scenario_tree.h"

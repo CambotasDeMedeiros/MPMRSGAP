@@ -1,3 +1,13 @@
+// saa_heuristic.h
+// -----------------------------------------------------------------------
+// Run the Sample Average Approxmation algorithm. It uses the same 
+// strategy as the LBBD.
+//   1. The master problem is solved
+//   2. Scenarios are independently generated
+//   3. Cuts are passed to the master problem
+//
+// -----------------------------------------------------------------------
+
 #pragma once
 #include "../include/saa_results_export.h"
 

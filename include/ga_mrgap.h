@@ -1,4 +1,4 @@
-// ga_mrga.h
+// ga_mrgap.h
 // -----------------------------------------------------------------------
 // GA-based alternative to solve_mrgap() (mrgap.h): builds the exact same
 // deterministic MRGAP model (every job assigned to exactly one agent,

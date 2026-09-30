@@ -6,6 +6,7 @@
 // -----------------------------------------------------------------------
 #include "../include/classic_lbbd_solver.h"
 #include "../include/parallel_for.h"
+#include "../include/classic_lbbd_subproblem.h"
 
 #include <atomic>
 #include <limits>

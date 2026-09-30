@@ -2,14 +2,11 @@
 // -----------------------------------------------------------------------
 // Full deterministic equivalent (extensive form) of the MPMRSGAP: ONE
 // monolithic CPLEX MIP that jointly optimizes the first-stage assignment
-// x_ir AND the full, non-anticipative tree of second-stage reallocation
-// decisions w, over EVERY possible job-materialization scenario -- with
-// NO Benders / Nested-LBBD decomposition at all. Intended purely to
-// VALIDATE the Nested-LBBD algorithm's answer against a from-scratch,
+// x_ir AND the full, non-anticipative tree of multi-stage-stage reallocation
+// decisions w, over EVERY possible job-materialization scenario. Intended
+// purely to VALIDATE the (Nested-)LBBD algorithm's answer against a from-scratch,
 // textbook extensive-form formulation on instances small enough to solve
-// this way (see "SCALABILITY" below) -- exactly what a reviewer asking
-// to "try the deterministic equivalent on small instances" is asking
-// for.
+// this way (see "SCALABILITY" below).
 //
 // WHY THIS IS HARDER THAN A TEXTBOOK TWO-STAGE DE:
 //   In a standard two-stage stochastic program, x has no scenario index

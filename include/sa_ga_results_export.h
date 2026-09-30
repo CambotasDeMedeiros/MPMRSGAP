@@ -1,4 +1,4 @@
-// heuristic_results_export.h
+// sa_ga_results_export.h
 // -----------------------------------------------------------------------
 // Serializes a HeuristicRunnerResult (heuristic_runner.h) to
 // <output_dir>/<instance_name>_heuristic.json -- deliberately a

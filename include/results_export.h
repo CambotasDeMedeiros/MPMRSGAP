@@ -1,3 +1,15 @@
+// results_export.h
+// -----------------------------------------------------------------------
+// Serializes run_nlbbd(), run_classical_lbbd(), 
+// run_dterministic_equivalent() results to their own JSON files, following
+// the same per-pipeline-gets-its-own-filename convention as 
+// results_export.h, deterministic_equivalent_results_export.h, sa_ga_results_export.h,
+// and classic_lbbd_results_export.h -- so all of these can be run against
+// the same instance name without overwriting one another:
+//
+//   output/<instance_name>_nlbbd.json
+// -----------------------------------------------------------------------
+
 #pragma once
 #include "../include/read_instance.h"
 #include "../include/tree_solver.h"

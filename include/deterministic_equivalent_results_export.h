@@ -30,7 +30,7 @@
 #pragma once
 
 #include "../include/read_instance.h"
-#include "../include/results_export.h"   // for RunResult, ScenarioSolution
+#include "../include/results_export.h"
 #include <string>
 
 void write_deterministic_equivalent_results_json(const Instance& instance, const std::string& instance_name,

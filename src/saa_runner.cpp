@@ -1,3 +1,7 @@
+// saa_runner.cpp
+// -----------------------------------------------------------------------
+// See saa_runner.h to see why this exists.
+// -----------------------------------------------------------------------
 #include "../include/saa_runner.h"
 #include "../include/saa_recourse.h"
 #include "../include/read_instance.h"

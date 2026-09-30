@@ -1,6 +1,6 @@
-// solver_runner.cpp
+// mrgap_runner.cpp
 // -----------------------------------------------------------------------
-// See solver_runner.h for the entry point description. Body moved
+// See mrgap_runner.h for the entry point description. Body moved
 // verbatim out of the old main() -- see that function's own former
 // comments (preserved below) for the algorithm's design rationale.
 // -----------------------------------------------------------------------

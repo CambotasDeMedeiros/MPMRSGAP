@@ -1,21 +1,12 @@
 // ============================================================================
-// other_runners.h
+// ws_runner.h
 // ============================================================================
 // Benchmark computations for the MPMRSGAP (a MAXIMIZATION problem):
 //
 //   1. Wait-and-See (WS):  E_gamma[ max_x,w  f(x) - c(w) | gamma known ]
 //        -> UPPER bound on the stochastic optimum SP  (WS >= SP)
-//   2. Expected Value problem (EV) and its evaluation (EEV):
-//        EV : optimum of the mean-value problem (every job replaced by its
-//             expectation p_r, reallocation relaxed to be continuous).
-//             Its only purpose is to produce a first-stage decision x_bar.
-//        EEV: true value of x_bar in the REAL stochastic problem,
-//             f(x_bar) - Q(x_bar), with Q evaluated exactly on the full
-//             scenario tree (ClassicLBBDSolver).
-//        -> LOWER bound on SP whenever x_bar is feasible (EEV <= SP).
-//
+// 
 //   Valid chain (maximization):   EEV <= SP <= WS
-//   (EV itself is NOT a bound on SP; only EEV is.)
 // ============================================================================
 #pragma once
 

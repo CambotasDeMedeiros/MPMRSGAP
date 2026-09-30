@@ -1,3 +1,7 @@
+// saa_recourse.cpp
+// -----------------------------------------------------------------------
+// See saa_recourse.h to see why this exists.
+// -----------------------------------------------------------------------
 #include "../include/saa_recourse.h"
 #include "../include/constants.h"
 
@@ -139,15 +143,13 @@ void SAARecourse::build() {
         }
     }
 
-    if (has_variables_ && !structurally_infeasible_) {
-        cplex_.extract(model_);
-        cplex_.setParam(IloCplex::Param::Advance, 0);
-        cplex_.setParam(IloCplex::Param::Threads, master_threads);
-        cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
-        cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
-        cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
-        set_verbose(false);
-    }
+    cplex_.extract(model_);
+    cplex_.setParam(IloCplex::Param::Advance, 0);
+    cplex_.setParam(IloCplex::Param::Threads, master_threads);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+    cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
+    set_verbose(false);
     built_ = true;
 }
 

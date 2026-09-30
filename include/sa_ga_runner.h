@@ -1,4 +1,4 @@
-// heuristic_runner.h
+// sa_ga_runner.h
 // -----------------------------------------------------------------------
 // Alternates between two heuristics on the SAME instance, coupling a
 // fast, cheap-relaxation-driven Simulated Annealing search over the
@@ -86,6 +86,11 @@ struct HeuristicRunnerParams {
     //     the current cache, so further rounds would just repeat the
     //     same evaluation for no benefit.
     int max_outer_rounds = 20;
+
+    // SAA proxy used inside SA (see saa_proxy.h).
+    int    saa_scenarios = 30;
+    double saa_time_per_call = 2.0;   // seconds per proxy MIP
+
     bool stop_on_repeated_x = true;
 
     bool verbose = false;

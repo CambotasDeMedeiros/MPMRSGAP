@@ -1,6 +1,6 @@
-// heuristic_runner.cpp
+// sa_ga_runner.cpp
 // -----------------------------------------------------------------------
-// See heuristic_runner.h for the round-by-round protocol.
+// See sa_ga_runner.h for the round-by-round protocol.
 // -----------------------------------------------------------------------
 #include "../include/sa_ga_runner.h"
 

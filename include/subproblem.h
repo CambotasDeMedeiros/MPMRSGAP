@@ -294,6 +294,32 @@ private:
     // comparison of any kind.
     std::vector<int> eligible_targets(int owner) const;
 
+    // One real w variable that must appear in a cut, together with its
+    // value in the solution the cut is derived from.
+    struct CutVariable {
+        int owner;
+        int target;
+        int job;
+        bool is_one;
+        IloBoolVar var;
+    };
+
+    // Returns the variables that have to appear in a no-good /
+    // optimality cut built around `w_solution`, i.e. S1 (all variables
+    // equal to 1) plus only those S0 variables that can actually take
+    // the value 1 in a feasible solution. Omitted from S0 (their value
+    // is already implied whenever the retained variables match w*):
+    //   - every variable of a job r that w* reassigns: eligibility
+    //     (sum_j w_ijr <= gamma_r * x_ir <= 1) forces them to 0 as soon
+    //     as the retained w_{i*j*r} = 1;
+    //   - every variable of a job with gamma_r = 0 at this node
+    //     (eligibility forces them to 0);
+    //   - every variable, if this subproblem is trivial_ (all w == 0).
+    // Variables that were never created (e.g. targets in the past) are
+    // not in w_ to begin with, so they never appear either.
+    std::vector<CutVariable> relevant_cut_variables(
+        const std::vector<std::vector<std::vector<double>>>& w_solution) const;
+
     // Returns the IloBoolVar for (owner, target, r) if it exists as a
     // variable in this subproblem, throwing std::out_of_range otherwise.
     IloBoolVar get_w(int i, int j, int r) const;
