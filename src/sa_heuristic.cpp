@@ -85,7 +85,8 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     const std::vector<std::vector<double>>& initial_x,
     std::mt19937_64& rng,
     const SAHeuristicParams& params,
-    RecourseCache* recourse_cache) {
+    RecourseCache* recourse_cache,
+    const RecourseProxy* lower_bound) {
 
     const int nN = instance.nN;
     const int nR = instance.nR;
@@ -221,6 +222,8 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     double temperature = T0;
     result.initial_temperature_used = T0;
 
+    std::unordered_map<std::vector<int>, double, OwnerOfHash> seen;   // owner -> best proxy objective
+
     for (int iter = 0; iter < params.max_iterations; ++iter) {
 
         if (params.deadline && std::chrono::steady_clock::now() >= *params.deadline) {
@@ -237,23 +240,45 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
 
         apply(ch, n);   // tentative
 
-        bool cand_true = false;
-        const double q = evaluate(owner_of, cand_true);
-        if (cand_true) ++result.cache_hits;
+        const double cand_revenue = current_revenue + revenue_delta(ch, n);
+        const double u = std::max(unit(rng), 1e-300);
+        // accept  <=>  cand_revenue - Q >= current_objective + T*ln(u)
+        const double thr = current_objective + std::max(temperature, 1e-12) * std::log(u);
+        const double Q_max = cand_revenue - thr;   // +inf if current is infeasible
 
-        const bool cand_feasible = (q != -inf);
-        double cand_revenue = current_revenue;
-        double cand_objective = -inf;
-        if (cand_feasible) {
-            cand_revenue = current_revenue + revenue_delta(ch, n);
-            cand_objective = cand_revenue - q;
+        bool cand_true = false;
+        double q = 0.0;
+
+        if (try_cache_lookup(recourse_cache, owner_of, &q)) {
+            cand_true = true;
+            ++result.cache_hits;
+        }
+        else if (Q_max < 0.0) {   // recourse cost is never negative
+            ++result.skipped_by_threshold;
+            revert(ch, n);
+            temperature *= cooling;
+            continue;
+        }
+        else if (lower_bound && (*lower_bound)(owner_of) > Q_max) {   // also catches -inf
+            ++result.skipped_by_lower_bound;
+            revert(ch, n);
+            temperature *= cooling;
+            continue;
+        }
+        else {
+            q = proxy(owner_of);
         }
 
+        const bool cand_feasible = (q != -inf);
+        double cand_objective = -inf;
         bool accept = false;
         if (cand_feasible) {
-            const double delta = cand_objective - current_objective;   // +inf if current is infeasible
-            if (delta >= 0.0) accept = true;
-            else accept = unit(rng) < std::exp(delta / std::max(temperature, 1e-12));
+            cand_objective = cand_revenue - q;
+            accept = cand_objective >= thr;
+            if (!cand_true) {
+                auto [it, ins] = seen.try_emplace(owner_of, cand_objective);
+                if (!ins) it->second = std::max(it->second, cand_objective);
+            }
         }
 
         if (accept) {
@@ -291,6 +316,14 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     }
 
     result.final_temperature = temperature;
+    {
+        std::vector<std::pair<double, std::vector<int>>> v;
+        v.reserve(seen.size());
+        for (auto& [o, val] : seen) v.emplace_back(val, o);
+        std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        for (int k = 0; k < static_cast<int>(v.size()) && k < params.elite_size; ++k)
+            result.elite_owner_of.push_back(v[k].second);
+    }
     result.x = dense_x_from_owner(instance, best_owner_of);
     result.revenue = best_revenue;
     result.recourse_estimate = best_recourse;
@@ -309,14 +342,14 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     return result;
 }
 
-SAHeuristicResult solve_sa_heuristic(const Instance& instance,
-    RelaxedSubproblem& relaxed,
-    const std::vector<std::vector<double>>& initial_x,
-    std::mt19937_64& rng,
-    const SAHeuristicParams& params,
-    RecourseCache* recourse_cache) {
-    RecourseProxy proxy = [&](const std::vector<int>& owner) {
-        return relaxed.solve(dense_x_from_owner(instance, owner));
-        };
-    return solve_sa_heuristic(instance, proxy, initial_x, rng, params, recourse_cache);
-}
+//SAHeuristicResult solve_sa_heuristic(const Instance& instance,
+//    RelaxedSubproblem& relaxed,
+//    const std::vector<std::vector<double>>& initial_x,
+//    std::mt19937_64& rng,
+//    const SAHeuristicParams& params,
+//    RecourseCache* recourse_cache) {
+//    RecourseProxy proxy = [&](const std::vector<int>& owner) {
+//        return relaxed.solve(dense_x_from_owner(instance, owner));
+//        };
+//    return solve_sa_heuristic(instance, proxy, initial_x, rng, params, recourse_cache);
+//}

@@ -116,6 +116,46 @@ void write_heuristic_results_json(const Instance& instance, const std::string& i
     }
     out << ",\n";
 
+    // Scenarios: per root-to-leaf scenario, its path probability, realized
+    // gamma vector (1 per job, in job-index order) and every reassignment
+    // (job r moved from agent i to agent j) -- same shape as
+    // write_results_json's own "scenarios" block.
+    out << "  \"scenarios\": [\n";
+    for (std::size_t s = 0; s < result.scenarios.size(); ++s) {
+        const ScenarioSolution& scen = result.scenarios[s];
+        out << "    {\n"
+            << "      \"probability\": " << num(scen.probability) << ",\n";
+
+        out << "      \"gamma\": [";
+        for (int r = 0; r < instance.nR; ++r) {
+            out << (r < static_cast<int>(scen.gamma.size()) ? scen.gamma[r] : 0);
+            if (r + 1 < instance.nR) out << ", ";
+        }
+        out << "],\n";
+
+        out << "      \"reassignments\": [";
+        bool first_r = true;
+        if (!scen.w.empty()) {
+            for (int i = 0; i < instance.nN; ++i) {
+                for (int j = 0; j < instance.nN; ++j) {
+                    for (int r = 0; r < instance.nR; ++r) {
+                        if (scen.w[i][j][r] > 0.5) {
+                            if (!first_r) out << ", ";
+                            const char* kind = (instance.t[i] == instance.t[j]) ? "peer" : "forward";
+                            out << "{\"job\": " << r << ", \"from\": " << i << ", \"to\": " << j
+                                << ", \"type\": \"" << kind << "\"}";
+                            first_r = false;
+                        }
+                    }
+                }
+            }
+        }
+        out << "]\n    }";
+        if (s + 1 < result.scenarios.size()) out << ",";
+        out << "\n";
+    }
+    out << "  ],\n";
+
     out << "  \"MRGAP assignment\": ";
     write_assignment(out, instance, result.mrgap_x);
     out << "\n";

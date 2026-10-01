@@ -70,6 +70,7 @@ struct SAHeuristicParams {
     // Per iteration, redraws of a move violating the hard last-period capacity.
     int max_infeasible_redraws = 50;
     bool verbose = true;   // progress every 500 iterations
+    int elite_size = 5;    // best distinct proxy-evaluated x's reported for GA evaluation
 
     std::optional<std::chrono::steady_clock::time_point> deadline;
 };
@@ -84,6 +85,9 @@ struct SAHeuristicResult {
     int accepted_moves = 0;
     int improving_updates = 0;
     int cache_hits = 0;
+    int skipped_by_threshold = 0;
+    int skipped_by_lower_bound = 0;
+    std::vector<std::vector<int>> elite_owner_of;   // best distinct proxy-evaluated x's, best first
     double initial_temperature_used = 0.0;
     double final_temperature = 0.0;
 };
@@ -117,12 +121,5 @@ SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     const std::vector<std::vector<double>>& initial_x,
     std::mt19937_64& rng,
     const SAHeuristicParams& params = SAHeuristicParams(),
-    RecourseCache* recourse_cache = nullptr);
-
-// Legacy overload: RelaxedSubproblem as proxy (rho * relaxed objective).
-SAHeuristicResult solve_sa_heuristic(const Instance& instance,
-    RelaxedSubproblem& relaxed,
-    const std::vector<std::vector<double>>& initial_x,
-    std::mt19937_64& rng,
-    const SAHeuristicParams& params = SAHeuristicParams(),
-    RecourseCache* recourse_cache = nullptr);
+    RecourseCache* recourse_cache = nullptr,
+    const RecourseProxy* lower_bound = nullptr);

@@ -28,7 +28,6 @@
     <ClCompile Include="src\ev_results_export.cpp" />
     <ClCompile Include="src\ev_runner.cpp" />
     <ClCompile Include="src\ga_heuristic.cpp" />
-    <ClCompile Include="src\saa_proxy.cpp" />
     <ClCompile Include="src\sa_ga_results_export.cpp" />
     <ClCompile Include="src\sa_ga_runner.cpp" />
     <ClCompile Include="src\lbbd_runner.cpp" />
@@ -58,6 +57,7 @@
     <ClInclude Include="include\classic_lbbd_subproblem.h" />
     <ClInclude Include="include\constants.h" />
     <ClInclude Include="include\cut_types.h" />
+    <ClInclude Include="include\decomposition_stats.h" />
     <ClInclude Include="include\deterministic_equivalent.h" />
     <ClInclude Include="include\deterministic_equivalent_results_export.h" />
     <ClInclude Include="include\de_runner.h" />
@@ -71,7 +71,7 @@
     <ClInclude Include="include\mrgap.h" />
     <ClInclude Include="include\ga_mrgap.h" />
     <ClInclude Include="include\mrgap_runner.h" />
-    <ClInclude Include="include\sa_proxy.h" />
+    <ClInclude Include="include\saa_proxy.h" />
     <ClInclude Include="include\ws_runner.h" />
     <ClInclude Include="include\ws_results_export.h" />
     <ClInclude Include="include\parallel_for.h" />

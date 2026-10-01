@@ -69,18 +69,31 @@ static int env_int(const char* name) {
 #endif
 }
 
+std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start) {
+	std::string short_name = name;
+	if (active_pruning_condition) {
+		short_name += "-P";
+	}
+	else {
+		short_name += "-NP";
+	}
+	if (active_warm_start) {
+		short_name += "-WS";
+	}
+	else {
+		short_name += "-CS";
+	}
+	return short_name;
+};
+
 int main() {
 	// TO DO:
 	// Update README. 
 	// Update comments
-	// Add the reassignment decisions in the export of the heuristic and LBBD
-	// check: Basic Inequalities: (max) EEV <= SP <= WS
-	// The cheap check of the of the SA is rather weak. We can still do it because it provides valuable information, but we need another way to cheaply check the recourse. Maybe a SAA.
+	// Add the decomposition stats to the NLBBD and LBBD.
+	// 
+	// 
 	// Optimize the parameters of the heuristic.
-	// 
-	// 
-	// Improve the cuts:
-	// Some reassignment decisions are always set to zero, so we can remove those from the cut. Also, if one job is reassigned the remaining variables from that job can be removed from the cut.
 
 
 	// ========================================================================
@@ -91,11 +104,26 @@ int main() {
 	// in instances/<name>.txt. The solver will run all selected methods on each
 	// instance in sequence.
 	std::vector<std::string> instance_names = {
+		"benchmark_2_05_3-1",
+		"benchmark_2_05_3-2",
+		"benchmark_2_05_3-3",
+		"benchmark_2_05_3-4",
+		"benchmark_2_05_3-5",
+		"benchmark_2_08_3-1",
+		"benchmark_2_08_3-2",
+		"benchmark_2_08_3-3",
+		"benchmark_2_08_3-4",
+		"benchmark_2_08_3-5",
 		"benchmark_2_11_3-1",
 		"benchmark_2_11_3-2",
 		"benchmark_2_11_3-3",
 		"benchmark_2_11_3-4",
 		"benchmark_2_11_3-5",
+		"benchmark_3_08_3-1",
+		"benchmark_3_08_3-2",
+		"benchmark_3_08_3-3",
+		"benchmark_3_08_3-4",
+		"benchmark_3_08_3-5",
 	};
 
 	// ---- Solver Option Flags ----
@@ -171,17 +199,10 @@ int main() {
 	}
 
 	// Build a short solver name for console output (e.g., "NLBBD-P-WS")
-	std::string short_name = "NLBBD";
-	if (active_pruning_condition) {
-		short_name += "-P";     // Pruning enabled
-	} else {
-		short_name += "-NP";    // Pruning disabled
-	}
-	if (active_warm_start) {
-		short_name += "-WS";    // Warm start enabled
-	} else {
-		short_name += "-CS";    // Cold start
-	}
+	// (-P / -NP: pruning on/off, -WS / -CS: warm start / cold start; same rule the
+	// runners store in the JSON output as "short_name".)
+	const std::string short_name_nllbd = make_short_name("NLBBD", active_pruning_condition, active_warm_start);
+	const std::string short_name_lbbd = make_short_name("LBBD", active_pruning_condition, active_warm_start);
 
 	// ========================================================================
 	// MAIN LOOP: Solve each instance with all solution methods
@@ -189,33 +210,24 @@ int main() {
 
 	for (const auto& name : instance_names) {
 		std::cout << "\n\n\n\n========== running instance: " << name << " ==========\n";
-		
+
 		// ===== MRGAP =====
-		//try {
-		//	std::cout << "\n\n=== MRGAP ===\n";
-		//	run_mrgap(name);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "MRGAP failed for " << name << ": " << e.what() << "\n";
-		//}
+		try {
+			std::cout << "\n\n=== MRGAP ===\n";
+			run_mrgap(name);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "MRGAP failed for " << name << ": " << e.what() << "\n";
+		}
 
-		//// ===== MRGAP =====
-		//try {
-		//	std::cout << "\n\n=== MRGAP ===\n";
-		//	run_mrgap(name);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "MRGAP failed for " << name << ": " << e.what() << "\n";
-		//}
-
-		//// ===== Wait-and-See Bound =====
-		//try {
-		//	std::cout << "\n\n=== Wait-and-See (WS) ===\n";
-		//	run_wait_and_see(name, 0.0, export_models);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "Wait-and-See failed for " << name << ": " << e.what() << "\n";
-		//}
+		// ===== Wait-and-See Bound =====
+		try {
+			std::cout << "\n\n=== Wait-and-See (WS) ===\n";
+			run_wait_and_see(name, 0.0, export_models);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Wait-and-See failed for " << name << ": " << e.what() << "\n";
+		}
 
 		// ===== Expected Value Problem Bound =====
 		try {
@@ -226,71 +238,72 @@ int main() {
 			std::cerr << "Expected Value Problem failed for " << name << ": " << e.what() << "\n";
 		}
 
-		//// ===== Nested Logic-Based Benders Decomposition (Exact) =====
-		//try {
-		//	std::cout << "\n\n=== Nested Logic-Based Benders Decomposition - " 
-		//		<< short_name << " ===\n";
-		//
-		//	run_nested_lbbd(
-		//		name,
-		//		time_limit_seconds_exact,
-		//		active_pruning_condition,
-		//		active_warm_start,
-		//		export_models
-		//	);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "NLBBD failed for " << name << ": " << e.what() << "\n";
-		//}
+		// ===== Nested Logic-Based Benders Decomposition (Exact) =====
+		try {
+			std::cout << "\n\n=== Nested Logic-Based Benders Decomposition - " 
+				<< short_name_nllbd << " ===\n";
+		
+			run_nested_lbbd(
+				name,
+				time_limit_seconds_exact,
+				active_pruning_condition,
+				active_warm_start,
+				export_models
+			);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "NLBBD failed for " << name << ": " << e.what() << "\n";
+		}
 
-		//// ===== Classic Logic-Based Benders Decomposition (Exact) =====
-		//try {
-		//	std::cout << "\n\n=== Classic Logic-Based Benders Decomposition ===\n";
-		//	run_classic_lbbd(
-		//		name,
-		//		time_limit_seconds_exact,
-		//		active_pruning_condition,
-		//		active_warm_start,
-		//		export_models
-		//	);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
-		//}
+		// ===== Classic Logic-Based Benders Decomposition (Exact) =====
+		try {
+			std::cout << "\n\n=== Classic Logic-Based Benders Decomposition - " 
+				<< short_name_lbbd << " ===\n";
+			run_classic_lbbd(
+				name,
+				time_limit_seconds_exact,
+				active_pruning_condition,
+				active_warm_start,
+				export_models
+			);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Classic LBBD failed for " << name << ": " << e.what() << "\n";
+		}
 
-		//// ===== Deterministic Equivalent (Exact) =====
-		//try {
-		//	std::cout << "\n\n=== Deterministic Equivalent (DE) ===\n";
-		//	run_deterministic_equivalent(name, time_limit_seconds_exact);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "Deterministic Equivalent failed for " << name << ": " << e.what() << "\n";
-		//}
+		// ===== Deterministic Equivalent (Exact) =====
+		try {
+			std::cout << "\n\n=== Deterministic Equivalent (DE) ===\n";
+			run_deterministic_equivalent(name, time_limit_seconds_exact);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Deterministic Equivalent failed for " << name << ": " << e.what() << "\n";
+		}
 
-		//// ===== Heuristic Solver (Simulated Annealing + Genetic Algortihm) =====
-		//try {
-		//	std::cout << "\n\n=== Heuristic Solver (GA + SA) ===\n";
-		//	run_heuristic(
-		//		name,
-		//		HeuristicRunnerParams(),
-		//		time_limit_seconds_heuristic
-		//	);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
-		//}
+		// ===== Heuristic Solver (Simulated Annealing + Genetic Algortihm) =====
+		try {
+			std::cout << "\n\n=== Heuristic Solver (GA + SA) ===\n";
+			run_heuristic(
+				name,
+				HeuristicRunnerParams(),
+				time_limit_seconds_heuristic
+			);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
+		}
 
-		//// ===== Heuristic Solver (Sample Average Approximation) =====
-		//try {
-		//	std::cout << "\n\n=== Heuristic Solver (SAA) ===\n";
-		//	run_SAA(
-		//		name,
-		//		time_limit_seconds_heuristic
-		//	);
-		//}
-		//catch (const std::exception& e) {
-		//	std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
-		//}
+		// ===== Heuristic Solver (Sample Average Approximation) =====
+		try {
+			std::cout << "\n\n=== Heuristic Solver (SAA) ===\n";
+			run_SAA(
+				name,
+				time_limit_seconds_heuristic
+			);
+		}
+		catch (const std::exception& e) {
+			std::cerr << "Heuristic failed for " << name << ": " << e.what() << "\n";
+		}
 	}
 
 	return 0;

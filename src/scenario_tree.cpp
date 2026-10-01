@@ -52,6 +52,45 @@ double ScenarioTree::path_probability(int node_index) const {
     return node.rho * node.pi;
 }
 
+int ScenarioTree::make_child(int level_index, int parent_index, double parent_path_prob, long long mask) {
+    const LevelInfo& lvl = levels_[level_index];
+    const int m = static_cast<int>(lvl.jobs.size());
+    const int nH = instance_.nH;
+
+    ScenarioNode child;
+    child.level_index = level_index;
+    child.parent = parent_index;
+    child.gamma.resize(m);
+
+    // xi starts at zero for every agent active at this level.
+    for (int agent : lvl.agents) {
+        child.xi[agent] = std::vector<double>(nH, 0.0);
+    }
+
+    double pi = 1.0;
+    for (int k = 0; k < m; ++k) {
+        const int r = lvl.jobs[k];
+        const int owner = lvl.job_owner[k];
+        const int gamma_r = static_cast<int>((mask >> k) & 1LL);
+        child.gamma[k] = gamma_r;
+
+        const double p_r = instance_.p[r];
+        pi *= gamma_r ? p_r : (1.0 - p_r);
+
+        if (gamma_r == 1) {
+            for (int h = 0; h < nH; ++h) {
+                child.xi[owner][h] += instance_.q[owner][h][r];
+            }
+        }
+    }
+
+    child.pi = pi;
+    child.rho = parent_path_prob;   // probability of everything BEFORE this level
+
+    nodes_.push_back(std::move(child));
+    return static_cast<int>(nodes_.size()) - 1;
+}
+
 std::vector<int> ScenarioTree::expand_level(int level_index, const std::vector<int>& parents) {
     if (!built_) {
         throw std::logic_error("ScenarioTree::expand_level called before build_levels().");
@@ -62,7 +101,6 @@ std::vector<int> ScenarioTree::expand_level(int level_index, const std::vector<i
 
     const LevelInfo& lvl = levels_[level_index];
     const int m = static_cast<int>(lvl.jobs.size());
-    const int nH = instance_.nH;
 
     if (m > 20) {
         std::cerr << "Warning: level " << level_index << " (period " << lvl.period
@@ -88,42 +126,25 @@ std::vector<int> ScenarioTree::expand_level(int level_index, const std::vector<i
         // TreeSolver uses to number subproblems within a level (s = 1
         // for all-ones, s = num_branches for all-zeros; see tree_solver.cpp).
         for (long long mask = num_branches - 1; mask >= 0; --mask) {
-            ScenarioNode child;
-            child.level_index = level_index;
-            child.parent = parent_index;
-            child.gamma.resize(m);
-
-            // xi starts at zero for every agent active at this level.
-            for (int agent : lvl.agents) {
-                child.xi[agent] = std::vector<double>(nH, 0.0);
-            }
-
-            double pi = 1.0;
-            for (int k = 0; k < m; ++k) {
-                const int r = lvl.jobs[k];
-                const int owner = lvl.job_owner[k];
-                const int gamma_r = static_cast<int>((mask >> k) & 1LL);
-                child.gamma[k] = gamma_r;
-
-                const double p_r = instance_.p[r];
-                pi *= gamma_r ? p_r : (1.0 - p_r);
-
-                if (gamma_r == 1) {
-                    for (int h = 0; h < nH; ++h) {
-                        child.xi[owner][h] += instance_.q[owner][h][r];
-                    }
-                }
-            }
-
-            child.pi = pi;
-            child.rho = parent_path_prob;   // probability of everything BEFORE this level
-
-            nodes_.push_back(std::move(child));
-            new_children.push_back(static_cast<int>(nodes_.size()) - 1);
+            new_children.push_back(make_child(level_index, parent_index, parent_path_prob, mask));
         }
     }
 
     return new_children;
+}
+
+int ScenarioTree::expand_branch(int level_index, int parent_index, long long mask) {
+    if (!built_) {
+        throw std::logic_error("ScenarioTree::expand_branch called before build_levels().");
+    }
+    if (level_index < 0 || level_index >= static_cast<int>(levels_.size())) {
+        throw std::out_of_range("ScenarioTree::expand_branch: level_index out of range.");
+    }
+    const long long num_branches = 1LL << levels_[level_index].jobs.size();
+    if (mask < 0 || mask >= num_branches) {
+        throw std::out_of_range("ScenarioTree::expand_branch: mask out of range.");
+    }
+    return make_child(level_index, parent_index, path_probability(parent_index), mask);
 }
 
 std::vector<int> ScenarioTree::generate_all_scenarios() {

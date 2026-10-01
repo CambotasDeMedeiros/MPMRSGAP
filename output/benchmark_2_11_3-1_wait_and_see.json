@@ -6,7 +6,7 @@
     "expected_value": 365.5113535,
     "upper_bound": 365.5113535,
     "all_optimal": true,
-    "time_sec": 23.6945001,
+    "time_sec": 20.6177164,
     "num_scenarios": 2048
   },
   "scenarios": [

@@ -33,3 +33,8 @@ inline int master_threads = 1;
 // level in parallel, and RecourseEstimator runs the per-node GAs of one
 // level in parallel (see parallel_for.h).
 inline int worker_threads = 1;
+
+// Master switch for the extra effort statistics (decomposition_stats.h): when
+// false nothing is aggregated and no *_stats.json file is written. Set once at
+// startup from main.cpp (report_decomposition_stats); read-only afterwards.
+inline bool collect_decomposition_stats = false;

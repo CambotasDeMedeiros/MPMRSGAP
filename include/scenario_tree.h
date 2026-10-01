@@ -124,6 +124,12 @@ public:
     // call.
     std::vector<int> expand_level(int level_index, const std::vector<int>& parents);
 
+    // Creates ONLY the child of parent_index (-1 = root) whose realization of this level's jobs
+    // is the bitmask `mask` (the same masks expand_level() enumerates, from 2^m - 1 down to 0),
+    // and returns its node index. Lets classic LBBD materialize just its own level-0 branch
+    // instead of all 2^m of them per branch.
+    int expand_branch(int level_index, int parent_index, long long mask);
+
     // Brute-force construction of the FULL tree (every branch at every
     // level, no reduction in between). Convenience for small instances /
     // validating the pi/rho/xi/gamma calculations; NOT intended for
@@ -158,4 +164,6 @@ private:
     std::vector<ScenarioNode> nodes_;
 
     bool built_ = false;
+
+    int make_child(int level_index, int parent_index, double parent_path_prob, long long mask);
 };

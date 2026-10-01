@@ -1,0 +1,270 @@
+{
+  "instance": "benchmark_2_05_3-1",
+  "agent_period": [1, 2],
+  "wait_and_see": {
+    "feasible": true,
+    "expected_value": 187.98,
+    "upper_bound": 187.98,
+    "all_optimal": true,
+    "time_sec": 0.2172427,
+    "num_scenarios": 32
+  },
+  "scenarios": [
+    {
+      "probability": 0.1074546,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 0, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0915354,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 0, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0010854,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 1, 0, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009246,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 1, 0, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.1074546,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 1, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0915354,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 1, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0010854,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 1, 1, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0009246,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 1, 1, 0, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0529254,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 0, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0450846,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 0, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005346,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 1, 0, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004554,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 1, 0, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0529254,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 1, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0450846,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 1, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0005346,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 1, 1, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0004554,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 1, 1, 1, 0],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0716364,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 0, 0, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0610236,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 0, 0, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007236,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [0, 1, 0, 0, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006164,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [1, 1, 0, 0, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0716364,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 1, 0, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0610236,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 1, 0, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0007236,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [0, 1, 1, 0, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0006164,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [1, 1, 1, 0, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0352836,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 0, 1, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0300564,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 0, 1, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003564,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [0, 1, 0, 1, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003036,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [1, 1, 0, 1, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0352836,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [0, 0, 1, 1, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0300564,
+      "feasible": true,
+      "objective": 188,
+      "gamma": [1, 0, 1, 1, 1],
+      "assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003564,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [0, 1, 1, 1, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    },
+    {
+      "probability": 0.0003036,
+      "feasible": true,
+      "objective": 183,
+      "gamma": [1, 1, 1, 1, 1],
+      "assignment": [{"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 3, "agent": 1}],
+      "reassignments": []
+    }
+  ]
+}

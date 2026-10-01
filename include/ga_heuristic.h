@@ -207,6 +207,7 @@
 
 #include "../include/read_instance.h"
 #include "../include/scenario_tree.h"
+#include "../include/tree_solver.h"   // ScenarioSolution (per-scenario w/gamma snapshot)
 
 #include <cstddef>
 #include <cstdint>
@@ -473,6 +474,16 @@ namespace ga_recourse {
         // NOT cache a timed-out result as a proven infeasibility.
         bool timed_out() const { return timed_out_; }
 
+        // Per-scenario snapshot of the reallocation decisions taken by the most recent
+        // solve() that returned a finite cost: one ScenarioSolution per root-to-leaf
+        // scenario (probability, dense gamma, dense w), where w[i][j][r] = 1 iff the GA's
+        // chosen policy moved job r from agent i to agent j at some node on that path.
+        // A collapsed (aggregated) trivial subtree yields ONE leaf with w == 0 (gamma only
+        // populated down to the level where it was collapsed). Plain data: it stays valid
+        // after this estimator/tree are destroyed. Empty if the last solve() was infeasible
+        // or timed out. Call it BEFORE this estimator or its ScenarioTree go out of scope.
+        std::vector<ScenarioSolution> per_scenario_solutions() const;
+
     private:
         using InboundMap = std::unordered_map<int, std::vector<int>>;
 
@@ -532,6 +543,14 @@ namespace ga_recourse {
         std::vector<bool> suffix_safe_;                    // see level_max_demand_fits()/compute_suffix_safe()
         std::unordered_map<int, double> aggregated_leaves_;
         int num_ga_solves_ = 0;
+
+        // --- Per-scenario output bookkeeping (see per_scenario_solutions()) ---
+        // node_index -> the (owner, target, job) reallocations chosen at that node in the
+        // FINAL, fully feasible forward sweep of the most recent solve().
+        struct NodeMove { int owner; int target; int job; };
+        std::unordered_map<int, std::vector<NodeMove>> node_moves_;
+        std::vector<int> final_leaves_;    // last-level kept nodes of the most recent solve()
+        bool have_solution_ = false;       // true iff the most recent solve() returned a finite cost
 
         // node_index -> its current candidate pool, populated the first
         // time this node is visited during a solve() call and kept (or

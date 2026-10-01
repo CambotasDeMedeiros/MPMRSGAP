@@ -6,14 +6,16 @@
     "revenue": 363,
     "recourse_cost": 6.452168878,
     "objective": 356.5478311,
-    "outer_rounds_run": 6,
-    "cache_size": 6,
-    "time_sec": 4.1513972
+    "outer_rounds_run": 2,
+    "cache_size": 11,
+    "time_sec": 5.0889647
   },
   "mrgap": {
     "objective": 341,
-    "time_sec": 3.0179048
+    "time_sec": 1.0971274
   },
   "MPMRSGAP assignment": [{"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 5, "agent": 0}, {"job": 6, "agent": 0}, {"job": 7, "agent": 0}, {"job": 8, "agent": 0}, {"job": 9, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 2, "agent": 1}, {"job": 10, "agent": 1}],
+  "scenarios": [
+  ],
   "MRGAP assignment": [{"job": 3, "agent": 0}, {"job": 4, "agent": 0}, {"job": 6, "agent": 0}, {"job": 8, "agent": 0}, {"job": 10, "agent": 0}, {"job": 0, "agent": 1}, {"job": 1, "agent": 1}, {"job": 2, "agent": 1}, {"job": 5, "agent": 1}, {"job": 7, "agent": 1}, {"job": 9, "agent": 1}]
 }

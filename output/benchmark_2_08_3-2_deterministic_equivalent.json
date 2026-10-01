@@ -1,9 +1,12 @@
 {
   "instance": "benchmark_2_08_3-2",
+  "agent_period": [1, 2],
   "deterministic_equivalent": {
     "feasible": true,
+    "optimal": true,
+    "time_limit_hit": false,
     "objective": 208.1247139,
-    "time_sec": 0.348490307,
+    "time_sec": 0.3461732,
     "iterations": 1,
     "lb": 208.1247139,
     "ub": 208.1247139,
@@ -199,7 +202,7 @@
     {
       "probability": 0.0002896077888,
       "gamma": [1, 0, 1, 0, 0, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0001220660928,
@@ -209,7 +212,7 @@
     {
       "probability": 0.0001491918912,
       "gamma": [1, 1, 1, 0, 0, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.005107628275,
@@ -239,7 +242,7 @@
     {
       "probability": 0.0001930718592,
       "gamma": [1, 0, 1, 1, 0, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 8.13773952e-05,
@@ -249,7 +252,7 @@
     {
       "probability": 9.94612608e-05,
       "gamma": [1, 1, 1, 1, 0, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.01362034207,
@@ -279,7 +282,7 @@
     {
       "probability": 0.0005148582912,
       "gamma": [1, 0, 1, 0, 1, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0002170063872,
@@ -289,7 +292,7 @@
     {
       "probability": 0.0002652300288,
       "gamma": [1, 1, 1, 0, 1, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.009080228045,
@@ -319,7 +322,7 @@
     {
       "probability": 0.0003432388608,
       "gamma": [1, 0, 1, 1, 1, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0001446709248,
@@ -329,7 +332,7 @@
     {
       "probability": 0.0001768200192,
       "gamma": [1, 1, 1, 1, 1, 1, 0, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.009434924453,
@@ -359,7 +362,7 @@
     {
       "probability": 0.0003566466288,
       "gamma": [1, 0, 1, 0, 0, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0001503221328,
@@ -369,7 +372,7 @@
     {
       "probability": 0.0001837270512,
       "gamma": [1, 1, 1, 0, 0, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.006289949635,
@@ -394,22 +397,22 @@
     {
       "probability": 0.0001945345248,
       "gamma": [0, 0, 1, 1, 0, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0002377644192,
       "gamma": [1, 0, 1, 1, 0, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0001002147552,
       "gamma": [0, 1, 1, 1, 0, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0001224847008,
       "gamma": [1, 1, 1, 1, 0, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.01677319903,
@@ -439,7 +442,7 @@
     {
       "probability": 0.0006340384512,
       "gamma": [1, 0, 1, 0, 1, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0002672393472,
@@ -449,7 +452,7 @@
     {
       "probability": 0.0003266258688,
       "gamma": [1, 1, 1, 0, 1, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.01118213268,
@@ -474,22 +477,22 @@
     {
       "probability": 0.0003458391552,
       "gamma": [0, 0, 1, 1, 1, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0004226923008,
       "gamma": [1, 0, 1, 1, 1, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0001781595648,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0002177505792,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.04022257267,
@@ -514,22 +517,22 @@
     {
       "probability": 0.001243997093,
       "gamma": [0, 0, 1, 0, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.001520440891,
       "gamma": [1, 0, 1, 0, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0006408469872,
       "gamma": [0, 1, 1, 0, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0007832574288,
       "gamma": [1, 1, 1, 0, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.02681504844,
@@ -554,22 +557,22 @@
     {
       "probability": 0.0008293313952,
       "gamma": [0, 0, 1, 1, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.001013627261,
       "gamma": [1, 0, 1, 1, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0004272313248,
       "gamma": [0, 1, 1, 1, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0005221716192,
       "gamma": [1, 1, 1, 1, 0, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.07150679585,
@@ -594,22 +597,22 @@
     {
       "probability": 0.002211550387,
       "gamma": [0, 0, 1, 0, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.002703006029,
       "gamma": [1, 0, 1, 0, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.001139283533,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.001392457651,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.04767119724,
@@ -634,22 +637,22 @@
     {
       "probability": 0.001474366925,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.001802004019,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0007595223552,
       "gamma": [0, 1, 1, 1, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0009283051008,
       "gamma": [1, 1, 1, 1, 1, 1, 1, 0],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 9.45857088e-05,
@@ -839,7 +842,7 @@
     {
       "probability": 1.52425152e-05,
       "gamma": [1, 0, 1, 0, 0, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 6.4245312e-06,
@@ -849,7 +852,7 @@
     {
       "probability": 7.8522048e-06,
       "gamma": [1, 1, 1, 0, 0, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0002688225408,
@@ -879,7 +882,7 @@
     {
       "probability": 1.01616768e-05,
       "gamma": [1, 0, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 4.2830208e-06,
@@ -889,7 +892,7 @@
     {
       "probability": 5.2348032e-06,
       "gamma": [1, 1, 1, 1, 0, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0007168601088,
@@ -919,7 +922,7 @@
     {
       "probability": 2.70978048e-05,
       "gamma": [1, 0, 1, 0, 1, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 1.14213888e-05,
@@ -929,7 +932,7 @@
     {
       "probability": 1.39594752e-05,
       "gamma": [1, 1, 1, 0, 1, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0004779067392,
@@ -959,7 +962,7 @@
     {
       "probability": 1.80652032e-05,
       "gamma": [1, 0, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 7.6142592e-06,
@@ -969,7 +972,7 @@
     {
       "probability": 9.3063168e-06,
       "gamma": [1, 1, 1, 1, 1, 1, 0, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0004965749712,
@@ -999,7 +1002,7 @@
     {
       "probability": 1.87708752e-05,
       "gamma": [1, 0, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 7.9116912e-06,
@@ -1009,7 +1012,7 @@
     {
       "probability": 9.6698448e-06,
       "gamma": [1, 1, 1, 0, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0003310499808,
@@ -1034,22 +1037,22 @@
     {
       "probability": 1.02386592e-05,
       "gamma": [0, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 1.25139168e-05,
       "gamma": [1, 0, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 5.2744608e-06,
       "gamma": [0, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 6.4465632e-06,
       "gamma": [1, 1, 1, 1, 0, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0008827999488,
@@ -1079,7 +1082,7 @@
     {
       "probability": 3.33704448e-05,
       "gamma": [1, 0, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 1.40652288e-05,
@@ -1089,7 +1092,7 @@
     {
       "probability": 1.71908352e-05,
       "gamma": [1, 1, 1, 0, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0005885332992,
@@ -1114,22 +1117,22 @@
     {
       "probability": 1.82020608e-05,
       "gamma": [0, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 2.22469632e-05,
       "gamma": [1, 0, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 9.3768192e-06,
       "gamma": [0, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 1.14605568e-05,
       "gamma": [1, 1, 1, 1, 1, 0, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.002116977509,
@@ -1154,22 +1157,22 @@
     {
       "probability": 6.54735312e-05,
       "gamma": [0, 0, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 8.00232048e-05,
       "gamma": [1, 0, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 3.37287888e-05,
       "gamma": [0, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 4.12240752e-05,
       "gamma": [1, 1, 1, 0, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.001411318339,
@@ -1194,22 +1197,22 @@
     {
       "probability": 4.36490208e-05,
       "gamma": [0, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 5.33488032e-05,
       "gamma": [1, 0, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 2.24858592e-05,
       "gamma": [0, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 2.74827168e-05,
       "gamma": [1, 1, 1, 1, 0, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.003763515571,
@@ -1234,22 +1237,22 @@
     {
       "probability": 0.0001163973888,
       "gamma": [0, 0, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0001422634752,
       "gamma": [1, 0, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 5.99622912e-05,
       "gamma": [0, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 7.32872448e-05,
       "gamma": [1, 1, 1, 0, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.002509010381,
@@ -1274,22 +1277,22 @@
     {
       "probability": 7.75982592e-05,
       "gamma": [0, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 9.48423168e-05,
       "gamma": [1, 0, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 3.99748608e-05,
       "gamma": [0, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 4.88581632e-05,
       "gamma": [1, 1, 1, 1, 1, 1, 1, 1],
-      "reassignments": [{"job": 2, "from": 0, "to": 1}]
+      "reassignments": [{"job": 2, "from": 0, "to": 1, "type": "forward"}]
     }
   ]
 }

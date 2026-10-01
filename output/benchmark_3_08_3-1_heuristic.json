@@ -1,18 +1,21 @@
 {
   "instance": "benchmark_3_08_3-1",
+  "agent_period": [1, 2, 3],
   "heuristic": {
     "feasible": true,
     "revenue": 258,
     "recourse_cost": 0,
     "objective": 258,
-    "outer_rounds_run": 9,
+    "outer_rounds_run": 1,
     "cache_size": 6,
-    "time_sec": 8.399915148
+    "time_sec": 5.4709027
   },
   "mrgap": {
     "objective": 258,
-    "time_sec": 1.416727008
+    "time_sec": 1.0329693
   },
-  "MPMRSGAP assignment": [],
+  "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 4, "agent": 0}, {"job": 5, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}, {"job": 7, "agent": 1}, {"job": 2, "agent": 2}, {"job": 6, "agent": 2}],
+  "scenarios": [
+  ],
   "MRGAP assignment": [{"job": 1, "agent": 0}, {"job": 4, "agent": 0}, {"job": 5, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}, {"job": 7, "agent": 1}, {"job": 2, "agent": 2}, {"job": 6, "agent": 2}]
 }

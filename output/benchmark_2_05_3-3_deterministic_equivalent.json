@@ -1,9 +1,12 @@
 {
   "instance": "benchmark_2_05_3-3",
+  "agent_period": [1, 2],
   "deterministic_equivalent": {
     "feasible": true,
+    "optimal": true,
+    "time_limit_hit": false,
     "objective": 149.48992,
-    "time_sec": 0.011296078,
+    "time_sec": 0.0166143,
     "iterations": 1,
     "lb": 149.48992,
     "ub": 149.48992,
@@ -139,7 +142,7 @@
     {
       "probability": 0.000902016,
       "gamma": [1, 0, 0, 1, 1],
-      "reassignments": [{"job": 0, "from": 0, "to": 1}]
+      "reassignments": [{"job": 0, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.004358016,
@@ -149,7 +152,7 @@
     {
       "probability": 0.029165184,
       "gamma": [1, 1, 0, 1, 1],
-      "reassignments": [{"job": 0, "from": 0, "to": 1}]
+      "reassignments": [{"job": 0, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 7.5816e-05,
@@ -159,7 +162,7 @@
     {
       "probability": 0.000507384,
       "gamma": [1, 0, 1, 1, 1],
-      "reassignments": [{"job": 0, "from": 0, "to": 1}]
+      "reassignments": [{"job": 0, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.002451384,
@@ -169,7 +172,7 @@
     {
       "probability": 0.016405416,
       "gamma": [1, 1, 1, 1, 1],
-      "reassignments": [{"job": 0, "from": 0, "to": 1}]
+      "reassignments": [{"job": 0, "from": 0, "to": 1, "type": "forward"}]
     }
   ]
 }

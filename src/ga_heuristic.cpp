@@ -1058,9 +1058,13 @@ namespace ga_recourse {
         current_choice_.clear();
         penalties_.clear();
         timed_out_ = false;
+        node_moves_.clear();
+        final_leaves_.clear();
+        have_solution_ = false;
 
         const std::vector<std::vector<int>> level_nodes = build_tree();
         const int num_levels = static_cast<int>(level_nodes.size());
+        final_leaves_ = level_nodes.empty() ? std::vector<int>{} : level_nodes.back();
         const int top_k = std::max(1, params_.ga_max_backtrack_attempts_per_node);
 
         // One draw from the caller's rng; every parallel per-node GA below
@@ -1093,6 +1097,7 @@ namespace ga_recourse {
                 return -std::numeric_limits<double>::infinity();
             }
             std::unordered_map<int, InboundMap> outbound_by_node;
+            std::unordered_map<int, std::vector<NodeMove>> moves_by_node;   // same info, keyed by real owner (for the export)
             double total = 0.0;
             int infeasible_node = -1;
             int infeasible_agent_for_node = -1;
@@ -1197,15 +1202,20 @@ namespace ga_recourse {
                         local_cost = chosen.cost;
 
                         InboundMap out;
+                        std::vector<NodeMove> moves;
                         for (int j = 0; j < build.instance.n; ++j) {
                             const int a = chosen.assign[j];
                             const int target = build.instance.agent_id[a];
                             const int owner = build.instance.job_owner[j];
                             if (target != owner) {
                                 out[target].push_back(build.instance.job_id[j]);
+                                moves.push_back({ owner, target, build.instance.job_id[j] });
                             }
                         }
                         outbound_by_node[node_index] = std::move(out);
+                        if (!moves.empty()) {
+                            moves_by_node[node_index] = std::move(moves);
+                        }
 
                         if (verbose) {
                             std::cout << "  [ga_recourse] node " << node_index << ": local cost = " << local_cost
@@ -1219,6 +1229,8 @@ namespace ga_recourse {
             }
 
             if (infeasible_node == -1) {
+                node_moves_ = std::move(moves_by_node);   // keep the decisions of this (final) sweep
+                have_solution_ = true;
                 return total;   // this attempt's sweep is fully feasible -- done
             }
 
@@ -1322,6 +1334,47 @@ namespace ga_recourse {
                 }
             }
         }
+    }
+
+    std::vector<ScenarioSolution> RecourseEstimator::per_scenario_solutions() const {
+        std::vector<ScenarioSolution> result;
+        if (!have_solution_) {
+            return result;
+        }
+
+        const int nN = instance_.nN;
+        const int nR = instance_.nR;
+
+        // Effective leaves: last-level kept nodes + every collapsed (aggregated) node.
+        std::vector<int> leaves = final_leaves_;
+        for (const auto& [node_index, prob] : aggregated_leaves_) {
+            (void)prob;
+            leaves.push_back(node_index);
+        }
+
+        result.reserve(leaves.size());
+        for (int leaf : leaves) {
+            ScenarioSolution scen;
+            scen.w.assign(nN, std::vector<std::vector<double>>(nN, std::vector<double>(nR, 0.0)));
+
+            // Each agent is active at exactly one level of a path, so merging the moves of
+            // every node on the leaf -> root walk never overwrites an entry.
+            for (int current = leaf; current != -1; current = tree_.nodes()[current].parent) {
+                auto it = node_moves_.find(current);
+                if (it == node_moves_.end()) continue;
+                for (const NodeMove& mv : it->second) {
+                    scen.w[mv.owner][mv.target][mv.job] = 1.0;
+                }
+            }
+
+            scen.probability = tree_.path_probability(leaf);
+            scen.gamma.assign(nR, 0);
+            for (const auto& [job, value] : tree_.cumulative_gamma(leaf)) {
+                scen.gamma[job] = value;
+            }
+            result.push_back(std::move(scen));
+        }
+        return result;
     }
 
     double RecourseEstimator::remaining_seconds() const {

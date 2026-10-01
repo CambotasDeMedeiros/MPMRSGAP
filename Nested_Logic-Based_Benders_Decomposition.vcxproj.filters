@@ -165,9 +165,6 @@
     <ClCompile Include="src\ev_results_export.cpp">
       <Filter>Source Files\ev</Filter>
     </ClCompile>
-    <ClCompile Include="src\saa_proxy.cpp">
-      <Filter>Source Files\sa_ga</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\constants.h">
@@ -269,8 +266,11 @@
     <ClInclude Include="include\ev_runner.h">
       <Filter>Header Files\ev</Filter>
     </ClInclude>
-    <ClInclude Include="include\sa_proxy.h">
+    <ClInclude Include="include\saa_proxy.h">
       <Filter>Header Files\sa_ga</Filter>
+    </ClInclude>
+    <ClInclude Include="include\decomposition_stats.h">
+      <Filter>Header Files\data</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

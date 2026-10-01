@@ -1,0 +1,23 @@
+{
+  "instance": "benchmark_3_08_3-1",
+  "agent_period": [1, 2, 3],
+  "classic_lbbd": {
+    "short_name": "LBBD-P-WS",
+    "feasible": true,
+    "objective": 258,
+    "time_sec": 67.1186597,
+    "iterations": 462,
+    "lb": 258,
+    "ub": 258,
+    "gap": 0
+  },
+  "mrgap": {
+    "feasible": true,
+    "objective": 258,
+    "time_sec": 0.0081817
+  },
+  "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 4, "agent": 0}, {"job": 5, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}, {"job": 7, "agent": 1}, {"job": 2, "agent": 2}, {"job": 6, "agent": 2}],
+  "scenarios": [
+  ],
+  "MRGAP assignment": [{"job": 1, "agent": 0}, {"job": 4, "agent": 0}, {"job": 5, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}, {"job": 7, "agent": 1}, {"job": 2, "agent": 2}, {"job": 6, "agent": 2}]
+}

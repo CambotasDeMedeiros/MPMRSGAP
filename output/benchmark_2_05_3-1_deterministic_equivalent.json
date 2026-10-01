@@ -1,9 +1,12 @@
 {
   "instance": "benchmark_2_05_3-1",
+  "agent_period": [1, 2],
   "deterministic_equivalent": {
     "feasible": true,
+    "optimal": true,
+    "time_limit_hit": false,
     "objective": 187.684,
-    "time_sec": 0.011352337,
+    "time_sec": 0.0398516,
     "iterations": 1,
     "lb": 187.684,
     "ub": 187.684,
@@ -104,12 +107,12 @@
     {
       "probability": 0.0007236,
       "gamma": [0, 1, 0, 0, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0006164,
       "gamma": [1, 1, 0, 0, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0716364,
@@ -124,12 +127,12 @@
     {
       "probability": 0.0007236,
       "gamma": [0, 1, 1, 0, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0006164,
       "gamma": [1, 1, 1, 0, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0352836,
@@ -144,12 +147,12 @@
     {
       "probability": 0.0003564,
       "gamma": [0, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0003036,
       "gamma": [1, 1, 0, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0352836,
@@ -164,12 +167,12 @@
     {
       "probability": 0.0003564,
       "gamma": [0, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     },
     {
       "probability": 0.0003036,
       "gamma": [1, 1, 1, 1, 1],
-      "reassignments": [{"job": 1, "from": 0, "to": 1}]
+      "reassignments": [{"job": 1, "from": 0, "to": 1, "type": "forward"}]
     }
   ]
 }

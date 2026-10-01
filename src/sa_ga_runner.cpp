@@ -10,10 +10,13 @@
 #include "../include/scenario_tree.h"
 #include "../include/ga_heuristic.h"
 #include "../include/sa_ga_results_export.h"
+#include "../include/saa_proxy.h"
 #include <filesystem>
 
 #include <unordered_map>
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <iostream>
 #include <limits>
 
@@ -65,12 +68,24 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
     RelaxedSubproblem relaxed(inst);
 
     std::unordered_map<std::vector<int>, double, OwnerOfHash> proxy_cache;
-    RecourseProxy proxy = [&](const std::vector<int>& owner) {
+    RecourseProxy relaxed_lb = [&](const std::vector<int>& owner) {
         auto [it, inserted] = proxy_cache.try_emplace(owner, 0.0);
         if (inserted) it->second = relaxed.solve(dense_x_from_owner(inst, owner));
         return it->second;
         };
- 
+
+    SAAProxy saa_proxy(inst, effective_params.saa_scenarios, rng, effective_params.saa_time_per_call);
+
+    RecourseProxy proxy = [&](const std::vector<int>& owner) {
+        const double inf = std::numeric_limits<double>::infinity();
+        const double lb = relaxed_lb(owner);
+        if (lb == -inf) return lb;                 // tier 0: infeasible
+        const double q = saa_proxy(owner);         // tier 1
+        if (std::isnan(q)) return lb;              // timeout: fall back to the bound
+        if (q == -inf) return q;                   // sample-infeasible
+        return std::max(q, lb);                    // true Q >= lb
+        };
+
 
     RecourseCache recourse_cache;
     recourse_cache[owner_of_from_x(inst, current_x)] = 0.0;
@@ -78,7 +93,7 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
     // TRUE (GA-estimated, non-anticipative) recourse of a candidate, cached.
     // x must outlive the call (ScenarioTree keeps a reference to it).
     auto evaluate_true = [&](const std::vector<std::vector<double>>& x, const std::vector<int>& owner_of,
-        bool& timed_out) -> double {
+        const GAHeuristicParams& gp, bool& timed_out) -> double {
             timed_out = false;
             auto it = recourse_cache.find(owner_of);
             if (it != recourse_cache.end()) return it->second;
@@ -91,14 +106,19 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
                     std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                         std::chrono::duration<double>(time_limit_seconds)));
             }
-            const double q = estimator.solve(rng, effective_params.ga_params, effective_params.verbose);
+            const double q = estimator.solve(rng, gp, effective_params.verbose);
             timed_out = estimator.timed_out();
             if (!timed_out) recourse_cache[owner_of] = q;   // never cache a timeout as infeasible
             return q;
         };
 
+    GAHeuristicParams strong_ga = effective_params.ga_params;
+    strong_ga.ga_population_size *= 2;
+    strong_ga.ga_generations *= 2;
+    strong_ga.ga_max_total_backtracks *= 2;
+
     bool have_best = true;
-        
+
     result.recourse_cost = 0;
 
     std::vector<int> previous_owner_of;
@@ -118,7 +138,8 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
                     std::chrono::duration<double>(time_limit_seconds));
         }
 
-        SAHeuristicResult sa_result = solve_sa_heuristic(inst, proxy, current_x, rng, sa_params, &recourse_cache);
+        SAHeuristicResult sa_result = solve_sa_heuristic(inst, proxy, current_x, rng, sa_params,
+            &recourse_cache, &relaxed_lb);
         const std::vector<int> owner_of = owner_of_from_x(inst, sa_result.x);
 
         if (effective_params.verbose) {
@@ -127,8 +148,37 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
                 << " | cache hits: " << sa_result.cache_hits << "\n";
         }
 
+        std::vector<std::vector<int>> to_evaluate = { owner_of };   // SA's best first
+        for (const auto& e : sa_result.elite_owner_of)
+            if (e != owner_of) to_evaluate.push_back(e);
+
         bool recourse_timed_out = false;
-        const double true_recourse = evaluate_true(sa_result.x, owner_of, recourse_timed_out);
+        bool improved = false;
+        for (const auto& cand_owner : to_evaluate) {
+            if (time_limit_exceeded()) { recourse_timed_out = true; break; }
+            const std::vector<std::vector<double>> cand_x = dense_x_from_owner(inst, cand_owner);
+            bool to = false;
+            const double qtrue = evaluate_true(cand_x, cand_owner, strong_ga, to);
+            if (to) { recourse_timed_out = true; break; }
+            if (qtrue == -std::numeric_limits<double>::infinity()) continue;
+
+            double rev = 0.0;
+            for (int r = 0; r < inst.nR; ++r) rev += inst.a[cand_owner[r]][r];
+            const double obj = rev - qtrue;
+            if (effective_params.verbose)
+                std::cout << "  [round " << round << "] candidate TRUE objective = " << obj
+                << " (revenue = " << rev << ", true recourse = " << qtrue << ")\n";
+
+            if (obj > result.objective_value) {
+                have_best = true;
+                result.objective_value = obj;
+                result.x = cand_x;
+                result.revenue = rev;
+                result.recourse_cost = qtrue;
+                current_x = cand_x;   // next round restarts from the best TRUE incumbent
+                improved = true;
+            }
+        }
 
         if (recourse_timed_out) {
             if (effective_params.verbose)
@@ -137,32 +187,11 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
             break;
         }
 
-        if (true_recourse == -std::numeric_limits<double>::infinity()) {
-            if (effective_params.verbose)
-                std::cout << "  [round " << round << "] x infeasible under the TRUE recourse model -- discarded.\n";
-        }
-        else {
-            const double true_objective = sa_result.revenue - true_recourse;
-            if (effective_params.verbose)
-                std::cout << "  [round " << round << "] TRUE objective = " << true_objective
-                << " (revenue = " << sa_result.revenue << ", true recourse = " << true_recourse << ")\n";
-
-            if (true_objective > result.objective_value) {
-                have_best = true;
-                result.objective_value = true_objective;
-                result.x = sa_result.x;
-                result.revenue = sa_result.revenue;
-                result.recourse_cost = true_recourse;
-                result.objective_value = true_objective;
-                current_x = sa_result.x;   // next round restarts from the best TRUE incumbent
-            }
-        }
-
         result.outer_rounds_run = round;
 
-        if (effective_params.stop_on_repeated_x && owner_of == input_owner_of) {
+        if (effective_params.stop_on_repeated_x && !improved) {
             if (effective_params.verbose)
-                std::cout << "  [round " << round << "] SA re-converged to the same x as last round; stopping.\n";
+                std::cout << "  [round " << round << "] no candidate improved the incumbent; stopping.\n";
             break;
         }
     }
