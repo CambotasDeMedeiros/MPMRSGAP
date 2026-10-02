@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import datetime as dt
+from random import random
 import numpy as np
 import gurobipy as gp
 from gurobipy import GRB
@@ -297,11 +298,11 @@ def create_instances(
             ok = True
 
         if ok:
-            write_instance(nN, nR, nH, nT, t, Q, q, p, a, c, filename)
+            write_instance(nN, nR, nH, nT, t, Q, q, p, a, c, seed, filename)
             instance_id += 1
 
 
-def write_instance(nN, nR, nH, nT, t, Q, q, p, a, c, filename):
+def write_instance(nN, nR, nH, nT, t, Q, q, p, a, c, seed, filename):
     # ------------------------------------------------------------------
     # Write flat token stream
     # ------------------------------------------------------------------
@@ -349,6 +350,8 @@ def write_instance(nN, nR, nH, nT, t, Q, q, p, a, c, filename):
         for i in range(nN):
             for j in range(nN):
                 f.write(" ".join(str(c[i, j, r]) for r in range(nR)) + "\n")
+
+        f.write(f"\n\n# seed: {seed}\n")
 
 
 def solve_mrgap(
@@ -533,22 +536,83 @@ if __name__ == "__main__":
     #                         inst_type="C",
     #                     )
 
-    instance_sizes = [(5, 3, 10), (15, 6, 25), (50, 12, 100)]
-    H = [3, 10]
-    P = ["Low", "Moderate", "High", "Mixed"]
-    n = 5
-    for nN, nT, nR in instance_sizes:
-        for nH in H:
-            for nP in P:
-                if nT > nN or nN > nR:
-                    continue
-                print(f"INSTANCE TYPE: {nN} {nT} {nR} {nH} {nP}\n")
-                create_instances(
-                    nN=nN,
-                    nT=nT,
-                    nR=nR,
-                    nH=nH,
-                    probs=nP,
-                    total=n,
-                    inst_type="C",
-                )
+    master_seed = 2026
+    np.random.seed(master_seed)
+
+    # Phase 1
+    # Small
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=4, nT=2, nR=10, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # # Medium
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=5, nT=3, nR=20, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=6, nT=4, nR=20, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=5, nT=3, nR=20, nH=5, probs="High", total=5, inst_type="C", seed=seed
+    # )
+
+    # Phase 2
+    # Small
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=3, nT=2, nR=8, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=4, nT=2, nR=10, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=6, nT=3, nR=15, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+    # Medium
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=5, nT=3, nR=20, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=6, nT=4, nR=25, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=8, nT=4, nR=30, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+    # Large
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=8, nT=4, nR=50, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=10, nT=5, nR=80, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    )
+
+    # Phase 3
+    # Small
+    # for t in [2, 3, 4]:
+    #    for n in [3, 5, 10]:
+    #        for h in [2, 4, 8]:
+    #            for p in ["Low", "Moderate", "High", "Mixed"]:
+    #                for r in [10, 15, 20]:
+    #                    if t > n or n > r:
+    #                        continue
+    #                    seed = np.random.randint(1, 2**20)
+    #                    create_instances(
+    #                        nN=n,
+    #                        nT=t,
+    #                        nR=r,
+    #                        nH=h,
+    #                        probs=p,
+    #                        total=5,
+    #                        inst_type="C",
+    #                        seed=seed,
+    #                    )

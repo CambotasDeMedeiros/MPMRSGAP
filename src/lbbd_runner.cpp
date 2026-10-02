@@ -25,6 +25,23 @@
 
 namespace {
 
+    std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start) {
+        std::string short_name = name;
+        if (active_pruning_condition) {
+            short_name += "-P";
+        }
+        else {
+            short_name += "-NP";
+        }
+        if (active_warm_start) {
+            short_name += "-WS";
+        }
+        else {
+            short_name += "-CS";
+        }
+        return short_name;
+    }
+
     // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
     // least one currently-assigned (agent, job) pair to change.
     //
@@ -124,6 +141,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         };
 
     RunResult result;
+	result.solver_name = make_short_name("classic_lbbd", active_pruning_condition, active_warm_start);
     int iteration = 0;
 
     std::vector<std::vector<double>> best_x;
@@ -162,6 +180,8 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
 
             master.LB = mrgap_obj;
             best_x = x_mrgap;
+
+            master.update_objective_bounds(master.LB, master.UB);
         }
         catch (const std::exception& e) {
             std::cerr << "[classic_lbbd] MRGAP Infeasible: " << e.what() << "\n";

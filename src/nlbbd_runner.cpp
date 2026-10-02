@@ -24,6 +24,23 @@
 
 namespace {
 
+    std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start) {
+        std::string short_name = name;
+        if (active_pruning_condition) {
+            short_name += "-P";
+        }
+        else {
+            short_name += "-NP";
+        }
+        if (active_warm_start) {
+            short_name += "-WS";
+        }
+        else {
+            short_name += "-CS";
+        }
+        return short_name;
+    }
+
     // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
     // least one currently-assigned (agent, job) pair to change.
     //
@@ -115,6 +132,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         };  
 
     RunResult result;
+	result.solver_name = make_short_name("NLBBD", active_pruning_condition, active_warm_start);
     int iteration = 0;
 
     std::vector<std::vector<double>> best_x;
@@ -168,6 +186,8 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             master.LB = mrgap_obj;
             best_x = x_mrgap;
 
+            master.update_objective_bounds(master.LB, master.UB);
+
             //std::cout << "MRGAP solved; initial assignment handed to master as a MIP start.\n\n";
             //std::cout << "Initial LB updated to MRGAP objective: " << master.LB << "\n\n";
 
@@ -183,15 +203,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         }
     }
 
-    // DESIGN NOTE: the master uses a single recourse variable, k = 0,
-    // representing the WHOLE scenario tree's total expected reassignment
-    // cost -- not one k per node/scenario. This is sound because
-    // TreeSolver::solve() already aggregates the entire tree (bottom-up,
-    // probability-weighted) into one number per master solution x*, so a
-    // single theta_0 tied to that one number is the right granularity;
-    // introducing separate k's per node would only make sense if the
-    // master wanted independent bounds on parts of the tree, which it
-    // doesn't here.
     while (true) {
 
         // --- Time-limit checkpoint #1: before starting a new round at
@@ -223,6 +234,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // non-increasing round to round; take a running min anyway to
         // guard against numerical noise.
         master.UB = std::min(master.UB, sol->objective_value);
+        master.update_objective_bounds(master.LB, master.UB);
         master.converged = (master.UB - master.LB <= gap_tolerance);
 
         std::cout

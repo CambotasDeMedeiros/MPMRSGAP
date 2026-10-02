@@ -21,6 +21,7 @@
 // out_result parameter.
 struct RunResult {
     // NLBBD (the real, stochastic problem) outcome
+    std::string solver_name = "";
     bool nlbbd_feasible = false;
     double nlbbd_objective = 0.0;   // true objective f(x*) - Q(x*), only meaningful if feasible
     double nlbbd_time_sec = 0.0;    // wall-clock time of the master/subproblem loop only (excludes MRGAP)
