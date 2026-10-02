@@ -25,6 +25,7 @@
 #pragma once
 
 #include "../include/read_instance.h"
+#include "../include/decomposition_stats.h"
 
 #include <chrono>
 #include <optional>
@@ -53,6 +54,9 @@ public:
     void set_deadline(std::chrono::steady_clock::time_point deadline) { deadline_ = deadline; }
     void set_verbose(bool verbose) { verbose_ = verbose; }
 
+    // Optional effort statistics (decomposition_stats.h); nullptr (default) = off.
+    void set_stats(DecompositionStats* stats) { stats_ = stats; }
+
     // Solves EVERY level-0 branch of x_solution's scenario tree, each as
     // its own independent LevelZeroSubproblem, in parallel.
     // num_level0_branches is the number of level-0 nodes -- passed in
@@ -68,5 +72,6 @@ private:
     const Instance& instance_;
     bool aggregate_trivial_paths_ = true;
     bool verbose_ = false;
+    DecompositionStats* stats_ = nullptr;
     std::optional<std::chrono::steady_clock::time_point> deadline_;
 };

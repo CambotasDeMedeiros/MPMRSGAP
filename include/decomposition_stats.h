@@ -1,133 +1,179 @@
-// decomposition_stats_export.h
+// decomposition_stats.h
 // -----------------------------------------------------------------------
-// Writes a DecompositionStats (decomposition_stats.h) to its OWN json file,
-// separate from the solution file written by results_export.cpp /
-// classic_lbbd_results_export.cpp:
+// Effort statistics for the two exact decompositions (Nested LBBD and
+// Classic LBBD): how many master solves / cuts / relaxed solves / tree
+// nodes / subproblem solves were needed, and where the time went.
 //
-//   output/<instance>_nlbbd_stats.json          (nested LBBD)
-//   output/<instance>_classic_lbbd_stats.json   (classic LBBD)
+// SWITCH: everything is gated by `collect_decomposition_stats`
+// (constants.h, set once from main.cpp's `report_decomposition_stats`).
+// When it is false the runners pass a nullptr stats pointer everywhere,
+// no timer is ever started and no *_stats json is written.
 //
-// Both files share the same layout, so they can be compared directly. Header-only
-// (inline) on purpose: nothing new has to be added to the build.
+// PORTABILITY: CPU time uses GetThreadTimes/GetProcessTimes on Windows and
+// clock_gettime(CLOCK_THREAD_CPUTIME_ID / CLOCK_PROCESS_CPUTIME_ID) on
+// Linux/macOS. Wall time uses std::chrono::steady_clock everywhere.
+//
+// THREAD SAFETY: counters and times are std::atomic (AtomicCount), because
+// TreeSolver and ClassicLBBDSolver update them from parallel_for workers.
+// `levels` is resized by init_levels(), which must be called from a single
+// thread BEFORE any parallel section (the solvers do this).
+//
+// TIME CONVENTIONS (also written to the json):
+//   * master / pruning / tree wall_sec : plain wall clock of that phase.
+//   * master / pruning cpu_sec         : PROCESS cpu time over the phase
+//     (serial phases, so this includes CPLEX's own worker threads).
+//   * per-level cpu_sec, classic build/solve cpu_sec : sum of THREAD cpu
+//     time of the tasks (can exceed wall time when running in parallel).
+//     Caveat: CPLEX run with Threads=1 executes in the calling thread, so
+//     this is exact for the subproblems (n_threads == 1).
+//   * per-level build_sec : wall time spent inside get_or_build(), SUMMED
+//     over worker threads.
 // -----------------------------------------------------------------------
 #pragma once
 
-#include "../include/constants.h"
-#include "../include/decomposition_stats.h"
-#include "../include/read_instance.h"
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <vector>
 
-#include <filesystem>
-#include <fstream>
-#include <iomanip>
-#include <sstream>
-#include <stdexcept>
-#include <string>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <time.h>
+#endif
 
-namespace decomp_detail {
-    inline std::string num(double v) {
-        std::ostringstream oss;
-        oss << std::setprecision(10) << v;
-        return oss.str();
+namespace decomp {
+
+    // Copyable atomic counter. Also used for times, stored in nanoseconds.
+    struct AtomicCount {
+        std::atomic<long long> v{ 0 };
+        AtomicCount() = default;
+        AtomicCount(const AtomicCount& o) : v(o.v.load()) {}
+        AtomicCount& operator=(const AtomicCount& o) { v.store(o.v.load()); return *this; }
+
+        void add(long long n = 1) { v.fetch_add(n, std::memory_order_relaxed); }
+        long long get() const { return v.load(std::memory_order_relaxed); }
+        void add_seconds(double s) { add(static_cast<long long>(std::llround(s * 1e9))); }
+        double seconds() const { return static_cast<double>(get()) * 1e-9; }
+    };
+
+    enum class CpuScope { Thread, Process };
+
+#ifdef _WIN32
+    inline double filetime_seconds(const FILETIME& a, const FILETIME& b) {
+        ULARGE_INTEGER x, y;
+        x.LowPart = a.dwLowDateTime; x.HighPart = a.dwHighDateTime;
+        y.LowPart = b.dwLowDateTime; y.HighPart = b.dwHighDateTime;
+        return static_cast<double>(x.QuadPart + y.QuadPart) * 1e-7;   // 100 ns ticks
     }
-    inline std::string esc(const std::string& s) {
-        std::string out;
-        for (char c : s) {
-            if (c == '"' || c == '\\') out += '\\';
-            out += c;
+#endif
+
+    // CPU seconds consumed so far by the calling thread / the whole process.
+    inline double cpu_seconds(CpuScope scope) {
+#ifdef _WIN32
+        FILETIME creation, exit_time, kernel, user;
+        const BOOL ok = (scope == CpuScope::Thread)
+            ? GetThreadTimes(GetCurrentThread(), &creation, &exit_time, &kernel, &user)
+            : GetProcessTimes(GetCurrentProcess(), &creation, &exit_time, &kernel, &user);
+        return ok ? filetime_seconds(kernel, user) : 0.0;
+#else
+        timespec ts;
+        const clockid_t id = (scope == CpuScope::Thread) ? CLOCK_THREAD_CPUTIME_ID : CLOCK_PROCESS_CPUTIME_ID;
+        if (clock_gettime(id, &ts) != 0) return 0.0;
+        return static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_nsec) * 1e-9;
+#endif
+    }
+
+    // RAII timer. Adds elapsed wall seconds to *wall and elapsed cpu seconds
+    // to *cpu on destruction. Either pointer may be nullptr (not measured);
+    // with both nullptr it costs nothing (stats disabled).
+    class ScopedTime {
+    public:
+        ScopedTime(AtomicCount* wall, AtomicCount* cpu, CpuScope scope = CpuScope::Thread)
+            : wall_(wall), cpu_(cpu), scope_(scope) {
+            if (wall_) wall0_ = std::chrono::steady_clock::now();
+            if (cpu_) cpu0_ = cpu_seconds(scope_);
         }
-        return out;
-    }
-}
+        ~ScopedTime() {
+            if (wall_) wall_->add_seconds(std::chrono::duration<double>(std::chrono::steady_clock::now() - wall0_).count());
+            if (cpu_) cpu_->add_seconds(cpu_seconds(scope_) - cpu0_);
+        }
+        ScopedTime(const ScopedTime&) = delete;
+        ScopedTime& operator=(const ScopedTime&) = delete;
+    private:
+        AtomicCount* wall_;
+        AtomicCount* cpu_;
+        CpuScope scope_;
+        std::chrono::steady_clock::time_point wall0_{};
+        double cpu0_ = 0.0;
+    };
 
-//inline void write_decomposition_stats_json(const Instance& instance, const std::string& instance_name,
-//    const std::string& short_name, double total_time_sec, const DecompositionStats& s,
-//    const std::string& output_dir = "output") {
-//    using decomp_detail::num;
-//    using decomp_detail::esc;
-//
-//    std::filesystem::create_directories(output_dir);
-//    const std::string path = output_dir + "/" + instance_name
-//        + (s.is_classic ? "_classic_lbbd_stats.json" : "_nlbbd_stats.json");
-//    std::ofstream out(path);
-//    if (!out.is_open()) {
-//        throw std::runtime_error("write_decomposition_stats_json: could not open " + path + " for writing.");
-//    }
-//
-//    long long generated = 0, aggregated = 0, solves = 0;
-//    for (const LevelStats& l : s.levels) {
-//        generated += l.nodes_generated;
-//        aggregated += l.nodes_aggregated;
-//        solves += l.subproblem_solves;
-//    }
-//    // Every collapsed node stands for one scenario; every non-collapsed last-level node is one.
-//    const long long scenarios = aggregated + (s.levels.empty() ? 0 : s.levels.back().nodes_generated);
-//
-//    const double accounted = s.master.wall_sec + s.pruning.wall_sec + s.tree_wall_sec;
-//
-//    out << "{\n"
-//        << "  \"instance\": \"" << esc(instance_name) << "\",\n"
-//        << "  \"algorithm\": \"" << esc(short_name) << "\",\n"
-//        << "  \"periods\": " << instance.nT << ",\n"
-//        << "  \"configuration\": {\"worker_threads\": " << worker_threads
-//        << ", \"master_cplex_threads\": " << master_threads
-//        << ", \"subproblem_cplex_threads\": " << n_threads << "},\n"
-//        << "  \"total_time_sec\": " << num(total_time_sec) << ",\n"
-//        << "  \"accounted_wall_sec\": " << num(accounted) << ",\n"
-//        << "  \"unaccounted_wall_sec\": " << num(total_time_sec - accounted) << ",\n";
-//
-//    out << "  \"master\": {\n"
-//        << "    \"iterations\": " << s.master.solves << ",\n"
-//        << "    \"feasibility_cuts\": " << s.master.feasibility_cuts << ",\n"
-//        << "    \"optimality_cuts\": " << s.master.optimality_cuts << ",\n"
-//        << "    \"wall_sec\": " << num(s.master.wall_sec) << ",\n"
-//        << "    \"cpu_sec\": " << num(s.master.cpu_sec) << "\n"
-//        << "  },\n";
-//
-//    out << "  \"pruning\": {\n"
-//        << "    \"relaxed_solves\": " << s.pruning.relaxed_solves << ",\n"
-//        << "    \"pruned_relaxed_infeasible\": " << s.pruning.pruned_relaxed_infeasible << ",\n"
-//        << "    \"pruned_relaxed_dominated\": " << s.pruning.pruned_relaxed_dominated << ",\n"
-//        << "    \"pruned_group_check\": " << s.pruning.pruned_group_check << ",\n"
-//        << "    \"wall_sec\": " << num(s.pruning.wall_sec) << ",\n"
-//        << "    \"cpu_sec\": " << num(s.pruning.cpu_sec) << "\n"
-//        << "  },\n";
-//
-//    out << "  \"recourse_evaluation\": {\n"
-//        << "    \"evaluations\": " << s.tree_evaluations << ",\n"
-//        << "    \"pruned_early\": " << s.tree_pruned_early << ",\n"
-//        << "    \"nodes_generated\": " << generated << ",\n"
-//        << "    \"nodes_aggregated\": " << aggregated << ",\n"
-//        << "    \"scenarios_enumerated\": " << scenarios << ",\n"
-//        << "    \"subproblem_solves\": " << solves << ",\n"
-//        << "    \"wall_sec\": " << num(s.tree_wall_sec) << "\n"
-//        << "  },\n";
-//
-//    if (s.is_classic) {
-//        out << "  \"classic_branches\": {\n"
-//            << "    \"branch_subproblems\": " << s.classic.branch_subproblems << ",\n"
-//            << "    \"mip_solves\": " << s.classic.mip_solves << ",\n"
-//            << "    \"build_cpu_sec\": " << num(s.classic.build_cpu_sec) << ",\n"
-//            << "    \"solve_cpu_sec\": " << num(s.classic.solve_cpu_sec) << "\n"
-//            << "  },\n";
-//    }
-//
-//    out << "  \"levels\": [\n";
-//    for (std::size_t l = 0; l < s.levels.size(); ++l) {
-//        const LevelStats& ls = s.levels[l];
-//        out << "    {\"period\": " << (l + 1)
-//            << ", \"nodes_generated\": " << ls.nodes_generated
-//            << ", \"nodes_aggregated\": " << ls.nodes_aggregated;
-//        if (!s.is_classic) {
-//            out << ", \"subproblem_solves\": " << ls.subproblem_solves
-//                << ", \"forward_solves\": " << ls.forward_solves
-//                << ", \"backward_solves\": " << ls.backward_solves
-//                << ", \"optimality_cuts\": " << ls.optimality_cuts
-//                << ", \"feasibility_cuts\": " << ls.feasibility_cuts
-//                << ", \"build_sec\": " << num(ls.build_sec)
-//                << ", \"wall_sec\": " << num(ls.wall_sec)
-//                << ", \"cpu_sec\": " << num(ls.cpu_sec);
-//        }
-//        out << "}" << (l + 1 < s.levels.size() ? "," : "") << "\n";
-//    }
-//    out << "  ]\n}\n";
-//}
+    struct LevelStats {
+        AtomicCount nodes_generated;     // scenario-tree nodes created at this level (aggregated ones included)
+        AtomicCount nodes_aggregated;    // nodes collapsed into a zero-cost leaf (never expanded further)
+        AtomicCount subproblem_solves;   // forward + backward (nested LBBD only)
+        AtomicCount forward_solves;
+        AtomicCount backward_solves;
+        AtomicCount optimality_cuts;     // cuts added TO subproblems of this level
+        AtomicCount feasibility_cuts;    // no-good cuts added TO subproblems of this level
+        AtomicCount build_ns;            // wall, summed over threads
+        AtomicCount wall_ns;             // wall of the forward/backward passes at this level
+        AtomicCount cpu_ns;              // thread cpu, summed over tasks
+    };
+
+    struct MasterStats {
+        AtomicCount solves;
+        AtomicCount feasibility_cuts;    // filled at the end from MasterProblem::cut_info()
+        AtomicCount optimality_cuts;
+        AtomicCount wall_ns;
+        AtomicCount cpu_ns;
+    };
+
+    struct PruningStats {
+        AtomicCount relaxed_solves;
+        AtomicCount pruned_relaxed_infeasible;
+        AtomicCount pruned_relaxed_dominated;
+        AtomicCount pruned_group_check;  // last-period group pre-check
+        AtomicCount wall_ns;
+        AtomicCount cpu_ns;
+    };
+
+    struct ClassicStats {
+        AtomicCount branch_subproblems;  // LevelZeroSubproblem::solve() calls
+        AtomicCount mip_solves;          // of those, how many actually ran CPLEX
+        AtomicCount build_ns;            // thread cpu: subtree enumeration + model building
+        AtomicCount solve_ns;            // thread cpu: cplex solve
+    };
+
+    struct DecompositionStats {
+        bool is_classic = false;
+
+        MasterStats master;
+        PruningStats pruning;
+
+        // Recourse evaluation of the master's x* (scenario tree / classic branches).
+        AtomicCount tree_evaluations;
+        AtomicCount tree_pruned_early;   // nested LBBD: sweep aborted by LB dominance
+        AtomicCount tree_wall_ns;
+
+        ClassicStats classic;
+
+        std::vector<LevelStats> levels;  // one per period (see init_levels)
+
+        // Call from ONE thread before any parallel section touches level().
+        void init_levels(int num_levels) {
+            if (static_cast<int>(levels.size()) < num_levels) levels.resize(static_cast<std::size_t>(num_levels));
+        }
+        LevelStats& level(int i) { return levels[static_cast<std::size_t>(i)]; }
+        const LevelStats& level(int i) const { return levels[static_cast<std::size_t>(i)]; }
+    };
+
+} // namespace decomp
+
+using decomp::DecompositionStats;

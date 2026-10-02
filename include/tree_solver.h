@@ -204,6 +204,8 @@
 #include <mutex>
 #include <optional>
 
+#include "../include/decomposition_stats.h"
+
 // Forward-declared rather than #include "master_problem.h": TreeSolver
 // only ever holds/reads a const reference to one (see solve() below), it
 // never needs MasterProblem's full definition at header-parse time --
@@ -237,7 +239,7 @@ class MasterProblem;
 // level-0 LB/UB bounds already proved x* can't beat the master's current
 // bounds -- see the class comment's "EARLY PRUNING DURING THE SWEEP"
 // section. recourse_cost is not meaningful (left at 0.0) in that case.
-enum class TreeSolverStatus { Converged, PrunedByLB, PrunedByUB, TimeLimit};
+enum class TreeSolverStatus { Converged, PrunedByLB, PrunedByUB, TimeLimit };
 
 struct TreeSolverResult {
     TreeSolverStatus status = TreeSolverStatus::Converged;
@@ -388,6 +390,10 @@ public:
     // meaningless, and the partially-solved tree must not be used).
     // Not enforced inside a single CPLEX solve.
     void set_deadline(std::chrono::steady_clock::time_point deadline) { deadline_ = deadline; }
+
+    // Optional effort statistics (decomposition_stats.h). nullptr (default) = off:
+    // no timer is started and nothing is counted. The object must outlive solve().
+    void set_stats(DecompositionStats* stats) { stats_ = stats; }
 
 private:
     // agent -> job indices reassigned into that agent by some ancestor
@@ -542,6 +548,7 @@ private:
     // the operator[] insertion that would race when called concurrently.
     int num_children_of(int node_index) const;
 
+    DecompositionStats* stats_ = nullptr;
     std::optional<std::chrono::steady_clock::time_point> deadline_;
     std::atomic<bool> timed_out_{ false };
 

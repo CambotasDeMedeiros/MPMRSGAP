@@ -87,6 +87,7 @@
 #include "../include/read_instance.h"
 #include "../include/scenario_tree.h"
 #include "../include/constants.h"
+#include "../include/decomposition_stats.h"
 
 #include <ilcplex/ilocplex.h>
 #include <chrono>
@@ -120,6 +121,10 @@ public:
     // BUILD can't itself blow far past it.
     void set_deadline(std::chrono::steady_clock::time_point deadline) { deadline_ = deadline; }
     bool timed_out() const { return timed_out_; }
+
+    // Optional effort statistics (decomposition_stats.h); nullptr (default) = off.
+    // Thread-safe: the counters are atomic, solve() runs concurrently across branches.
+    void set_stats(DecompositionStats* stats) { stats_ = stats; }
 
     // Builds and solves the full monolithic recourse MIP for the
     // level-0 branch at position s0 (1-indexed, gamma-descending -- see
@@ -180,6 +185,7 @@ private:
     bool last_feasible_ = false;
     double last_objective_value_ = 0.0;
 
+    DecompositionStats* stats_ = nullptr;
     std::optional<std::chrono::steady_clock::time_point> deadline_;
     bool timed_out_ = false;
 

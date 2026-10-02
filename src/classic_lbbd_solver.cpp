@@ -19,6 +19,7 @@ ClassicLBBDResult ClassicLBBDSolver::solve(const std::vector<std::vector<double>
 
     ClassicLBBDResult result;
     result.branches.assign(num_level0_branches, ClassicLBBDBranchResult{});
+    if (stats_) stats_->init_levels(instance_.nT);   // single-threaded, before parallel_for
 
     // One independent LevelZeroSubproblem per branch, each with its own
     // CPLEX environment (see that class's own THREAD SAFETY note for why
@@ -29,6 +30,7 @@ ClassicLBBDResult ClassicLBBDSolver::solve(const std::vector<std::vector<double>
         subs[b] = std::make_unique<LevelZeroSubproblem>(instance_);
         subs[b]->set_aggregate_trivial_paths(aggregate_trivial_paths_);
         subs[b]->set_verbose(verbose_);
+        subs[b]->set_stats(stats_);
         if (deadline_.has_value()) {
             subs[b]->set_deadline(*deadline_);
         }

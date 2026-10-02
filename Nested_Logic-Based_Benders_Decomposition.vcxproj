@@ -58,6 +58,7 @@
     <ClInclude Include="include\constants.h" />
     <ClInclude Include="include\cut_types.h" />
     <ClInclude Include="include\decomposition_stats.h" />
+    <ClInclude Include="include\decomposition_stats_export.h" />
     <ClInclude Include="include\deterministic_equivalent.h" />
     <ClInclude Include="include\deterministic_equivalent_results_export.h" />
     <ClInclude Include="include\de_runner.h" />

@@ -13,6 +13,8 @@
 #include "../include/solution_printer.h"
 #include "../include/relaxed_subproblem.h"
 #include "../include/mrgap.h"
+#include "../include/decomposition_stats.h"
+#include "../include/decomposition_stats_export.h"
 #include <filesystem>
 
 #include <chrono>
@@ -38,6 +40,8 @@ namespace {
         else {
             short_name += "-CS";
         }
+        std::transform(short_name.begin(), short_name.end(), short_name.begin(),
+            [](unsigned char c) { return std::tolower(c); });
         return short_name;
     }
 
@@ -129,11 +133,18 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         };
     auto time_limit_exceeded = [&]() {
         return time_limit_seconds > 0.0 && elapsed_seconds() >= time_limit_seconds;
-        };  
+        };
 
     RunResult result;
-	result.solver_name = make_short_name("NLBBD", active_pruning_condition, active_warm_start);
+    result.solver_name = make_short_name("NLBBD", active_pruning_condition, active_warm_start);
     int iteration = 0;
+
+    // --- Optional effort statistics (switch: collect_decomposition_stats, set in main.cpp).
+    // stats_ptr == nullptr means every timer/counter below is skipped.
+    DecompositionStats stats;
+    stats.is_classic = false;
+    DecompositionStats* stats_ptr = collect_decomposition_stats ? &stats : nullptr;
+    const std::string config_tag = make_short_name("", active_pruning_condition, active_warm_start).substr(1);
 
     std::vector<std::vector<double>> best_x;
     double best_recourse_cost = 0.0;
@@ -145,6 +156,17 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
     master.build();
 
     RelaxedSubproblem relaxed(inst);
+
+    auto timed_master_solve = [&]() -> bool {
+        decomp::ScopedTime t(stats_ptr ? &stats.master.wall_ns : nullptr, stats_ptr ? &stats.master.cpu_ns : nullptr, decomp::CpuScope::Process);
+        if (stats_ptr) stats.master.solves.add();
+        return master.solve();
+        };
+    auto timed_relaxed_solve = [&](const std::vector<std::vector<double>>& x) -> double {
+        decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr, stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
+        if (stats_ptr) stats.pruning.relaxed_solves.add();
+        return relaxed.solve(x);
+        };
 
     // --- Initial incumbent: solve the deterministic MRGAP (every job
     // treated as materializing with certainty, every agent's own
@@ -217,7 +239,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         }
 
         iteration++;
-        bool ok = master.solve();
+        bool ok = timed_master_solve();
         if (!ok) {
             std::cerr << "Master problem infeasible at round " << iteration << "\n";
             break;
@@ -271,6 +293,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // ------------------------------------------------------------------
         if (master.last_period_agents().size() > 1 &&
             last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
+            if (stats_ptr) stats.pruning.pruned_group_check.add();
             //std::cout << "  Last-period agent group structurally infeasible in some resource "
             //    "(no amount of same-period trading can fix it) -> pruning without building "
             //    "the real scenario tree.\n";
@@ -320,7 +343,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
                 break;
             }
 
-            const double Q_hat = relaxed.solve(sol->x);
+            const double Q_hat = timed_relaxed_solve(sol->x);
             const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
             const double x_upper_bound = relaxed_infeasible
                 ? -std::numeric_limits<double>::infinity()
@@ -353,9 +376,13 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             const double rhs = 1.0 - static_cast<double>(num_ones);
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
             ++prune_iter;
+            if (stats_ptr) {
+                if (relaxed_infeasible) stats.pruning.pruned_relaxed_infeasible.add();
+                else stats.pruning.pruned_relaxed_dominated.add();
+            }
 
             iteration++;
-            ok = master.solve();
+            ok = timed_master_solve();
             //if (iteration >= 151) {
             //    master.export_model("output/master_round_" + std::to_string(iteration) + ".lp");
             //}
@@ -430,12 +457,21 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 
         TreeSolver solver(inst, tree);
         solver.set_aggregate_trivial_paths(true);
+        solver.set_stats(stats_ptr);
         if (time_limit_seconds > 0.0) {
             solver.set_deadline(nlbbd_start_time +
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                     std::chrono::duration<double>(time_limit_seconds)));
         }
-        const TreeSolverResult tree_result = solver.solve(master, /*verbose=*/false); //Setting to true prints more informaiton in the console
+        TreeSolverResult tree_result;
+        {
+            decomp::ScopedTime tree_time(stats_ptr ? &stats.tree_wall_ns : nullptr, nullptr);
+            tree_result = solver.solve(master, /*verbose=*/false);
+        }
+        if (stats_ptr) {
+            stats.tree_evaluations.add();
+            if (tree_result.status == TreeSolverStatus::PrunedByLB || tree_result.status == TreeSolverStatus::PrunedByUB) stats.tree_pruned_early.add();
+        } //Setting to true prints more informaiton in the console
 
         //if (tree_result.status == TreeSolverStatus::TimeLimit) {
         //    std::cout << "  Time limit of " << time_limit_seconds << "s reached ("
@@ -622,6 +658,14 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
     result.gap = (std::isfinite(master.LB) && std::isfinite(master.UB) && std::abs(master.LB) > EPS)
         ? (master.UB - master.LB) / std::abs(master.LB) : 0.0;
     result.nlbbd_feasible = have_best;
+
+    if (stats_ptr) {
+        for (const CutMasterInfo& ci : master.cut_info()) {
+            if (ci.type == CutType::Feasibility) stats.master.feasibility_cuts.add();
+            else stats.master.optimality_cuts.add();
+        }
+        write_decomposition_stats_json(inst, instance_name, result.solver_name, config_tag, result.nlbbd_time_sec, stats);
+    }
 
     if (time_limit_hit) {
         std::cout << "\n*** Stopped early: time limit reached after "

@@ -111,11 +111,16 @@ std::vector<std::vector<int>> LevelZeroSubproblem::build_subtree(int root_node_i
         // The WHOLE branch (this level-0 node and everything beneath
         // it) collapses into a single zero-cost leaf.
         aggregated_leaves_[root_node_index] = tree_->path_probability(root_node_index);
+        if (stats_) {
+            stats_->level(root_level).nodes_generated.add();
+            stats_->level(root_level).nodes_aggregated.add();
+        }
         return level_nodes;
     }
 
     is_trivial_node_[root_node_index] = root_trivial;
     level_nodes[root_level] = { root_node_index };
+    if (stats_) stats_->level(root_level).nodes_generated.add();
 
     std::vector<int> frontier = { root_node_index };
     for (int level_index = root_level + 1; level_index < num_levels; ++level_index) {
@@ -125,6 +130,7 @@ std::vector<std::vector<int>> LevelZeroSubproblem::build_subtree(int root_node_i
         }
 
         std::vector<int> children = tree_->expand_level(level_index, frontier);
+        if (stats_) stats_->level(level_index).nodes_generated.add(static_cast<long long>(children.size()));
 
         const bool future_always_safe = (level_index + 1 >= num_levels) ? true : suffix_safe_[level_index + 1];
         std::vector<int> kept;
@@ -138,6 +144,7 @@ std::vector<std::vector<int>> LevelZeroSubproblem::build_subtree(int root_node_i
 
             if (aggregate_trivial_paths_ && this_trivial && future_always_safe && level_index != num_levels - 1) {
                 aggregated_leaves_[node_index] = tree_->path_probability(node_index);
+                if (stats_) stats_->level(level_index).nodes_aggregated.add();
             }
             else {
                 is_trivial_node_[node_index] = this_trivial;
@@ -324,6 +331,11 @@ void LevelZeroSubproblem::build_model(const std::vector<std::vector<int>>& level
 
 double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solution, int s0) {
     timed_out_ = false;
+    if (stats_) stats_->classic.branch_subproblems.add();
+    // Thread cpu of subtree enumeration + model building; stopped right before the CPLEX solve
+    // (or automatically on any early return).
+    std::optional<decomp::ScopedTime> build_timer;
+    if (stats_) build_timer.emplace(nullptr, &stats_->classic.build_ns);
     reset_environment();
 
     s0_ = s0;
@@ -379,12 +391,19 @@ double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solu
         set_verbose(verbose_);
     }
 
+    build_timer.reset();
+
     if (!has_variables_) {
         last_feasible_ = !structurally_infeasible_;
         last_objective_value_ = 0.0;
     }
     else {
-        const bool ok = cplex_.solve();
+        bool ok = false;
+        {
+            decomp::ScopedTime solve_timer(nullptr, stats_ ? &stats_->classic.solve_ns : nullptr);
+            ok = cplex_.solve();
+        }
+        if (stats_) stats_->classic.mip_solves.add();
         last_feasible_ = ok;
         last_objective_value_ = ok ? cplex_.getObjValue() : 0.0;
     }

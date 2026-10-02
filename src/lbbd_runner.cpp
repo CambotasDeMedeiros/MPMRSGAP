@@ -14,6 +14,8 @@
 #include "../include/mrgap.h"
 #include "../include/classic_lbbd_solver.h"
 #include "../include/classic_lbbd_results_export.h"
+#include "../include/decomposition_stats.h"
+#include "../include/decomposition_stats_export.h"
 #include <filesystem>
 
 #include <chrono>
@@ -39,6 +41,8 @@ namespace {
         else {
             short_name += "-CS";
         }
+        std::transform(short_name.begin(), short_name.end(), short_name.begin(),
+            [](unsigned char c) { return std::tolower(c); });
         return short_name;
     }
 
@@ -141,8 +145,14 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         };
 
     RunResult result;
-	result.solver_name = make_short_name("classic_lbbd", active_pruning_condition, active_warm_start);
+    result.solver_name = make_short_name("classic_lbbd", active_pruning_condition, active_warm_start);
     int iteration = 0;
+
+    // --- Optional effort statistics (switch: collect_decomposition_stats, set in main.cpp).
+    DecompositionStats stats;
+    stats.is_classic = true;
+    DecompositionStats* stats_ptr = collect_decomposition_stats ? &stats : nullptr;
+    const std::string config_tag = make_short_name("", active_pruning_condition, active_warm_start).substr(1);
 
     std::vector<std::vector<double>> best_x;
     double best_recourse_cost = 0.0;
@@ -153,6 +163,17 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
     master.build();
 
     RelaxedSubproblem relaxed(inst);
+
+    auto timed_master_solve = [&]() -> bool {
+        decomp::ScopedTime t(stats_ptr ? &stats.master.wall_ns : nullptr, stats_ptr ? &stats.master.cpu_ns : nullptr, decomp::CpuScope::Process);
+        if (stats_ptr) stats.master.solves.add();
+        return master.solve();
+        };
+    auto timed_relaxed_solve = [&](const std::vector<std::vector<double>>& x) -> double {
+        decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr, stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
+        if (stats_ptr) stats.pruning.relaxed_solves.add();
+        return relaxed.solve(x);
+        };
 
     if (active_warm_start) {
         // LB
@@ -205,7 +226,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         }
 
         iteration++;
-        bool ok = master.solve();
+        bool ok = timed_master_solve();
         if (!ok) {
             std::cerr << "[classic_lbbd] Master problem infeasible at round " << iteration << "\n";
             break;
@@ -235,6 +256,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
 
         if (master.last_period_agents().size() > 1 &&
             last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
+            if (stats_ptr) stats.pruning.pruned_group_check.add();
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             master.add_feasibility_cut(terms, 1.0 - static_cast<double>(num_ones), CutSense::GreaterEq);
             continue;
@@ -251,7 +273,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 break;
             }
 
-            const double Q_hat = relaxed.solve(sol->x);
+            const double Q_hat = timed_relaxed_solve(sol->x);
             const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
             const double x_upper_bound = relaxed_infeasible
                 ? -std::numeric_limits<double>::infinity()
@@ -270,9 +292,13 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             master.add_feasibility_cut(terms, 1.0 - static_cast<double>(num_ones), CutSense::GreaterEq);
             ++prune_iter;
+            if (stats_ptr) {
+                if (relaxed_infeasible) stats.pruning.pruned_relaxed_infeasible.add();
+                else stats.pruning.pruned_relaxed_dominated.add();
+            }
 
             iteration++;
-            ok = master.solve();
+            ok = timed_master_solve();
             if (!ok) {
                 sol = nullptr;
                 break;
@@ -325,12 +351,18 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
 
         ClassicLBBDSolver classic_solver(inst);
         classic_solver.set_aggregate_trivial_paths(true);
+        classic_solver.set_stats(stats_ptr);
         if (time_limit_seconds > 0.0) {
             classic_solver.set_deadline(start_time +
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                     std::chrono::duration<double>(time_limit_seconds)));
         }
-        const ClassicLBBDResult cl_result = classic_solver.solve(sol->x, num_level0_branches);
+        ClassicLBBDResult cl_result;
+        {
+            decomp::ScopedTime tree_time(stats_ptr ? &stats.tree_wall_ns : nullptr, nullptr);
+            cl_result = classic_solver.solve(sol->x, num_level0_branches);
+        }
+        if (stats_ptr) stats.tree_evaluations.add();
 
         if (cl_result.status == ClassicLBBDStatus::TimeLimit) {
             time_limit_hit = true;
@@ -375,6 +407,14 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
     result.gap = (std::isfinite(master.LB) && std::isfinite(master.UB) && std::abs(master.LB) > EPS)
         ? (master.UB - master.LB) / std::abs(master.LB) : 0.0;
     result.nlbbd_feasible = have_best;
+
+    if (stats_ptr) {
+        for (const CutMasterInfo& ci : master.cut_info()) {
+            if (ci.type == CutType::Feasibility) stats.master.feasibility_cuts.add();
+            else stats.master.optimality_cuts.add();
+        }
+        write_decomposition_stats_json(inst, instance_name, result.solver_name, config_tag, result.nlbbd_time_sec, stats);
+    }
 
     if (time_limit_hit) {
         std::cout << "\n*** [classic_lbbd] Stopped early: time limit reached after "

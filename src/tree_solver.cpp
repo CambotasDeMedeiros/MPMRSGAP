@@ -69,6 +69,7 @@ void TreeSolver::build_tree() {
     const int num_levels = static_cast<int>(tree_.levels().size());
     level_nodes_.assign(num_levels, {});
     aggregated_leaves_.clear();
+    if (stats_) stats_->init_levels(num_levels);   // single-threaded, before any parallel section
 
     if (aggregate_trivial_paths_) {
         compute_suffix_safe();
@@ -92,6 +93,7 @@ void TreeSolver::build_tree() {
             return;
         }
         level_nodes_[level_index] = tree_.expand_level(level_index, frontier);
+        if (stats_) stats_->level(level_index).nodes_generated.add(static_cast<long long>(level_nodes_[level_index].size()));
 
         if (!aggregate_trivial_paths_) {
             frontier = level_nodes_[level_index];
@@ -122,6 +124,7 @@ void TreeSolver::build_tree() {
             // zero benefit.
             if (this_trivial && future_always_safe && level_index != num_levels - 1) {
                 aggregated_leaves_[node_index] = tree_.path_probability(node_index);
+                if (stats_) stats_->level(level_index).nodes_aggregated.add();
             }
             else {
                 next_frontier.push_back(node_index);
@@ -253,6 +256,8 @@ Subproblem& TreeSolver::get_or_build(int node_index, int level_index, const Inbo
 
 void TreeSolver::process_forward(int level_index) {
     const bool is_leaf = (level_index == last_subproblem_level_);
+    decomp::LevelStats* ls = stats_ ? &stats_->level(level_index) : nullptr;
+    decomp::ScopedTime level_wall(ls ? &ls->wall_ns : nullptr, nullptr);
 
     // Group this level's nodes BY PARENT. All siblings of one parent are
     // processed sequentially inside a single task, because an infeasible
@@ -316,9 +321,16 @@ void TreeSolver::process_forward(int level_index) {
                 continue;   // already converged -- skip re-solving entirely
             }
 
+            decomp::ScopedTime node_cpu(nullptr, ls ? &ls->cpu_ns : nullptr);   // thread cpu of this node's work
             const InboundMap inbound = compute_inbound(node_index);
-            Subproblem& sp = get_or_build(node_index, level_index, inbound);
+            Subproblem* sp_ptr = nullptr;
+            {
+                decomp::ScopedTime build_time(ls ? &ls->build_ns : nullptr, nullptr);
+                sp_ptr = &get_or_build(node_index, level_index, inbound);
+            }
+            Subproblem& sp = *sp_ptr;
 
+            if (ls) { ls->forward_solves.add(); ls->subproblem_solves.add(); }
             const bool ok = sp.solve();
             if (!ok) {
                 sp.converged = false;
@@ -337,6 +349,7 @@ void TreeSolver::process_forward(int level_index) {
                 // nothing to cut here; handled by the caller/master.)
                 if (parent_sp != nullptr && parent_sp->get_solution().feasible) {
                     parent_sp->add_no_good_cut();
+                    if (stats_) stats_->level(level_index - 1).feasibility_cuts.add();   // cut lives on the parent's level
                     parent_sp->converged = false;   // this w* is no longer trustworthy
                     parent_sp->LB = -std::numeric_limits<double>::infinity();
                     parent_sp->UB = std::numeric_limits<double>::infinity();
@@ -370,11 +383,13 @@ void TreeSolver::process_forward(int level_index) {
                 }
             }
         }
-    });
+        });
 }
 
 void TreeSolver::process_backward(int level_index) {
     const std::vector<int>& nodes = level_nodes_[level_index];
+    decomp::LevelStats* ls = stats_ ? &stats_->level(level_index) : nullptr;
+    decomp::ScopedTime level_wall(ls ? &ls->wall_ns : nullptr, nullptr);
 
     // Nodes of one level are independent here: each one modifies only its
     // own Subproblem and reads its children (one level deeper, untouched
@@ -403,6 +418,8 @@ void TreeSolver::process_backward(int level_index) {
             return;   // terminal here; an ancestor's no-good cut is the only fix
         }
 
+        decomp::ScopedTime node_cpu(nullptr, ls ? &ls->cpu_ns : nullptr);   // thread cpu of this node's work
+
         static const std::vector<int> no_kids;
         auto kids_it = children_of_.find(node_index);
         const std::vector<int>& kids = (kids_it == children_of_.end()) ? no_kids : kids_it->second;
@@ -419,12 +436,14 @@ void TreeSolver::process_backward(int level_index) {
             }
             if (child->get_solution().feasible) {
                 sp.add_optimality_cut(t, child->get_objective_value(), sp.get_solution().w);
+                if (ls) ls->optimality_cuts.add();
             }
             else {
                 any_child_unresolved = true;   // its no-good cut was already added to sp in process_forward
             }
         }
 
+        if (ls) { ls->backward_solves.add(); ls->subproblem_solves.add(); }
         const bool ok = sp.solve();
 
         if (!ok) {
@@ -475,7 +494,7 @@ void TreeSolver::process_backward(int level_index) {
                 << ") [backward]: LB = " << sp.LB << ", UB = " << sp.UB
                 << ", converged = " << (sp.converged ? "yes" : "no") << "\n";
         }
-    });
+        });
 }
 
 TreeSolver::LevelStatus TreeSolver::classify_level(int level_index) const {

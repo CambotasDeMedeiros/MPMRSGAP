@@ -272,6 +272,9 @@
     <ClInclude Include="include\decomposition_stats.h">
       <Filter>Header Files\data</Filter>
     </ClInclude>
+    <ClInclude Include="include\decomposition_stats_export.h">
+      <Filter>Header Files\data</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md">
