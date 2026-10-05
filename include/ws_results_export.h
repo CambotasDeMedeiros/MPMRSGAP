@@ -1,7 +1,7 @@
 // ws_results_export.h
 // -----------------------------------------------------------------------
 // Serializes run_wait_and_see() results
-// (other_runners.h) to their own JSON files, following the same
+// (ws_runner.h) to their own JSON files, following the same
 // per-pipeline-gets-its-own-filename convention as results_export.h,
 // deterministic_equivalent_results_export.h, heuristic_results_export.h,
 // and classic_lbbd_results_export.h -- so all of these can be run against

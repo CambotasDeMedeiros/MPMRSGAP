@@ -120,7 +120,7 @@ namespace {
 
 // -----------------------------------------------------------------------
 // See classic_lbbd_runner.h. Deliberately mirrors run_nested_lbbd()
-// (solver_runner.cpp) wherever the algorithm doesn't differ, so the two
+// (lbbd_runner.cpp) wherever the algorithm doesn't differ, so the two
 // are an apples-to-apples benchmarking pair: same MRGAP warm start, same
 // RelaxedSubproblem pruning loop, same last-period-group pre-check, same
 // feasibility/optimality cut conventions, same time-limit checkpoints.
@@ -393,10 +393,6 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         for (const ClassicLBBDBranchResult& br : cl_result.branches) {
             master.add_optimality_cut(br.s0 - 1, br.objective_value, sol->x);
         }
-        // Aggregate cut for the whole tree, same convention as
-        // run_nested_lbbd (also on theta_0 -- harmless redundancy with
-        // the k=0 branch cut above, both are valid lower bounds).
-        //master.add_optimality_cut(0, recourse_cost, sol->x);
     }
 
     const auto end_time = std::chrono::steady_clock::now();

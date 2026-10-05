@@ -5,10 +5,12 @@
 // EVERY job materializes (gamma_r = 1 for all r), i.e. every level's
 // realized demand xi_i^h is exactly its full assigned demand, with no
 // discounting. Since materialization can only ever increase resource
-// consumption, this is the single highest-cost scenario in the tree, so
-// solving this one small model gives a fast, single-model UPPER estimate
-// of the tree's total recourse cost -- useful to prune/bound the outer
-// Benders loop before paying for a full TreeSolver sweep.
+// consumption, this is the single highest-cost scenario in the tree, so 
+// solving this one small (full-information) model gives a fast LOWER 
+// bound on the tree's total recourse cost Q(x): it equals the all-ones
+// scenario's term, weighted by its probability, solved without 
+// non-anticipativity. Hence f(x) - Q_hat(x) is a valid UPPER bound 
+// on the objective at x, used to prune the outer Benders loop.
 //
 // GENERALIZATION (multiple agents per period): eligibility is
 // PERIOD-based, not index-based. For agent i, valid reassignment
@@ -19,8 +21,8 @@
 // recourse model for its optimum to remain a valid lower bound on
 // Q(x*); under-permitting same-period trades would shrink its feasible
 // region below the true one and could make it wrongly report a
-// feasible x* as infeasible, corrupting the pruning cut in
-// solver_runner.cpp's pruning loop. No agent index is ever compared for
+// feasible x* as infeasible, corrupting the pruning cut in the prunning loop in
+// nlbbd_runner.cpp / lbbd_runner.cpp / saa_runner.cpp. No agent index is ever compared for
 // this purpose.
 //
 // RELATIONSHIP TO Subproblem / TreeSolver:
@@ -115,10 +117,8 @@ public:
     //
     // Returns rho * (optimal objective of this model), where rho is the
     // fixed "every job materializes" path probability (see class
-    // comment) -- i.e. a probability-weighted UPPER estimate of the
-    // tree's total recourse cost under x_solution. Returns
-    // -std::numeric_limits<double>::infinity() if this scenario is
-    // infeasible under x_solution (some agent's capacity is structurally
+    // comment) -- i.e. a probability-weighted LOWER bound on the tree's
+    // total recourse cost Q(x_solution). (some agent's capacity is structurally
     // exceeded no matter how jobs are reallocated).
     double solve(const std::vector<std::vector<double>>& x_solution);
 

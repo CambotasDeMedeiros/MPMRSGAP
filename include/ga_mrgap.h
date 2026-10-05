@@ -58,10 +58,7 @@ struct MrgapGAParams {
 
 struct MRGAPHeuristicResult {
     std::vector<std::vector<double>> x;   // best FEASIBLE assignment found (dense, x[i][r])
-    double revenue = 0.0;                 // sum a_ir x_ir at best x
-    double recourse_estimate = 0.0;       // Q_hat/true recourse used to evaluate best x (see recourse_estimate_is_true below)
     double objective_value = 0.0;         // revenue - recourse_estimate, the quantity SA actually maximized
-    bool recourse_estimate_is_true = true;   // true iff best x's recourse_estimate came from the cache (exact), not RelaxedSubproblem (an upper-bound proxy)
 };
 
 // Solves the same deterministic MRGAP model solve_mrgap() (mrgap.h)

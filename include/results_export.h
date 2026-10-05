@@ -1,13 +1,15 @@
 // results_export.h
 // -----------------------------------------------------------------------
-// Serializes run_nlbbd(), run_classical_lbbd(), 
-// run_dterministic_equivalent() results to their own JSON files, following
+// Serializes a run_nested_lbbd() RunResult to output/<instance_name>_nlbbd_<solver_name>.json
+// (e.g. instance_nlbbd_nlbbd-p-ws.json). Other pipelines use their own exporters and 
+// filenames (see classic_lbbd_results_export.h, deterministic_equivalent_results_export.h,
+// sa_ga_results_export.h, saa_results_export.h, ws_results_export.h, ev_results_export.h)., following
 // the same per-pipeline-gets-its-own-filename convention as 
 // results_export.h, deterministic_equivalent_results_export.h, sa_ga_results_export.h,
 // and classic_lbbd_results_export.h -- so all of these can be run against
 // the same instance name without overwriting one another:
 //
-//   output/<instance_name>_nlbbd.json
+//   <output_dir>/<instance_name>_nlbbd_<solver_name>.json.
 // -----------------------------------------------------------------------
 
 #pragma once
@@ -49,7 +51,7 @@ struct RunResult {
 
 // Serializes `result` (assignment x + per-scenario reassignments w and
 // realized gamma, alongside the summary numbers) to
-// <output_dir>/<instance_name>.json. Creates output_dir if it doesn't
+// <output_dir>/<instance_name>_nlbbd_<solver_name>.json. Creates output_dir if it doesn't
 // exist. Called once per instance, right after run_nested_lbbd finishes
 // for that instance -- so results accumulate incrementally, one file per
 // instance, as a driver loop works through many instances (see

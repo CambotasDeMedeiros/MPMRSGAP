@@ -471,15 +471,15 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         if (stats_ptr) {
             stats.tree_evaluations.add();
             if (tree_result.status == TreeSolverStatus::PrunedByLB || tree_result.status == TreeSolverStatus::PrunedByUB) stats.tree_pruned_early.add();
-        } //Setting to true prints more informaiton in the console
+        }
 
-        //if (tree_result.status == TreeSolverStatus::TimeLimit) {
-        //    std::cout << "  Time limit of " << time_limit_seconds << "s reached ("
-        //        << elapsed_seconds() << "s elapsed) during the tree sweep at round "
-        //        << iteration << "; stopping.\n";
-        //    time_limit_hit = true;
-        //    break;   // no cut, no incumbent update: this x* was never fully evaluated
-        //}
+        if (tree_result.status == TreeSolverStatus::TimeLimit) {
+            std::cout << "  Time limit of " << time_limit_seconds << "s reached ("
+                << elapsed_seconds() << "s elapsed) during the tree sweep at round "
+                << iteration << "; stopping.\n";
+            time_limit_hit = true;
+            break;   // no cut, no incumbent update: this x* was never fully evaluated
+        }
 
         if (tree_result.status != TreeSolverStatus::Converged) {
             // Aborted before convergence: the level-0 LB/UB bounds
@@ -583,14 +583,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
             continue;
         }
-
-        //if (any_infeasible) {
-        //    //std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
-        //    auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
-        //    const double rhs = 1.0 - static_cast<double>(num_ones);
-        //    master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
-        //    continue;
-        //}
 
         // --- MULTICUT: one optimality cut per level-0 branch of the
         // scenario tree, instead of a single aggregated theta_0 cut for

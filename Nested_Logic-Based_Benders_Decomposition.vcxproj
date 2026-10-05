@@ -28,6 +28,8 @@
     <ClCompile Include="src\ev_results_export.cpp" />
     <ClCompile Include="src\ev_runner.cpp" />
     <ClCompile Include="src\ga_heuristic.cpp" />
+    <ClCompile Include="src\ga_scenario.cpp" />
+    <ClCompile Include="src\heuristic_parameter_opt.cpp" />
     <ClCompile Include="src\sa_ga_results_export.cpp" />
     <ClCompile Include="src\sa_ga_runner.cpp" />
     <ClCompile Include="src\lbbd_runner.cpp" />
@@ -65,6 +67,7 @@
     <ClInclude Include="include\ev_results_export.h" />
     <ClInclude Include="include\ev_runner.h" />
     <ClInclude Include="include\ga_heuristic.h" />
+    <ClInclude Include="include\ga_scenario.h" />
     <ClInclude Include="include\sa_ga_results_export.h" />
     <ClInclude Include="include\sa_ga_runner.h" />
     <ClInclude Include="include\lbbd_runner.h" />

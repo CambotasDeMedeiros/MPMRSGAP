@@ -34,7 +34,7 @@
 //   time_limit_seconds (double): Wall-clock budget (<= 0.0 = no limit)
 //
 // Returns: 0 or 1
-// Output: output/<instance_name>_de.json
+// Output: output/<instance_name>_deterministic_equivalent.json
 int run_deterministic_equivalent(const std::string& instance_name,
     const double time_limit_seconds = 0.0,
     RunResult* out_result = nullptr);

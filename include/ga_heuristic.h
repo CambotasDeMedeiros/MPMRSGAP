@@ -41,13 +41,14 @@
 //
 // WHY A NODE'S TARGET AGENTS GET "INFINITE" CAPACITY IN THE LOCAL MODEL:
 //   Exactly like Subproblem::build()'s own capacity constraint (2),
-//   only the CURRENT node's own agent's capacity is checked here. A
-//   later agent's real capacity is verified later, when THAT agent's
-//   own node is processed (by then, its xi plus everything that has
-//   arrived by then is fully known). Pretending we could check it now
-//   would require knowing what else will be pushed there from other
-//   branches, or how the target's OWN future materializes -- exactly
-//   the future information this node is not entitled to yet.
+//   only current-level agents' capacity (own and peers') is checked here; 
+//   later agents' capacity is deferred. A later agent's real capacity is 
+//   verified later, when THAT agent's own node is processed (by then, 
+//   its xi plus everything that has arrived by then is fully known).
+//   Pretending we could check it now would require knowing what 
+//   else will be pushed there from other branches, or how the target's
+//   OWN future materializes -- exactly the future information this node 
+//   is not entitled to yet.
 //
 // TRIVIAL NODES ("if nothing is overassigned, don't create it"):
 //   If a node's own realized demand, PLUS whatever has already arrived
@@ -59,7 +60,7 @@
 //   If a node is over capacity but has no materialized jobs of its own
 //   left to shed (everything over the limit arrived as inbound, which
 //   -- like Subproblem -- is never eligible for a SECOND reallocation)
-//   or has no later agent at all to push to, no LOCAL policy at THAT
+//   or has no same-period peer and no later agent to push to, no LOCAL policy at THAT
 //   node can fix it. Rather than failing the whole x outright the
 //   moment this is discovered, solve() blames the nearest ancestor
 //   whose CURRENT decision actually pushed a job into this node's
@@ -249,11 +250,10 @@ struct GAHeuristicParams {
 
 namespace ga_recourse {
 
-    // One node's local reallocation problem: materialized jobs owned by
-    // the node's single active agent ("owner", agent slot 0) can either
-    // stay (slot 0) or move to one of the strictly-later agents
-    // (slots 1..m-1). See the file header for why later agents get
-    // unlimited capacity here.
+    // One node's local reallocation problem: materialized jobs owned by the node's current-level agents
+    // (the first #agents slots, real capacity, same-period peers can trade) can stay, move to a same-period
+    // peer, or move to an agent at a strictly later level (remaining slots, capacity deferred). 
+    // See build_node_instance() in ga_heuristic.cpp.
     struct Instance {
         int m = 0;   // number of candidate slots. For RecourseEstimator's per-node model:
                      // (# current-level agents -- each both a real owner-of-record for its
@@ -425,9 +425,11 @@ namespace ga_recourse {
         // BOUNDED BACKTRACKING" section) could not find any way to make
         // x feasible -- either because some infeasible node has no
         // ancestor left to blame, or because max_total_backtracks was
-        // exhausted first. random_seed makes the whole run reproducible:
-        // every node's GA (and every later full resolve of it) draws
-        // from the same engine, consumed as the sweep proceeds.
+        // exhausted first. The run is reproducible through the caller's rng
+        // (one base seed is drawn, per-node seeds are derived from it). 
+        // Tuning comes from GAHeuristicParams, including 
+        // ga_max_backtrack_attempts_per_node and ga_max_total_backtracks; 
+        // there are no separate random_seed / max_* parameters.
         //
         // max_backtrack_attempts_per_node: how many of a blamed node's
         // own distinct candidate solutions are tried (penalize, re-rank,
@@ -522,7 +524,7 @@ namespace ga_recourse {
             std::size_t operator()(const std::vector<int>& v) const noexcept {
                 std::size_t seed = v.size();
                 for (int x : v) {
-                    seed ^= static_cast<std::size_t>(x) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2); //what is this?
+                    seed ^= static_cast<std::size_t>(x) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2); // boost-style hash_combine, order sensitive
                 }
                 return seed;
             }

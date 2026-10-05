@@ -4,7 +4,7 @@
 //
 //   max  sum_ir a_ir x_ir
 //   s.t. sum_i x_ir = 1                    for all r   (assignment)
-//        sum_r q_i^h_r x_ir <= Q_i^h       for all i in the last period,h
+//        sum_r q_i^h_r x_ir <= Q_i^h  for the last-period agent, all h  (only when exactly one agent has t_i = nT)
 //                                                  (capacity, every agent)
 //        x_ir in {0,1}
 //
@@ -60,7 +60,7 @@ public:
     // those agents CAN trade jobs among themselves (see Subproblem's
     // generalized, period-based, bidirectional-within-a-period
     // eligibility), so a hard per-agent cap would needlessly rule out
-    // feasible, mutually-compensating assignments. solver_runner.cpp
+    // feasible, mutually-compensating assignments. nlbbd_runner.cpp
     // instead runs a cheap, sound group-level pre-check (see there)
     // before paying for a relaxed-subproblem solve or a full tree
     // sweep, as a safety net for the case no amount of trading among
@@ -101,9 +101,9 @@ public:
     // added into the objective with coefficient -1). Calling this again
     // with a previously-seen k reuses the same theta_k and simply adds
     // another cut tightening it further. As of the multicut master
-    // (see solver_runner.cpp), k is the level-0 scenario-tree branch's
+    // (see nlbbd_runner.cpp), k is the level-0 scenario-tree branch's
     // own position within that round's tree, NOT a stable identity
-    // across rounds -- see solver_runner.cpp's own comment for why this
+    // across rounds -- see nlbbd_runner.cpp's own comment for why this
     // is still sound. objective_value is Q, the (sub)objective's optimal
     // value for x_solution; both are recorded in cut_info() for later
     // inspection.
@@ -174,7 +174,7 @@ public:
     void export_model(const std::string& filename);
 
     // Agent indices i with t_i == nT, computed once in build(). Exposed
-    // so solver_runner.cpp can reuse the already-computed list (e.g. for
+    // so nlbbd_runner.cpp can reuse the already-computed list (e.g. for
     // its own group-level, multi-last-period pre-check) instead of
     // recomputing it from the Instance directly.
     const std::vector<int>& last_period_agents() const { return last_period_agents_; }

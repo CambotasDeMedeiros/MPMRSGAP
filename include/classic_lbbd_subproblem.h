@@ -78,9 +78,7 @@
 // outer Benders loop's cuts need). Reconstructing the full per-scenario
 // reassignment report (the "scenarios" block write_results_json
 // produces) would need this class extended to record every node's own
-// solved w -- a possible follow-up, not silently faked here (same
-// reasoning heuristic_results_export.h gives for its own identical
-// omission).
+// solved w -- a possible follow-up, not silently faked here.
 // -----------------------------------------------------------------------
 #pragma once
 

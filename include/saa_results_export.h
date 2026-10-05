@@ -28,5 +28,4 @@ struct SAAResults {
     std::vector<std::vector<double>> x = {};
 };
 
-void write_saa_results_json(const Instance& instance, const std::string& instance_name,
-    const SAAResults& result, const std::string& output_dir = "output");
+//void write_saa_results_json(const Instance& instance, const std::string& instance_name, const SAAResults& info, const std::string& output_dir = "output");

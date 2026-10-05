@@ -165,6 +165,12 @@
     <ClCompile Include="src\ev_results_export.cpp">
       <Filter>Source Files\ev</Filter>
     </ClCompile>
+    <ClCompile Include="src\ga_scenario.cpp">
+      <Filter>Source Files\sa_ga</Filter>
+    </ClCompile>
+    <ClCompile Include="src\heuristic_parameter_opt.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\constants.h">
@@ -274,6 +280,9 @@
     </ClInclude>
     <ClInclude Include="include\decomposition_stats_export.h">
       <Filter>Header Files\data</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ga_scenario.h">
+      <Filter>Header Files\sa_ga</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

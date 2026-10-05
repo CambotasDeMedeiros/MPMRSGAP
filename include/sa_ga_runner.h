@@ -13,11 +13,11 @@
 //   1. Run the SA heuristic (solve_sa_heuristic) to (re)optimize x. SA is
 //      handed the SAME RecourseCache accumulated across every previous
 //      round: whenever a candidate move it considers exactly matches an
-//      x this runner has already evaluated with the GA, SA uses that
-//      TRUE recourse cost instead of falling back to
-//      RelaxedSubproblem::solve() for it (see sa_heuristic.h's
-//      RecourseCache doc comment). Every OTHER candidate still uses the
-//      cheap relaxed estimate, exactly as sa_heuristic.cpp always did.
+//      x this runner has already evaluated with the GA, SA uses that TRUE 
+//      recourse cost instead of the proxy. Every OTHER candidate uses the 
+//      GA-based proxy max(SAA proxy, GA relaxed all-ones bound); see 
+//      saa_proxy.h and ga_scenario.h. RelaxedSubproblem (CPLEX) is no
+//      longer used here.
 //   2. Take SA's best x for this round and evaluate its TRUE expected
 //      recourse cost Q(x) via ga_recourse::RecourseEstimator -- a single
 //      forward, non-anticipative sweep of the real scenario tree, one GA
@@ -48,6 +48,7 @@
 #include "../include/ga_heuristic.h"
 #include "../include/ga_mrgap.h"
 #include "../include/sa_ga_results_export.h"
+#include "../include/ga_scenario.h"
 
 #include <cstdint>
 #include <string>
@@ -64,8 +65,8 @@ struct HeuristicRunnerParams {
     GAHeuristicParams ga_params;
 
     // GA settings for the INITIAL incumbent, used once at the very
-    // start of run_heuristic() in place of the exact, CPLEX-based
-    // solve_mrgap() (mrgap.h) -- see mrgap_ga.h for the model mapping
+    // start of run_heuristic() in place of the exact, CPLEX-based 
+    // solve_mrgap() (mrgap.h) -- see ga_mrgap.h for the model mapping
     // and its feasibility caveat relative to solve_mrgap().
     MrgapGAParams mrgap_ga_params;
 
@@ -80,16 +81,17 @@ struct HeuristicRunnerParams {
 
     // Outer-loop stopping criteria: whichever is hit first ends the run.
     //   - max_outer_rounds: hard cap on SA<->GA rounds.
-    //   - stop_on_repeated_x: if true (default), the loop also stops the
-    //     moment SA's best x for a round is IDENTICAL (same owner_of[])
-    //     to the x fed INTO that round -- SA found nothing better given
-    //     the current cache, so further rounds would just repeat the
-    //     same evaluation for no benefit.
+    //   - stop_on_repeated_x: if true (default), the loop also stops when
+    //     none of the candidates evaluated in a round (SA's best plus its
+    //     elite set) improves the TRUE incumbent. -- SA found nothing
+    //     better given the current cache, so further rounds would just 
+    //     repeat the same evaluation for no benefit.
     int max_outer_rounds = 20;
 
     // SAA proxy used inside SA (see saa_proxy.h).
-    int    saa_scenarios = 30;
-    double saa_time_per_call = 2.0;   // seconds per proxy MIP
+    int saa_scenarios = 30;
+    // GA settings for every single-scenario solve (relaxed bound + SAA proxy).
+    ga_scenario::Params scenario_ga_params;
     bool stop_on_repeated_x = true;
 
     bool verbose = false;

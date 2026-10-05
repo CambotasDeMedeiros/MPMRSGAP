@@ -1,10 +1,12 @@
-// saa_heuristic.h
+// saa_runner.h
 // -----------------------------------------------------------------------
-// Run the Sample Average Approxmation algorithm. It uses the same 
-// strategy as the LBBD.
-//   1. The master problem is solved
-//   2. Scenarios are independently generated
-//   3. Cuts are passed to the master problem
+// Runs a Sample Average Approximation (SAA) Benders-style loop: 
+//	1. solve the master;
+//  2. prune with RelaxedSubproblem, 
+//  3. estimate Q(x*) with ONE joint MIP over a single fixed random sample,
+//	   including non-anticipativity (SAARecourse), 
+//  4. add an optimality cut to the master. The resulting objective is a 
+//     sample-based ESTIMATE, not a bound.
 //
 // -----------------------------------------------------------------------
 
@@ -18,9 +20,10 @@
 // ============================================================================
 // run_SAAA
 // ============================================================================
-// Enumerates a sample of the 2^nR scenarios, solves each with gamma fixed, and estimates the recourse.
-// Result is a LOWER bound on SP (maximization).
-//   time_limit_seconds: budget PER scenario MIP (<= 0 = unlimited)
-// Scenarios with probability 0 are skipped (contribute 0).
-// Returns 0 on success, 1 if any scenario has no solution.
+// Draws ONE sample of number_scenarios scenarios (common random numbers) and
+// runs the SAA Benders loop described in the file header. The returned 
+// objective f(x) - Q_SAA(x) is an estimate of SP, not a bound.
+// time_limit_seconds: overall wall - clock budget(<= 0 = unlimited); 
+// the remaining time is passed to each joint MIP.
+
 int run_SAA(const std::string& instance_name, const double time_limit_seconds = 0.0, const int number_scenarios = 1000, const bool export_model_flag = false, SAAResults* out_result = nullptr);

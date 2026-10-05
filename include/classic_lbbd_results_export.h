@@ -1,7 +1,7 @@
 // classic_lbbd_results_export.h
 // -----------------------------------------------------------------------
 // Serializes a run_classic_lbbd() RunResult to
-// <output_dir>/<instance_name>_classic_lbbd.json -- a different filename
+// <output_dir>/<instance_name>_classic_<solver_name>.json -- a different filename
 // from write_results_json's own <instance_name>.json (results_export.h),
 // heuristic_results_export's <instance_name>_heuristic.json, and
 // deterministic_equivalent_results_export's
@@ -18,8 +18,8 @@
 // branch's aggregate objective, which is all the Benders cuts need.
 // Reconstructing full per-scenario reassignments would need that class
 // extended to record/return its own per-node w, a possible follow-up,
-// not silently faked here (same reasoning heuristic_results_export.h
-// gives for its own identical omission).
+// not silently faked here (same reasoning sa_ga_results_export's 
+// <instance_name>_heuristic.json ... (delete the 'same reasoning' remark).
 // -----------------------------------------------------------------------
 #pragma once
 

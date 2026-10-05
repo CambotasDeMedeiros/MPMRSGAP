@@ -49,7 +49,8 @@
 //
 // Output:
 //   - Console: progress and final solution summary
-//   - output/<instance_name>.json: detailed results
+//   - output/<instance_name>_nlbbd_<solver_name>.json: detailed results
+//   - (and output/stats_<instance_name>_nlbbd_<config>.json when stats are enabled)
 //   - output/master_*.lp, output/relaxed_*.lp, output/subproblem_*.lp
 //     (if export_models=true)
 int run_nested_lbbd(const std::string& instance_name,

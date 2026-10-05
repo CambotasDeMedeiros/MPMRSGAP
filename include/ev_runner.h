@@ -5,7 +5,7 @@
 //
 //   1. Expected Value problem (EV) and its evaluation (EEV):
 //        EV : optimum of the mean-value problem (every job replaced by its
-//             expectation p_r, reallocation relaxed to be continuous).
+//             expectation p_r, reallocation relaxed to be binary).
 //             Its only purpose is to produce a first-stage decision x_bar.
 //        EEV: true value of x_bar in the REAL stochastic problem,
 //             f(x_bar) - Q(x_bar), with Q evaluated exactly on the full
@@ -51,7 +51,7 @@ struct ExpectedValueProblemSolution {
     double best_bound = 0.0;
     double mip_gap = 0.0;
     std::vector<std::vector<double>> x;
-    std::vector<std::vector<std::vector<double>>> w;   // continuous, in [0, p_r]
+    std::vector<std::vector<std::vector<double>>> w;   // binary
 };
 
 class ExpectedValueProblem {
@@ -81,7 +81,7 @@ private:
     IloCplex cplex_;
 
     IloArray<IloBoolVarArray> x_;
-    // Continuous reallocation variables (see class comment).
+    // Binary reallocation variables (see class comment).
     std::unordered_map< int, std::unordered_map< int, std::unordered_map<int, IloNumVar>>> w_;
 
     bool built_ = false;

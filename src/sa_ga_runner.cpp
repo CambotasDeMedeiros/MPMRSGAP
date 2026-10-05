@@ -11,6 +11,7 @@
 #include "../include/ga_heuristic.h"
 #include "../include/sa_ga_results_export.h"
 #include "../include/saa_proxy.h"
+#include "../include/ga_scenario.h"
 #include <filesystem>
 
 #include <unordered_map>
@@ -65,27 +66,35 @@ int run_heuristic(const std::string& instance_name, const HeuristicRunnerParams&
         return 1;
     }
 
-    RelaxedSubproblem relaxed(inst);
+    // ---- GA-based replacement for RelaxedSubproblem and the SAA MIP ----
+    const std::uint64_t scenario_base_seed = rng();
+    double rho_all = 1.0;
+    for (int r = 0; r < inst.nR; ++r) rho_all *= inst.p[r];
+    const std::vector<int> all_ones(inst.nR, 1);
 
     std::unordered_map<std::vector<int>, double, OwnerOfHash> proxy_cache;
     RecourseProxy relaxed_lb = [&](const std::vector<int>& owner) {
         auto [it, inserted] = proxy_cache.try_emplace(owner, 0.0);
-        if (inserted) it->second = relaxed.solve(dense_x_from_owner(inst, owner));
+        if (inserted) {
+            const double c = ga_scenario::solve_scenario(inst, owner, all_ones,
+                ga_scenario::mix_seed(scenario_base_seed, OwnerOfHash{}(owner)),
+                effective_params.scenario_ga_params);
+            it->second = (c == -std::numeric_limits<double>::infinity())
+                ? c : rho_all * c;
+        }
         return it->second;
         };
 
-    SAAProxy saa_proxy(inst, effective_params.saa_scenarios, rng, effective_params.saa_time_per_call);
+    SAAProxy saa_proxy(inst, effective_params.saa_scenarios, rng, effective_params.scenario_ga_params);
 
     RecourseProxy proxy = [&](const std::vector<int>& owner) {
         const double inf = std::numeric_limits<double>::infinity();
         const double lb = relaxed_lb(owner);
-        if (lb == -inf) return lb;                 // tier 0: infeasible
-        const double q = saa_proxy(owner);         // tier 1
-        if (std::isnan(q)) return lb;              // timeout: fall back to the bound
-        if (q == -inf) return q;                   // sample-infeasible
-        return std::max(q, lb);                    // true Q >= lb
+        if (lb == -inf) return lb;                 // GA found no feasible all-ones reallocation
+        const double q = saa_proxy(owner);
+        if (q == -inf) return q;                   // some sampled scenario infeasible
+        return std::max(q, lb);
         };
-
 
     RecourseCache recourse_cache;
     recourse_cache[owner_of_from_x(inst, current_x)] = 0.0;

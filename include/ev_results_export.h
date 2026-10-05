@@ -17,6 +17,7 @@
 
 #include "../include/read_instance.h"
 #include <string>
+#include <limits>
 
 // ============================================================================
 // Result structures

@@ -17,10 +17,9 @@
 //   - the best TRUE-evaluated assignment found (mirrors "MPMRSGAP
 //     assignment" in write_results_json)
 //
-//   - a per-scenario "scenarios" block (probability, gamma, reassignments
-//     per root-to-leaf path) for the best TRUE-evaluated assignment,
-//     read back from ga_recourse::RecourseEstimator::per_scenario_solutions().
-//     These are the GA's (heuristic, non-anticipative) policy decisions,
+//   - the loop also stops when none of the candidates evaluated in a round
+//     (SA's best plus its elite set) improves the TRUE incumbent. These 
+//     are the GA's (heuristic, non-anticipative) policy decisions,
 //     not proven-optimal ones. If the incumbent is still the MRGAP start
 //     (which needs no recourse at all), the block is empty.
 // -----------------------------------------------------------------------

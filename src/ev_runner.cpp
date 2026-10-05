@@ -1,7 +1,7 @@
 // ev_runner.cpp
 // -----------------------------------------------------------------------
-// See ev_runner.h for the shape of each output file
-// and why it isn't a byte-for-byte clone of the other exporters.
+// See ev_runner.h for the model description. Output files are written by
+// ev_results_export.cpp.
 // -----------------------------------------------------------------------
 #include "../include/ev_runner.h"
 #include "../include/ev_results_export.h"
@@ -43,7 +43,7 @@ namespace {
 } // namespace
 
 // ============================================================================
-// ExpectedValueProblem (mean-value problem, continuous recourse)
+// ExpectedValueProblem (mean-value problem, binary recourse)
 // ============================================================================
 
 ExpectedValueProblem::ExpectedValueProblem(const Instance& instance)
@@ -94,7 +94,7 @@ void ExpectedValueProblem::build() {
         }
     }
 
-    // ---- w_[i][j][r] in [0,1], CONTINUOUS ------------------------------
+    // ---- w_[i][j][r] in [0,1], BINARY ------------------------------
     // In the mean-value model job r carries expected load p_r, so the
     // amount of it that can be moved is a fraction;
     for (int i = 0; i < nN; ++i) {
@@ -241,13 +241,14 @@ void ExpectedValueProblem::extract_solution() {
         }
     }
 
-    // w is continuous here: only clean numerical noise, never round to {0,1}.
+    // w is binary here: only clean numerical noise, never round to {0,1}.
     last_solution_.w.assign(nN, std::vector<std::vector<double>>(nN, std::vector<double>(nR, 0.0)));
     for (const auto& [i, row] : w_) {
         for (const auto& [j, col] : row) {
             for (const auto& [r, var] : col) {
                 double value = cplex_.getValue(var);
                 if (value < EPS) value = 0.0;
+                else if (value > 1.0 - EPS) value = 1.0;
                 last_solution_.w[i][j][r] = value;
             }
         }

@@ -19,8 +19,8 @@
 // alternative to TreeSolver -- if ANY branch is infeasible, the caller
 // adds a no-good feasibility cut on x*; otherwise, one optimality cut
 // per branch (keyed by its own s0 position, 0-indexed for
-// MasterProblem::add_optimality_cut) mirrors solver_runner.cpp's
-// existing MULTICUT convention exactly.
+// MasterProblem::add_optimality_cut) mirrors nlbbd_runner.cpp's existing 
+// MULTICUT convention / lbbd_runner.cpp's outer loop.
 // -----------------------------------------------------------------------
 #pragma once
 

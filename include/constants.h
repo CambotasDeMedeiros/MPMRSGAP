@@ -1,4 +1,4 @@
-// constants.hpp
+// constants.h
 // -----------------------------------------------------------------------
 // Project-wide numerical constants and thread settings.
 // -----------------------------------------------------------------------
@@ -29,9 +29,9 @@ inline int n_threads = 1;
 // non-deterministic run to run.)
 inline int master_threads = 1;
 
-// Outer worker threads: TreeSolver solves the nodes of one scenario-tree
-// level in parallel, and RecourseEstimator runs the per-node GAs of one
-// level in parallel (see parallel_for.h).
+// worker_threads: also used by ClassicLBBDSolver(branches), SAAProxy(scenarios)
+// and any parallel_for.master_threads : also used by SAARecourse, 
+// IndividualWaitAndSee and ExpectedValueProblem.
 inline int worker_threads = 1;
 
 // Master switch for the extra effort statistics (decomposition_stats.h): when

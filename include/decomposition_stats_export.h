@@ -6,7 +6,7 @@
 //   output/stats_<instance>_nlbbd_<config>.json    (nested LBBD)
 //   output/stats_<instance>_lbbd_<config>.json     (classic LBBD)
 //
-// <config> is the pruning / warm-start tag, e.g. "P-WS", so the eight
+// <config> is the pruning / warm-start tag in lowercase, e.g. "p-ws", so the eight
 // configurations of phase 1 never overwrite each other. Both files share
 // the same layout and can be compared directly. Header-only (inline) on
 // purpose: nothing new has to be added to the build.

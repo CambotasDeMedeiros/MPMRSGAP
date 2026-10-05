@@ -40,10 +40,7 @@
 // NEW w* accomplishes nothing -- it will just report the same
 // infeasibility again. Treating it as equivalent to "pending" causes the
 // sweep to bounce between levels without ever giving the ancestor a
-// chance to converge in between (an infinite, non-progressing loop --
-// this was an actual bug in an earlier version of this file, where
-// process_backward's "all_converged" flag was set false for an
-// infeasible node exactly like a pending one).
+// chance to converge in between.
 //
 // EARLY PRUNING DURING THE SWEEP (checked every time the sweep is AT
 // level 0, i.e. right after the initial process_forward(0) and again
@@ -64,13 +61,11 @@
 //     make x* competitive with the master's current incumbent -- the
 //     sweep is aborted right there (short-circuiting solve()) instead
 //     of running to convergence just to discover the same conclusion
-//     later. Mirrors the RelaxedSubproblem pruning loop in main(), but
-//     using the tighter, sweep-derived bound instead of the cheap
-//     relaxed-model one.
-//   - PrunedByUB: symmetric, using Q_UB0 (only meaningful once every
-//     level-0 node has a finite UB): f(x*) - Q_UB0 is a valid lower
-//     bound on the true objective achievable at x*. If it exceeds
-//     master.UB + gap_tolerance, x* is likewise pruned.
+//     later. Mirrors the RelaxedSubproblem pruning loop in nlbbd_runner.cpp
+//     / exactly as nlbbd_runner.cpp's loop does.
+//   - PrunedByUB:  currently DISABLED (the check is commented out in
+//     TreeSolver::solve()); only PrunedByLB is active. 
+//     Remove this bullet if the check is deleted for good.
 //
 //   Either prune is reported back to the caller via TreeSolverResult
 //   (status != Converged) instead of a recourse_cost -- the caller is
@@ -213,11 +208,6 @@
 // dereferenced.
 class MasterProblem;
 
-// A single fully-resolved root-to-leaf scenario: one coherent
-// realization of every level's gamma along one path through the tree,
-// together with the reassignment decisions actually taken by every
-// subproblem along that path, merged into one dense tensor.
-//
 // Produced by TreeSolver::per_scenario_solutions() AFTER solve() has
 // converged. This is deliberately a plain-data snapshot (no reference
 // back into TreeSolver, ScenarioTree, or any Subproblem/CPLEX object) so
@@ -246,6 +236,10 @@ struct TreeSolverResult {
     double recourse_cost = 0.0;
 };
 
+// A single fully-resolved root-to-leaf scenario: one coherent
+// realization of every level's gamma along one path through the tree,
+// together with the reassignment decisions actually taken by every
+// subproblem along that path, merged into one dense tensor.
 struct ScenarioSolution {
     double probability = 0.0;   // tree.path_probability(leaf) -- P(this exact realization)
     // w[i][j][r] : dense nN x nN x nR, 1 if job r was reassigned from
@@ -313,10 +307,6 @@ public:
     //          drift out of sync with `master`'s actual current state:
     //            - f(x*)  = master.get_solution().objective_value
     //            - LB, UB = master.LB, master.UB
-    // verbose : forwarded to std::cout logging of LB/UB/converged
-    //          after each node visit (Subproblem's own gamma/xi/rho/
-    //          objective debug print -- see Subproblem::solve() --
-    //          happens unconditionally, regardless of this flag).
     TreeSolverResult solve(const MasterProblem& master, bool verbose = false);
 
     // node_index -> Subproblem, valid after solve(). Present for every

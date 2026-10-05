@@ -4,7 +4,7 @@
 // to <output_dir>/<instance_name>_deterministic_equivalent.json --
 // deliberately a DIFFERENT filename than write_results_json's own
 // <output_dir>/<instance_name>.json (results_export.h) and
-// heuristic_results_export's <output_dir>/<instance_name>_heuristic.json,
+// sa_ga_results_export's <output_dir>/<instance_name>_heuristic.json,
 // so running all three pipelines against the same instance name never
 // overwrites one output with another.
 //
@@ -14,7 +14,7 @@
 // (scenarios) -- rather than introducing a parallel struct. UNLIKE
 // write_results_json, this writer never emits an "mrgap" block: the
 // deterministic equivalent has no MRGAP warm start of its own to report
-// (see solver_runner.cpp's run_deterministic_equivalent for exactly which
+// (see nlbbd_runner.cpp's run_deterministic_equivalent for exactly which
 // RunResult fields it fills in and which it deliberately leaves at their
 // defaults). iterations is always 1 here (one monolithic CPLEX solve, no
 // outer Benders loop), and lb == ub == objective whenever feasible (this

@@ -25,10 +25,10 @@ int run_deterministic_equivalent(const std::string& instance_name, const double 
 
     Instance inst = read_instance(instance_name);
 
-    // --- Wall-clock budget for the whole run (starts ticking here, so
-    // it also covers the initial MRGAP solve below). time_limit_seconds
-    // <= 0.0 means unlimited -- time_limit_exceeded() is then always
-    // false and costs one comparison per call, nothing more.
+    // --- Wall-clock budget for the whole run (Wall-clock budget for the whole 
+    // run (build + solve)). time_limit_seconds <= 0.0 means unlimited -- 
+    // time_limit_exceeded() is then always false and costs one comparison
+    // per call, nothing more.
     const auto deterministic_equivalent_start_time = std::chrono::steady_clock::now();
     auto elapsed_seconds = [&deterministic_equivalent_start_time]() {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - deterministic_equivalent_start_time).count();
@@ -38,10 +38,6 @@ int run_deterministic_equivalent(const std::string& instance_name, const double 
     // since that would emit an "mrgap" block this pipeline has no use for;
     // see deterministic_equivalent_results_export.h.
 
-    // NOTE: DeterministicEquivalent's own multi-last-period handling is
-    // deferred (it needs its own new decision variable for that case --
-    // see subproblem.h's generalization notes); this function is
-    // unchanged.
     if (inst.nR > 20) {
         std::cerr << "Refusing to build the deterministic equivalent for '" << instance_name
             << "': nR = " << inst.nR << " would need on the order of 2^" << inst.nR

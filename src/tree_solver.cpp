@@ -613,7 +613,7 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
     // Read once, up front: master must not be re-solved (which would
     // change get_solution()/LB/UB out from under this call) between
     // when the caller built `tree` from master's x and this call --
-    // see the doc comment on this overload in tree_solver.h.
+    // see the doc comment on TreeSolver::solve() in tree_solver.h.
     const double master_objective = master.get_solution().objective_value;
     const double master_lb = master.LB;
     const double master_ub = master.UB;

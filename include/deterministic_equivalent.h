@@ -57,7 +57,7 @@
 //        a whole level's jobs jointly. The constrained variables are 
 //        i's own w[s][i][j][r] for every j in later[i].
 //        (0/1 automatically, by the assignment constraint -- 1 iff
-//        SOME agent with index <= i, i.e. period <= i's, owns r''; see
+//        SOME agent with t_k <= t_i owns r''; see
 //        the class comment's index/period convention -- note this
 //        naturally includes i owning r'' itself). For every pair of
 //        scenarios s, s' that differ ONLY in bit r'', and every one of
@@ -211,7 +211,7 @@ private:
 };
 
 // Convenience entry point mirroring run_nested_lbbd()'s shape (see
-// solver_runner.h): reads the instance, builds and solves its
+// nlbbd_runner.h): reads the instance, builds and solves its
 // deterministic equivalent, and prints a one-line objective summary
 // (or an infeasibility/timeout message) to stdout.
 //

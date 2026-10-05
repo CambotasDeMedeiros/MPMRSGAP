@@ -1,9 +1,9 @@
 // saa_recourse.h
 // -----------------------------------------------------------------------
-// Sample Averega Approxiamtion-algorithm-based, NON-ANTICIPATIVE 
-// estimator of the total expected recourse cost Q(x) for a fixed master 
-// solution x. Independent scenarios are randomly generated and the corresponding 
-// problem is solved using CPLEX.
+// Sample Average Approximation, NON-ANTICIPATIVE estimator of the 
+// xpected recourse cost Q(x) for a fixed master solution x. A joint CPLEX
+// MIP is built over the sampled scenarios, with constraints forcing 
+// identical decisions for scenarios that share the same information.
 //
 // -----------------------------------------------------------------------
 #pragma once

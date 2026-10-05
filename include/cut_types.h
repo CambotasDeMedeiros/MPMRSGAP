@@ -34,7 +34,7 @@ enum class CutSense { LessEq, GreaterEq, Equal };
 //   - Feasibility cut: rules out an infeasible solution, carries no
 //     objective/solution information of its own.
 //   - Optimality cut: encodes a bound on a recourse variable (theta_k in
-//     MasterProblem, alpha_t in Subproblem) tied to a specific decision
+//     MasterProblem, theta_t in Subproblem) tied to a specific decision
 //     (the one that was evaluated by a child subproblem to produce this
 //     cut). We keep that decision and its objective value alongside the
 //     cut so calling code can inspect a cut's provenance later (logging,

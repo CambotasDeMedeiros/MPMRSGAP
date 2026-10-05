@@ -3,10 +3,10 @@
 // Scenario tree generator for the GAP-U subproblem: given a fixed master
 // solution X (x_ir), builds the tree of job-materialization scenarios
 // revealed period by period, and computes the per-branch parameters
-// gamma, pi, rho, and xi_i^h needed by the (future) level-by-level
-// subproblem solver / fast-forward reduction heuristic.
+// gamma, pi, rho, and xi_i^h needed by the level-by-level
+// subproblem solver / fast-forward reduction heuristic for node exploration.
 //
-// MODEL (please confirm this reading matches your intent):
+// MODEL:
 //   - There are nT levels, one per period value ell = 1..nT (0-indexed as
 //     level_index = 0..nT-1 in this code, i.e. level_index = ell - 1).
 //   - Level `ell` groups every agent i with t_i == ell. The jobs revealed
@@ -55,10 +55,6 @@
 //   useful to validate pi/rho/xi/gamma on small test instances -- but is
 //   not intended for production use once instances are non-trivial.
 //
-// ASSUMPTION: Instance (include/read_instance.h) exposes the same public
-// fields used elsewhere in this project: nN, nR, nH, nT, t, p, a, Q, q, c
-// (see master_problem.cpp for the same assumption). If your Instance
-// differs, the field accesses in scenario_tree.cpp need matching edits.
 // -----------------------------------------------------------------------
 #pragma once
 

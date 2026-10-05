@@ -7,13 +7,12 @@
 // Q_hat is supplied through a RecourseProxy callable, so the SAME search
 // can run on top of:
 //   - SAARecourse::estimate (saa_recourse.h)  -- default, CPLEX-free, cheap;
-//   - RelaxedSubproblem::solve                -- legacy overload below.
 // A RecourseCache of exactly (GA-)evaluated Q(x) values, if supplied,
 // always takes precedence over the proxy (never written to here; see
-// heuristic_runner.h). A cached / proxy value of -infinity means "x is
+// sa_ga_runner.h). A cached / proxy value of -infinity means "x is
 // infeasible" and the move is rejected.
 //
-// CHANGES vs. the previous version (all deliberate):
+// DESIGN NOTES:
 //   1. TEMPERATURE SCHEDULE. The old fixed T0 = 100, cooling 0.995 over
 //      100 iterations ended at T ~ 60, i.e. close to a random walk for
 //      objective deltas of order 10. Now:
@@ -43,7 +42,6 @@
 #pragma once
 
 #include "../include/read_instance.h"
-#include "../include/relaxed_subproblem.h"
 
 #include <cstdint>
 #include <functional>
@@ -116,6 +114,10 @@ using RecourseProxy = std::function<double(const std::vector<int>&)>;
 // capacity (throws std::invalid_argument otherwise). If initial_x is known
 // infeasible (cache/proxy return -inf) SA does NOT throw any more: it starts
 // from it with objective -inf, so the first feasible neighbour is accepted.
+// lower_bound (optional): cheap proxy that is a valid LOWER bound on Q(x). 
+// If lower_bound(x) exceeds the largest Q that could still be accepted at the
+// current temperature, the move is rejected without calling the (expensive) proxy.
+// Returns -infinity for a known-infeasible x.
 SAHeuristicResult solve_sa_heuristic(const Instance& instance,
     const RecourseProxy& proxy,
     const std::vector<std::vector<double>>& initial_x,

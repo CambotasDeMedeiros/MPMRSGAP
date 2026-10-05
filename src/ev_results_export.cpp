@@ -1,6 +1,6 @@
 // ev_results_export.cpp
 // -----------------------------------------------------------------------
-// See other_runners_results_export.h for the shape of each output file
+// See ev_results_export.h for the shape of each output file
 // and why it isn't a byte-for-byte clone of the other exporters.
 // -----------------------------------------------------------------------
 #include "../include/ev_results_export.h"
@@ -15,7 +15,7 @@
 
 namespace {
 
-    // Duplicated from results_export.cpp / heuristic_results_export.cpp /
+    // Duplicated from results_export.cpp / sa_ga_results_export.cpp /
     // deterministic_equivalent_results_export.cpp / classic_lbbd_results_export.cpp
     // rather than shared -- each exporter in this project keeps these as
     // small, private helpers local to its own anonymous namespace; same

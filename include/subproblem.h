@@ -67,9 +67,8 @@
 //
 // Cuts: identical mechanics to before (see cut_types.h), just built by
 // iterating the ACTUAL populated w_ map instead of a
-// current_agents_ x later_agents_ x jobs_ triple loop (which implicitly
-// -- and, before this generalization, WRONGLY -- assumed every job in
-// jobs_ belonged to a single current agent).
+// current_agents_ x later_agents_ x jobs_ triple loop.
+// 
 // -----------------------------------------------------------------------
 
 #pragma once

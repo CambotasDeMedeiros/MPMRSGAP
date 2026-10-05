@@ -54,7 +54,7 @@ void MasterProblem::build() {
     // ---- Recourse-cost variables theta_k -----------------------------
     // Created lazily, on demand, by get_or_create_theta() the first time
     // add_optimality_cut() is called for a given k -- see the class
-    // comment in master_problem.hpp for why this can't be sized upfront.
+    // comment in master_problem.h for why this can't be sized upfront.
     // theta_ starts empty here.
 
     // ---- Objective: max sum_ir a_ir x_ir (theta_k terms added later) ---
@@ -115,7 +115,7 @@ void MasterProblem::build() {
     // else (more than one last-period agent): intentionally no hard
     // capacity constraint here -- see the doc comment above. Left to
     // Subproblem's own same-period reallocation, backed by
-    // solver_runner.cpp's cheap group-level pre-check.
+    // nlbbd_runner.cpp's cheap group-level pre-check.
 
     cplex_.extract(model_);
     cplex_.setParam(IloCplex::Param::Advance, 0);
