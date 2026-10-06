@@ -372,3 +372,10 @@ slurm-*.out
 *.sln
 *.vcxproj
 *.vcxproj.filters
+
+# Results
+output/*
+!output/.gitkeep
+
+# Instance subfolders (files directly inside instances/ are still tracked)
+instances/*/
