@@ -367,3 +367,8 @@ output/
 runs/
 slurm-*.out
 *.lp
+
+# Visual Studio project files
+*.sln
+*.vcxproj
+*.vcxproj.filters
