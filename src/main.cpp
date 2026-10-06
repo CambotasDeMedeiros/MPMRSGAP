@@ -111,9 +111,14 @@ struct Args {
 	int index = 0;                 // 0 = run instances 1..5, k = only instance k
 };
 
+// Zero-pads a number to at least 2 digits (3 -> "03", 20 -> "20", 120 -> "120").
+static std::string two_digits(int v) {
+	return (v < 10 ? "0" : "") + std::to_string(v);
+}
+
 static std::string instance_name(const Args& a, int k) {   // must match your generator's file names
-	return "benchmark_" + std::to_string(a.nN) + "_" + std::to_string(a.nT) + "_" +
-		std::to_string(a.nR) + "_" + std::to_string(a.nH) + "_" + a.prob + "-" +
+	return "inst_" + two_digits(a.nN) + "_" + two_digits(a.nT) + "_" +
+		two_digits(a.nR) + "_" + two_digits(a.nH) + "_" + a.prob + "-" +
 		std::to_string(k);
 }
 
