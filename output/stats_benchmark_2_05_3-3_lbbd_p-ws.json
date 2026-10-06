@@ -1,0 +1,43 @@
+{
+  "instance": "benchmark_2_05_3-3",
+  "algorithm": "classic_lbbd-p-ws",
+  "periods": 2,
+  "configuration": {"worker_threads": 12, "master_cplex_threads": 12, "subproblem_cplex_threads": 1},
+  "total_time_sec": 0.1444068,
+  "accounted_wall_sec": 0.1273146,
+  "unaccounted_wall_sec": 0.0170922,
+  "master": {
+    "iterations": 9,
+    "feasibility_cuts": 3,
+    "optimality_cuts": 80,
+    "wall_sec": 0.084239,
+    "cpu_sec": 0.171875
+  },
+  "pruning": {
+    "relaxed_solves": 8,
+    "pruned_relaxed_infeasible": 2,
+    "pruned_relaxed_dominated": 1,
+    "pruned_group_check": 0,
+    "wall_sec": 0.005064,
+    "cpu_sec": 0
+  },
+  "recourse_evaluation": {
+    "evaluations": 5,
+    "pruned_early": 0,
+    "nodes_generated": 152,
+    "nodes_aggregated": 37,
+    "scenarios_enumerated": 109,
+    "subproblem_solves": 0,
+    "wall_sec": 0.0380116
+  },
+  "classic_branches": {
+    "branch_subproblems": 80,
+    "mip_solves": 43,
+    "build_cpu_sec": 0,
+    "solve_cpu_sec": 0
+  },
+  "levels": [
+    {"period": 1, "nodes_generated": 80, "nodes_aggregated": 37},
+    {"period": 2, "nodes_generated": 72, "nodes_aggregated": 0}
+  ]
+}

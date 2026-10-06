@@ -19,13 +19,24 @@
 #include <string>
 
 struct SAAResults {
+    // --- status / summary ---
+    bool feasible = false;               // a feasible x* was evaluated at least once
+    bool time_limit_hit = false;
+    double objective = 0.0;              // f(x) - Q_SAA(x): sample ESTIMATE, not a bound
+    double time = 0.0;
+    int iterations = 0;
+    double lb = -std::numeric_limits<double>::infinity();
+    double ub = std::numeric_limits<double>::infinity();
+    double gap = 0.0;                    // (ub - lb) / |lb|, 0 if undefined
+
+    // --- sample metadata ---
     int requested_scenarios = 0;         // K passed to draw_saa_sample
     int distinct_scenarios = 0;          // sample.gamma.size()
     std::uint64_t seed = 0;              // rng seed (reproducibility)
-    double time = 0;
-    int iterations = 0;
-    double objective = 0.0;
+
+    // --- solution ---
     std::vector<std::vector<double>> x = {};
+    std::vector<ScenarioSolution> scenarios;   // distinct SAMPLED scenarios of the best x
 };
 
-//void write_saa_results_json(const Instance& instance, const std::string& instance_name, const SAAResults& info, const std::string& output_dir = "output");
+void write_saa_results_json(const Instance& instance, const std::string& instance_name, const SAAResults& info, const std::string& output_dir = "output");

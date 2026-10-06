@@ -28,17 +28,17 @@
 namespace ga_scenario {
 
     struct Params {
-        int population_size = 10;
-        int generations = 20;
-        double mutation_rate = 0.2;
-        double decrease_rate = 0.02;
-        int growth_period = 5;
-        int max_m = 3;
-        int max_k = 2;
-        int stop_after_stagnation = 8;
-        int threshold_for_worse = 4;
-        std::size_t max_excluded = 30;
-        int retries = 2;   // extra GA runs (new seed) if the first result is infeasible
+        int population_size = 28;
+        int generations = 10;
+        double mutation_rate = 0.28;
+        double decrease_rate = 0.06;
+        int growth_period = 8;
+        int max_m = 4;
+        int max_k = 3;
+        int stop_after_stagnation = 4;
+        int threshold_for_worse = 2;
+        std::size_t max_excluded = 15;
+        int retries = 0;   // extra GA runs (new seed) if the first result is infeasible
     };
 
     struct Sample {

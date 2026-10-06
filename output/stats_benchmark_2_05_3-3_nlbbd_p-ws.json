@@ -1,0 +1,37 @@
+{
+  "instance": "benchmark_2_05_3-3",
+  "algorithm": "nlbbd-p-ws",
+  "periods": 2,
+  "configuration": {"worker_threads": 12, "master_cplex_threads": 12, "subproblem_cplex_threads": 1},
+  "total_time_sec": 0.1263767,
+  "accounted_wall_sec": 0.0916761,
+  "unaccounted_wall_sec": 0.0347006,
+  "master": {
+    "iterations": 9,
+    "feasibility_cuts": 6,
+    "optimality_cuts": 4,
+    "wall_sec": 0.0620856,
+    "cpu_sec": 0.21875
+  },
+  "pruning": {
+    "relaxed_solves": 8,
+    "pruned_relaxed_infeasible": 2,
+    "pruned_relaxed_dominated": 1,
+    "pruned_group_check": 0,
+    "wall_sec": 0.005559,
+    "cpu_sec": 0
+  },
+  "recourse_evaluation": {
+    "evaluations": 5,
+    "pruned_early": 3,
+    "nodes_generated": 152,
+    "nodes_aggregated": 37,
+    "scenarios_enumerated": 109,
+    "subproblem_solves": 67,
+    "wall_sec": 0.0240315
+  },
+  "levels": [
+    {"period": 1, "nodes_generated": 80, "nodes_aggregated": 37, "subproblem_solves": 49, "forward_solves": 43, "backward_solves": 6, "optimality_cuts": 16, "feasibility_cuts": 2, "build_sec": 0.0600849, "wall_sec": 0.021982, "cpu_sec": 0},
+    {"period": 2, "nodes_generated": 72, "nodes_aggregated": 0, "subproblem_solves": 18, "forward_solves": 18, "backward_solves": 0, "optimality_cuts": 0, "feasibility_cuts": 0, "build_sec": 0.0018378, "wall_sec": 0.0017102, "cpu_sec": 0}
+  ]
+}

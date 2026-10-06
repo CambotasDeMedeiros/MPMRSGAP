@@ -7,12 +7,12 @@
     "recourse_cost": 0,
     "objective": 184,
     "outer_rounds_run": 1,
-    "cache_size": 5,
-    "time_sec": 0.4391
+    "cache_size": 6,
+    "time_sec": 2.5953955
   },
   "mrgap": {
     "objective": 184,
-    "time_sec": 0.1295664
+    "time_sec": 0.2057445
   },
   "MPMRSGAP assignment": [{"job": 1, "agent": 0}, {"job": 2, "agent": 0}, {"job": 4, "agent": 0}, {"job": 0, "agent": 1}, {"job": 3, "agent": 1}, {"job": 5, "agent": 1}, {"job": 6, "agent": 1}, {"job": 7, "agent": 1}],
   "scenarios": [

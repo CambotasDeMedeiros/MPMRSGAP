@@ -50,9 +50,9 @@
 #include <vector>
 
 struct MrgapGAParams {
-    int population_size = 50;
-    int generations = 500;
-    double mutation_rate = 0.2;
+    int population_size = 10;
+    int generations = 50;
+    double mutation_rate = 0.19;
     bool verbose = false;   // print the GA's own best cost/revenue after conversion
 };
 

@@ -240,7 +240,7 @@ struct GAHeuristicParams {
     int ga_max_m = 5;
     int ga_max_k = 3;
     int ga_stop_after_stagnation = 12;      // < ga_generations, so early stopping can fire
-    int ga_threshold_for_worse = 6;         // < ga_stop_after_stagnation, so the excluded-pool feed can fire
+    int ga_threshold_for_worse = 3;         // < ga_stop_after_stagnation, so the excluded-pool feed can fire
     std::size_t ga_max_excluded = 50;
 
     bool ga_aggregate_trivial_paths = true;

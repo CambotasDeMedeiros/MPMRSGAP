@@ -115,7 +115,7 @@ void ExpectedValueProblem::build() {
     for (int i = 0; i < nN; ++i)
         for (int j : later[i])
             for (int r = 0; r < nR; ++r)
-                obj -= instance_.c[i][j][r] * w_[i][j][r];
+                obj -= instance_.p[r] * instance_.c[i][j][r] * w_[i][j][r];
     model_.add(IloMaximize(env_, obj));
     obj.end();
 
@@ -148,9 +148,9 @@ void ExpectedValueProblem::build() {
             IloExpr transfers(env_);
             for (int j : later[i]) {
                 transfers += w_.at(i).at(j).at(r);
-                model_.add(w_.at(i).at(j).at(r) <= instance_.p[r] * x_[i][r]);
+                model_.add(w_.at(i).at(j).at(r) <= x_[i][r]);
             }
-            model_.add(transfers <= 1); // instance_.p[r] * x_[i][r])
+            model_.add(transfers <= x_[i][r]); // instance_.p[r] * x_[i][r])
             transfers.end();
         }
     }
@@ -168,12 +168,12 @@ void ExpectedValueProblem::build() {
                 auto col_it = row_it->second.find(i);
                 if (col_it == row_it->second.end()) continue;
                 for (int r = 0; r < nR; ++r)
-                    expr += instance_.q[i][h][r] * col_it->second.at(r);
+                    expr += instance_.p[r] * instance_.q[i][h][r] * col_it->second.at(r);
             }
             // outbound
             for (int j : later[i])
                 for (int r = 0; r < nR; ++r)
-                    expr -= instance_.q[i][h][r] * w_.at(i).at(j).at(r);
+                    expr -= instance_.p[r] * instance_.q[i][h][r] * w_.at(i).at(j).at(r);
             model_.add(expr <= instance_.Q[i][h]);
             expr.end();
         }
