@@ -246,6 +246,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         }
 
         const MasterSolution* sol = &master.get_solution();
+        master.add_mip_start(sol->x);
         //std::cout << "\n\nIteration " << iteration
         //    << " | master objective = " << sol->objective_value
         //    << " | cuts so far = " << master.num_cuts() << "\n";
@@ -383,9 +384,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 
             iteration++;
             ok = timed_master_solve();
-            //if (iteration >= 151) {
-            //    master.export_model("output/master_round_" + std::to_string(iteration) + ".lp");
-            //}
             if (!ok) {
                 std::cerr << "Master problem became infeasible at round " << iteration
                     << " while pruning (every remaining x* is dominated or infeasible).\n";
@@ -394,6 +392,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             }
 
             sol = &master.get_solution();
+            master.add_mip_start(sol->x);
             master.UB = std::min(master.UB, sol->objective_value);
             master.converged = (master.UB - master.LB <= gap_tolerance);
             std::cout

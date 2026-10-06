@@ -233,6 +233,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         }
 
         const MasterSolution* sol = &master.get_solution();
+        master.add_mip_start(sol->x);
 
         master.UB = std::min(master.UB, sol->objective_value);
         master.converged = (master.UB - master.LB <= gap_tolerance);
@@ -305,6 +306,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             }
 
             sol = &master.get_solution();
+            master.add_mip_start(sol->x);
             master.UB = std::min(master.UB, sol->objective_value);
             master.converged = (master.UB - master.LB <= gap_tolerance);
             std::cout
