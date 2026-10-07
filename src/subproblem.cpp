@@ -370,6 +370,11 @@ void Subproblem::update_inbound_jobs(const std::unordered_map<int, std::vector<i
     }
 
     inbound_jobs_ = new_inbound_jobs;
+
+    // The exogenous inbound enters every Lagrangian cut through its constant: refresh it.
+    for (LagrangianCutRecord& rec : lagrangian_cuts_) {
+        rec.cut.setLB(lagrangian_rhs(rec));
+    }
 }
 
 std::vector<Subproblem::CutVariable> Subproblem::relevant_cut_variables(
@@ -478,6 +483,74 @@ void Subproblem::add_no_good_cut() {
     const double rhs = 1.0 - static_cast<double>(n1);
 
     add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+}
+
+double Subproblem::lagrangian_rhs(const LagrangianCutRecord& rec) const {
+    double inbound_term = 0.0;
+    for (const auto& [agent, jobs] : inbound_jobs_) {
+        for (int r : jobs) {
+            for (int h = 0; h < instance_.nH; ++h) {
+                inbound_term += rec.lambda[agent][h] * instance_.q[agent][h][r];
+            }
+        }
+    }
+    return rec.rho_hat * (rec.base_constant + inbound_term) - lagrangian_slack;
+}
+
+bool Subproblem::lagrangian_cut_attempted(int t) const {
+    return t >= 0 && t < static_cast<int>(lagrangian_attempted_.size()) && lagrangian_attempted_[t] != 0;
+}
+
+void Subproblem::mark_lagrangian_cut_attempted(int t) {
+    if (t < 0 || t >= num_children_) return;
+    if (static_cast<int>(lagrangian_attempted_.size()) < num_children_) {
+        lagrangian_attempted_.resize(num_children_, 0);
+    }
+    lagrangian_attempted_[t] = 1;
+}
+
+void Subproblem::add_lagrangian_cut(int t, double rho_hat,
+    const std::vector<std::vector<double>>& lambda, double base_constant) {
+    if (!built_) {
+        throw std::logic_error("Subproblem::add_lagrangian_cut called before build().");
+    }
+    if (env_released_) {
+        throw std::logic_error("Subproblem::add_lagrangian_cut called after release_environment().");
+    }
+    if (t < 0 || t >= num_children_) {
+        throw std::out_of_range("Subproblem::add_lagrangian_cut: t out of range.");
+    }
+    mark_lagrangian_cut_attempted(t);
+    if (trivial_) {
+        return;   // keeps the analytic fast path of solve_trivial_analytically() valid
+    }
+
+    // theta_t - rho_hat * sum_{(owner,target,r)} (sum_h lambda_target^h q_target,r^h) w_owner,target,r >= rhs
+    // (lambda is zero for agents outside the child's relaxed model, e.g. same-period peers of this node.)
+    IloExpr expr(env_);
+    expr += theta_[t];
+    for (auto& [owner, row] : w_) {
+        for (auto& [target, col] : row) {
+            for (auto& [r, var] : col) {
+                double coef = 0.0;
+                for (int h = 0; h < instance_.nH; ++h) {
+                    coef += lambda[target][h] * instance_.q[target][h][r];
+                }
+                if (coef > 0.0) {
+                    expr -= (rho_hat * coef) * var;
+                }
+            }
+        }
+    }
+
+    LagrangianCutRecord rec{ IloRange(), rho_hat, lambda, base_constant };
+    IloRange cut(env_, lagrangian_rhs(rec), expr, IloInfinity);
+    expr.end();
+
+    model_.add(cut);   // incremental, like every other cut
+    rec.cut = cut;
+    lagrangian_cuts_.push_back(std::move(rec));
+    ++num_cuts_;
 }
 
 void Subproblem::add_optimality_cut(int t, double objective_value,

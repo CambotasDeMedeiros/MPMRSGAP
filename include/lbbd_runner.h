@@ -40,5 +40,6 @@ int run_classic_lbbd(const std::string& instance_name,
     const double time_limit_seconds,
     const bool active_pruning_condition,
     const bool active_warm_start,
+	const bool active_lagrangian_cuts,
     const bool export_models,
     RunResult* out_result = nullptr);

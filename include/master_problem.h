@@ -21,6 +21,7 @@
 #include <unordered_map>
 #include <string>
 #include <vector>
+#include <map>
 
 ILOSTLBEGIN
 
@@ -179,6 +180,14 @@ public:
     // recomputing it from the Instance directly.
     const std::vector<int>& last_period_agents() const { return last_period_agents_; }
 
+    // sum_k theta_k >= intercept + sum_ir slope[i][r] * x_ir   (valid for every x)
+    void add_lagrangian_cut(const std::vector<std::vector<double>>& slope, double intercept);
+
+    // phi_gamma >= intercept + sum slope*x (one phi per distinct gamma, unweighted);
+    // sum_k theta_k >= sum_gamma prob_gamma * phi_gamma
+    void add_lagrangian_scenario_cut(const std::vector<int>& gamma,
+        const std::vector<std::vector<double>>& slope, double intercept, double prob);
+
 private:
     const Instance& instance_;
 
@@ -218,6 +227,10 @@ private:
 
     MasterSolution last_solution_;
 
+    IloRange scenario_link_;
+    bool scenario_link_created_ = false;
+    std::map<std::vector<int>, IloNumVar> scenario_phi_;   // one phi per distinct gamma
+
     void extract_solution();
 
     // Shared implementation: builds the IloRange for a cut from its
@@ -231,4 +244,7 @@ private:
     // requested. Subsequent calls with the same k return the existing
     // variable.
     IloNumVar get_or_create_theta(int k);
+
+    struct LagrangianRow { IloRange cut; double theta_coef; };
+    std::vector<LagrangianRow> lagrangian_cuts_;
 };

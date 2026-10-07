@@ -9,6 +9,7 @@
 #include "../include/constants.h"
 #include "../include/master_problem.h"
 #include "../include/parallel_for.h"
+#include "../include/lagrangian.h"
 
 #include <cmath>
 #include <iostream>
@@ -254,6 +255,101 @@ Subproblem& TreeSolver::get_or_build(int node_index, int level_index, const Inbo
     return sp;
 }
 
+// Lagrangian cuts for the thetas of node_index's children (see lagrangian.h).
+//
+// For child c (level L): relax the problem "node c and everything below it, with every job
+// revealed after level L materializing" -- agents of levels >= L, c's own gamma at level L,
+// gamma = 1 deeper, the exogenous inbound from ancestors (sp.inbound_jobs()) as constants and
+// THIS node's own pushes into those agents (its w variables) left symbolic. Dualizing the
+// capacity rows with lambda >= 0 (LP duals) gives a bound that is linear in this node's w:
+//     theta_c >= rho_hat * L(lambda | w)
+// with rho_hat = path_probability(c) * prod_{jobs revealed after level L} p_r, the probability
+// of that single all-ones continuation: every other continuation costs >= 0 and the all-ones
+// path is a feasible point of the relaxation, so the bound is valid however w and the
+// ancestors' decisions turn out. Built once per child; skipped for aggregated (zero-cost)
+// children and for trivial nodes (they keep their analytic fast path).
+void TreeSolver::add_lagrangian_cuts_for_children(int node_index, int level_index, Subproblem& sp) {
+    if (sp.is_trivial()) {
+        return;
+    }
+    auto kids_it = children_of_.find(node_index);
+    if (kids_it == children_of_.end()) {
+        return;
+    }
+    const std::vector<int>& kids = kids_it->second;
+
+    const std::vector<LevelInfo>& levels = tree_.levels();
+    const int num_levels = static_cast<int>(levels.size());
+    const int nN = instance_.nN;
+    const int nH = instance_.nH;
+
+    // prod_after[L] = product of p_r over every job revealed at a level strictly after L.
+    // std::vector<double> prod_after(num_levels, 1.0);
+    // for (int L = num_levels - 2; L >= 0; --L) {
+    //     double p = 1.0;
+    //     for (int r : levels[L + 1].jobs) p *= instance_.p[r];
+    //     prod_after[L] = prod_after[L + 1] * p;
+    // }
+
+    const auto& inbound = sp.inbound_jobs();
+
+    for (int t = 0; t < static_cast<int>(kids.size()); ++t) {
+        const int child = kids[t];
+        if (is_aggregated(child) || sp.lagrangian_cut_attempted(t)) {
+            continue;
+        }
+        sp.mark_lagrangian_cut_attempted(t);
+
+        const ScenarioNode& cn = tree_.nodes()[child];
+        const int L = cn.level_index;
+
+        lagrangian::Model model;
+        model.movable.assign(nN, {});
+        model.base_load.assign(nN, std::vector<double>(nH, 0.0));
+        std::vector<std::vector<double>> demand(nN, std::vector<double>(nH, 0.0));   // realized own demand, no inbound
+
+        for (int li = L; li < num_levels; ++li) {
+            const LevelInfo& lvl = levels[li];
+            for (int a : lvl.agents) model.agents.push_back(a);
+            for (std::size_t k = 0; k < lvl.jobs.size(); ++k) {
+                if (li == L && cn.gamma[k] == 0) continue;   // did not materialize at c
+                const int r = lvl.jobs[k];
+                const int owner = lvl.job_owner[k];
+                model.movable[owner].push_back(r);
+                for (int h = 0; h < nH; ++h) demand[owner][h] += instance_.q[owner][h][r];
+            }
+        }
+        for (int a : model.agents) {
+            for (int h = 0; h < nH; ++h) model.base_load[a][h] = demand[a][h];
+            auto it = inbound.find(a);
+            if (it != inbound.end()) {
+                for (int r : it->second)
+                    for (int h = 0; h < nH; ++h) model.base_load[a][h] += instance_.q[a][h][r];
+            }
+        }
+
+        const lagrangian::Result res = lagrangian::solve_dual(instance_, model);
+        if (!res.feasible || !res.any_positive) {
+            continue;
+        }
+
+        // The inbound part of base_load is NOT in base_constant: Subproblem adds it itself
+        // (and refreshes it whenever its inbound_jobs_ change).
+        double base_constant = 0.0;
+        for (int a : model.agents) {
+            for (int h = 0; h < nH; ++h) {
+                base_constant += res.lambda[a][h] * (demand[a][h] - instance_.Q[a][h]);
+            }
+            for (int r : model.movable[a]) base_constant += res.best_gain[a][r];
+        }
+
+        //const double rho_hat = tree_.path_probability(child) * prod_after[L];
+        const double rho_hat = tree_.path_probability(child) * prod_after_[L];
+        sp.add_lagrangian_cut(t, rho_hat, res.lambda, base_constant);
+        if (stats_) stats_->level(level_index).lagrangian_cuts.add();
+    }
+}
+
 void TreeSolver::process_forward(int level_index) {
     const bool is_leaf = (level_index == last_subproblem_level_);
     decomp::LevelStats* ls = stats_ ? &stats_->level(level_index) : nullptr;
@@ -329,6 +425,10 @@ void TreeSolver::process_forward(int level_index) {
                 sp_ptr = &get_or_build(node_index, level_index, inbound);
             }
             Subproblem& sp = *sp_ptr;
+
+            if (use_lagrangian_cuts_ && !is_leaf) {
+                add_lagrangian_cuts_for_children(node_index, level_index, sp);
+            }
 
             if (ls) { ls->forward_solves.add(); ls->subproblem_solves.add(); }
             const bool ok = sp.solve();
@@ -609,6 +709,7 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
     if (timed_out_) {
         return TreeSolverResult{ TreeSolverStatus::TimeLimit, 0.0 };
     }
+    if (use_lagrangian_cuts_) compute_prod_after();
 
     // Read once, up front: master must not be re-solved (which would
     // change get_solution()/LB/UB out from under this call) between
@@ -849,5 +950,16 @@ std::vector<ScenarioSolution> TreeSolver::per_scenario_solutions() const {
 void TreeSolver::release_all_environments() {
     for (auto& [node_index, sp] : subproblems_) {
         if (!sp->is_environment_released()) sp->release_environment();
+    }
+}
+
+void TreeSolver::compute_prod_after() {
+    const std::vector<LevelInfo>& levels = tree_.levels();
+    const int num_levels = static_cast<int>(levels.size());
+    prod_after_.assign(num_levels, 1.0);
+    for (int L = num_levels - 2; L >= 0; --L) {
+        double p = 1.0;
+        for (int r : levels[L + 1].jobs) p *= instance_.p[r];
+        prod_after_[L] = prod_after_[L + 1] * p;
     }
 }

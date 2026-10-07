@@ -105,9 +105,9 @@ std::string make_short_name(const std::string name, const bool active_pruning_co
 // Command-line arguments
 // ============================================================================
 struct Args {
-	int phase = -1;
-	int nN = 0, nT = 0, nR = 0, nH = 0;
-	std::string prob;              // e.g. "Low", "Moderate", "High", "Mixed"
+	int phase = 1;
+	int nN = 4, nT = 2, nR = 10, nH = 3;
+	std::string prob = "Mixed";              // e.g. "Low", "Moderate", "High", "Mixed"
 	int index = 0;                 // 0 = run instances 1..5, k = only instance k
 };
 
@@ -228,6 +228,19 @@ int main(int argc, char** argv) {
 	// Default: true (warm start often provides 10-50% faster convergence)
 	const bool active_warm_start = true;
 
+	// active_lagrangian_cuts: When true, NLBBD and Classic LBBD add Lagrangian Benders cuts
+	// (see lagrangian.h):
+	//   - master (both methods): after every RelaxedSubproblem solve (or, with pruning off, for
+	//     every master x*), a cut  sum_k theta_k >= intercept + sum_ir slope_ir x_ir  built from
+	//     the LP duals of the all-ones relaxation. Valid for every x, so it also cuts away x's
+	//     the master has not generated yet.
+	//   - nested subproblems (NLBBD only): before a non-trivial node is solved, one cut per
+	//     child theta, linear in the node's own reassignment variables w.
+	// The Classic LBBD branch subproblems are monolithic MIPs without thetas, so they have
+	// nothing to cut. Result files/stats get the suffix "-l" (e.g. nlbbd-p-ws-l).
+	// Default: true.
+	const bool active_lagrangian_cuts = false;
+
 	// report_decomposition_stats: When true, NLBBD and Classic LBBD collect effort
 	// statistics (master solves/cuts, relaxed-subproblem pruning, scenario-tree nodes,
 	// subproblem solves, wall/CPU time per phase and per level) and write them to
@@ -338,6 +351,7 @@ int main(int argc, char** argv) {
 							time_limit_seconds_exact,
 							pruning,
 							warm_start,
+							active_lagrangian_cuts,
 							export_models
 						);
 						});
@@ -347,9 +361,11 @@ int main(int argc, char** argv) {
 							time_limit_seconds_exact,
 							pruning,
 							warm_start,
+							active_lagrangian_cuts,
 							export_models
 						);
 						});
+					return 0;  // Only run the first configuration for now (to avoid long runtimes during testing)
 				}
 			}
 			break;
@@ -365,6 +381,7 @@ int main(int argc, char** argv) {
 					time_limit_seconds_exact,
 					active_pruning_condition,
 					active_warm_start,
+					active_lagrangian_cuts,
 					export_models
 				);
 				});
@@ -374,6 +391,7 @@ int main(int argc, char** argv) {
 					time_limit_seconds_exact,
 					active_pruning_condition,
 					active_warm_start,
+					active_lagrangian_cuts,
 					export_models
 				);
 				});
@@ -411,6 +429,7 @@ int main(int argc, char** argv) {
 					time_limit_seconds_exact,
 					active_pruning_condition,
 					active_warm_start,
+					active_lagrangian_cuts,
 					export_models
 				);
 				});
@@ -433,6 +452,7 @@ int main(int argc, char** argv) {
 					time_limit_seconds_exact,
 					active_pruning_condition,
 					active_warm_start,
+					active_lagrangian_cuts,
 					export_models
 				);
 				});

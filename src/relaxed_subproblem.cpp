@@ -5,6 +5,7 @@
 // reasoning behind rebuilding from scratch on every solve() call.
 // -----------------------------------------------------------------------
 #include "../include/relaxed_subproblem.h"
+#include "../include/lagrangian.h"
 
 #include <iostream>
 #include <stdexcept>
@@ -297,6 +298,46 @@ double RelaxedSubproblem::last_objective_value() const {
     return last_objective_value_;
 }
 
+bool RelaxedSubproblem::compute_lagrangian_cut(const std::vector<std::vector<double>>& x_solution,
+    LagrangianMasterCut& out) const {
+    out = LagrangianMasterCut();
+    const int nN = instance_.nN;
+    const int nR = instance_.nR;
+    const int nH = instance_.nH;
+
+    lagrangian::Model m;
+    m.movable.assign(nN, {});
+    m.base_load.assign(nN, std::vector<double>(nH, 0.0));
+    for (int i = 0; i < nN; ++i) {
+        m.agents.push_back(i);
+        for (int r = 0; r < nR; ++r) {
+            if (x_solution[i][r] > 0.5) {
+                m.movable[i].push_back(r);
+                for (int h = 0; h < nH; ++h) m.base_load[i][h] += instance_.q[i][h][r];
+            }
+        }
+    }
+
+    const lagrangian::Result res = lagrangian::solve_dual(instance_, m);
+    if (!res.feasible || !res.any_positive) {
+        return false;
+    }
+
+    out.slope.assign(nN, std::vector<double>(nR, 0.0));
+    double sum_lambda_Q = 0.0;
+    for (int i = 0; i < nN; ++i) {
+        for (int h = 0; h < nH; ++h) sum_lambda_Q += res.lambda[i][h] * instance_.Q[i][h];
+        for (int r = 0; r < nR; ++r) {
+            double coef = res.best_gain[i][r];
+            for (int h = 0; h < nH; ++h) coef += res.lambda[i][h] * instance_.q[i][h][r];
+            out.slope[i][r] = rho_ * coef;
+        }
+    }
+    out.intercept = -rho_ * sum_lambda_Q - lagrangian_slack;
+    out.valid = true;
+    return true;
+}
+
 void RelaxedSubproblem::export_model(const std::string& filename) {
     if (!solved_at_least_once_) {
         throw std::logic_error("RelaxedSubproblem::export_model called before solve().");
@@ -305,4 +346,40 @@ void RelaxedSubproblem::export_model(const std::string& filename) {
         return;   // nothing was extracted for the most recent build -- see build()
     }
     cplex_.exportModel(filename.c_str());
+}
+
+bool RelaxedSubproblem::compute_lagrangian_scenario_cut(const std::vector<std::vector<double>>& x,
+    const std::vector<int>& gamma, LagrangianScenarioCut& out) const {
+    out = LagrangianScenarioCut();
+    const int nN = instance_.nN, nR = instance_.nR, nH = instance_.nH;
+
+    lagrangian::Model m;
+    m.movable.assign(nN, {});
+    m.base_load.assign(nN, std::vector<double>(nH, 0.0));
+    for (int i = 0; i < nN; ++i) {
+        m.agents.push_back(i);
+        for (int r = 0; r < nR; ++r)
+            if (x[i][r] > 0.5 && gamma[r] == 1) {
+                m.movable[i].push_back(r);
+                for (int h = 0; h < nH; ++h) m.base_load[i][h] += instance_.q[i][h][r];
+            }
+    }
+    const lagrangian::Result res = lagrangian::solve_dual(instance_, m);
+    if (!res.feasible || !res.any_positive) return false;
+
+    out.slope.assign(nN, std::vector<double>(nR, 0.0));
+    double sum_lambda_Q = 0.0;
+    for (int i = 0; i < nN; ++i) {
+        for (int h = 0; h < nH; ++h) sum_lambda_Q += res.lambda[i][h] * instance_.Q[i][h];
+        for (int r = 0; r < nR; ++r) {
+            if (gamma[r] != 1) continue;                 // gamma_r x_ir = 0 -> no term
+            double coef = res.best_gain[i][r];
+            for (int h = 0; h < nH; ++h) coef += res.lambda[i][h] * instance_.q[i][h][r];
+            out.slope[i][r] = coef;
+        }
+    }
+    out.intercept = -sum_lambda_Q - lagrangian_slack;
+    out.prob = 1.0;
+    for (int r = 0; r < nR; ++r) out.prob *= gamma[r] ? instance_.p[r] : 1.0 - instance_.p[r];
+    return true;
 }

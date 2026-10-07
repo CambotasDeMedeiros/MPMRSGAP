@@ -16,18 +16,22 @@
 #include "../include/classic_lbbd_results_export.h"
 #include "../include/decomposition_stats.h"
 #include "../include/decomposition_stats_export.h"
+#include "../include/lagrangian.h"
 #include <filesystem>
 
 #include <chrono>
 #include <cmath>
 #include <random>
 #include <iostream>
+#include <algorithm>
+#include <cctype>
+#include <string>
 #include <limits>
 #include <utility>
 
 namespace {
 
-    std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start) {
+    std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts) {
         std::string short_name = name;
         if (active_pruning_condition) {
             short_name += "-P";
@@ -41,6 +45,7 @@ namespace {
         else {
             short_name += "-CS";
         }
+        if (active_lagrangian_cuts) short_name += "-L";   // keep Lagrangian runs from overwriting the plain ones
         std::transform(short_name.begin(), short_name.end(), short_name.begin(),
             [](unsigned char c) { return std::tolower(c); });
         return short_name;
@@ -130,7 +135,7 @@ namespace {
 // MIP solves (see classic_lbbd_solver.h / classic_lbbd_subproblem.h).
 // -----------------------------------------------------------------------
 int run_classic_lbbd(const std::string& instance_name, const double time_limit_seconds,
-    const bool active_pruning_condition, const bool active_warm_start,
+    const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts,
     const bool export_models, RunResult* out_result) {
 
     std::filesystem::create_directories("output");
@@ -145,14 +150,14 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         };
 
     RunResult result;
-    result.solver_name = make_short_name("classic_lbbd", active_pruning_condition, active_warm_start);
+    result.solver_name = make_short_name("classic_lbbd", active_pruning_condition, active_warm_start, active_lagrangian_cuts);
     int iteration = 0;
 
     // --- Optional effort statistics (switch: collect_decomposition_stats, set in main.cpp).
     DecompositionStats stats;
     stats.is_classic = true;
     DecompositionStats* stats_ptr = collect_decomposition_stats ? &stats : nullptr;
-    const std::string config_tag = make_short_name("", active_pruning_condition, active_warm_start).substr(1);
+    const std::string config_tag = make_short_name("", active_pruning_condition, active_warm_start, active_lagrangian_cuts).substr(1);
 
     std::vector<std::vector<double>> best_x;
     double best_recourse_cost = 0.0;
@@ -173,6 +178,17 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr, stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
         if (stats_ptr) stats.pruning.relaxed_solves.add();
         return relaxed.solve(x);
+        };
+    // Lagrangian cut for the master from the relaxed (all-ones) problem at x. Valid for every x,
+    // so it is purely additive: a pruned x* still gets its no-good cut as before.
+    auto add_lagrangian_cut_to_master = [&](const std::vector<std::vector<double>>& x) {
+        if (!active_lagrangian_cuts) return;
+        decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr, stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
+        LagrangianMasterCut lcut;
+        if (relaxed.compute_lagrangian_cut(x, lcut)) {
+            master.add_lagrangian_cut(lcut.slope, lcut.intercept);
+            if (stats_ptr) stats.master.lagrangian_cuts.add();
+        }
         };
 
     if (active_warm_start) {
@@ -233,7 +249,6 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         }
 
         const MasterSolution* sol = &master.get_solution();
-        master.add_mip_start(sol->x);
 
         master.UB = std::min(master.UB, sol->objective_value);
         master.converged = (master.UB - master.LB <= gap_tolerance);
@@ -280,6 +295,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 ? -std::numeric_limits<double>::infinity()
                 : (sol->objective_value - Q_hat);
             const bool dominated = !relaxed_infeasible && (x_upper_bound < master.LB - gap_tolerance);
+            if (!relaxed_infeasible) add_lagrangian_cut_to_master(sol->x);
 
             if (export_models) {
                 relaxed.export_model("output/classic_lbbd_relaxed_round_" + std::to_string(iteration)
@@ -306,7 +322,6 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             }
 
             sol = &master.get_solution();
-            master.add_mip_start(sol->x);
             master.UB = std::min(master.UB, sol->objective_value);
             master.converged = (master.UB - master.LB <= gap_tolerance);
             std::cout
@@ -343,6 +358,9 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             break;
         }
 
+        // With pruning on, the Lagrangian cut was already added in the pruning loop.
+        if (!active_pruning_condition) add_lagrangian_cut_to_master(sol->x);
+
         // --- Evaluate the master's current x* via the CLASSIC LBBD: one
         // monolithic, independent subproblem per level-0 branch, solved
         // in parallel, instead of TreeSolver's nested sweep. ---
@@ -378,6 +396,19 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         }
 
         const double recourse_cost = cl_result.recourse_cost;
+
+        // --- DEBUG: validate the master Lagrangian cut against the exact Q(x*)
+        if (active_lagrangian_cuts) {
+            LagrangianMasterCut lc;
+            if (relaxed.compute_lagrangian_cut(sol->x, lc)) {
+                double v = lc.intercept;
+                for (int i = 0; i < inst.nN; ++i)
+                    for (int r = 0; r < inst.nR; ++r)
+                        if (sol->x[i][r] > 0.5) v += lc.slope[i][r];
+                if (v > recourse_cost + 1e-6)
+                    std::cerr << "LAGRANGIAN CUT INVALID: " << v << " > Q = " << recourse_cost << "\n";
+            }
+        }
 
         const double candidate_lb = sol->objective_value - recourse_cost;
         if (candidate_lb > master.LB) {

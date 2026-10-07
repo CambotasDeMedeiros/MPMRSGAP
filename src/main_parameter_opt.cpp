@@ -1022,13 +1022,6 @@
 //
 //int main() {
 //
-//    std::vector<std::string> instance_types = {
-//        "benchmark_2_05_3-",
-//        "benchmark_2_08_3-",
-//        "benchmark_2_11_3-",
-//        "benchmark_3_08_3-",
-//    };
-//
 //    const bool report_decomposition_stats = true;
 //    const double time_limit_seconds_heuristic = 60 * 10;
 //    const int requested_threads = 0;
@@ -1060,40 +1053,17 @@
 //            "inst_04_02_10_03_Mixed-3",
 //            "inst_04_02_10_03_Mixed-4",
 //            "inst_04_02_10_03_Mixed-5",
-//            "inst_06_03_15_03_Mixed-1",
-//            "inst_06_03_15_03_Mixed-2",
-//            "inst_06_03_15_03_Mixed-3",
-//            "inst_06_03_15_03_Mixed-4",
-//            "inst_06_03_15_03_Mixed-5",
 //        };
 //        // Held-out validation instances: disjoint from BOTH the tuning and the
 //        // test instances (adjust to files that exist; missing ones are skipped).
 //        // Include sizes close to your test instances to check that the tuned
 //        // parameters transfer. Leave empty to skip validation.
-//        topt.validation_instances = {
-//            "inst_04_02_10_03_Mixed-6",
-//            "inst_04_02_10_03_Mixed-7",
-//            "inst_06_03_15_03_Mixed-6",
-//            "inst_06_03_15_03_Mixed-7",
-//        };
+//        topt.validation_instances = {};
 //
 //        const HeuristicRunnerParams tuned = tuning::tune_heuristic_parameters(topt);
 //        heuristic_params = topt.validation_instances.empty()
 //            ? tuned
 //            : tuning::validate_and_select(topt, HeuristicRunnerParams(), tuned);
-//    }
-//
-//    for (const std::string& type : instance_types) {
-//        for (int i = 1; i <= 5; ++i) {
-//            const std::string full_name = type + std::to_string(i);
-//            std::cout << "\n\n=== Instance: " << full_name << " ===\n";
-//            try {
-//                run_heuristic(full_name, heuristic_params, time_limit_seconds_heuristic);
-//            }
-//            catch (const std::exception& e) {
-//                std::cerr << "Heuristic failed for " << full_name << ": " << e.what() << "\n";
-//            }
-//        }
 //    }
 //
 //    return 0;

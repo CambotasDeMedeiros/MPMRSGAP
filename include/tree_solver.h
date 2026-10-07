@@ -385,6 +385,10 @@ public:
     // no timer is started and nothing is counted. The object must outlive solve().
     void set_stats(DecompositionStats* stats) { stats_ = stats; }
 
+    // Opt-in (off by default): before a node is solved, add to it one Lagrangian cut per child theta
+    // (see add_lagrangian_cuts_for_children() in tree_solver.cpp). Must be set before solve().
+    void set_lagrangian_cuts(bool value) { use_lagrangian_cuts_ = value; }
+
 private:
     // agent -> job indices reassigned into that agent by some ancestor
     // subproblem's w* (accumulated along a root-to-node path).
@@ -401,6 +405,9 @@ private:
     int last_subproblem_level_ = -1;   // == tree_.levels().size() - 1 (every period gets a subproblem)
     bool verbose_ = false;
     bool release_converged_environments_ = true;
+
+    std::vector<double> prod_after_;   // prod_after_[L] = product of p_r over jobs revealed strictly after level L
+    void compute_prod_after();
 
     // --- Optional trivial-path aggregation (see class comment) ---------
     bool aggregate_trivial_paths_ = false;
@@ -539,6 +546,9 @@ private:
     int num_children_of(int node_index) const;
 
     DecompositionStats* stats_ = nullptr;
+
+    bool use_lagrangian_cuts_ = false;
+    void add_lagrangian_cuts_for_children(int node_index, int level_index, Subproblem& sp);
     std::optional<std::chrono::steady_clock::time_point> deadline_;
     std::atomic<bool> timed_out_{ false };
 

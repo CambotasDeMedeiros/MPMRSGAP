@@ -167,6 +167,23 @@ public:
     // last_solution_ (throws otherwise).
     void add_no_good_cut();
 
+    // Adds a LAGRANGIAN cut for child t's theta (see lagrangian.h / tree_solver.cpp):
+    //   theta_t >= rho_hat * [ base_constant
+    //                          + sum_{i,h} lambda_i^h * usage(inbound_jobs_[i])         (exogenous, kept in sync)
+    //                          + sum_{(k,i,r) own w} sum_h lambda_i^h q_ir^h w_kir ]    (this node's own pushes)
+    // base_constant = sum_{i,h} lambda_i^h (D_i^h - Q_i^h) + sum_{movable (i,r)} best_gain[i][r].
+    // lambda is dense [agent][h], zero for agents outside the child's relaxed model.
+    // Its right-hand side is re-evaluated by update_inbound_jobs(). No-op on a trivial node.
+    void add_lagrangian_cut(int t, double rho_hat, const std::vector<std::vector<double>>& lambda,
+        double base_constant);
+
+    // "Already tried to build the Lagrangian cut for child t" bookkeeping (so it is built once).
+    bool lagrangian_cut_attempted(int t) const;
+
+    void mark_lagrangian_cut_attempted(int t);
+
+    int num_lagrangian_cuts() const { return static_cast<int>(lagrangian_cuts_.size()); }
+
     // Re-optimizes the current model. Returns true if an
     // optimal/feasible solution was found.
     bool solve();
@@ -260,6 +277,18 @@ private:
 
     IloRangeArray cuts_;
     std::vector<CutSubproblemInfo> cut_info_;
+
+    // Lagrangian cuts (kept apart from cut_info_, which describes integer/no-good cuts only).
+    struct LagrangianCutRecord {
+        IloRange cut;
+        double rho_hat;
+        std::vector<std::vector<double>> lambda;   // [agent][h]
+        double base_constant;
+    };
+    std::vector<LagrangianCutRecord> lagrangian_cuts_;
+    std::vector<char> lagrangian_attempted_;       // per child
+    // rho_hat * (base_constant + sum lambda * usage(current inbound_jobs_)) - slack
+    double lagrangian_rhs(const LagrangianCutRecord& rec) const;
 
     int num_cuts_ = 0;
     bool built_ = false;

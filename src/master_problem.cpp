@@ -6,6 +6,8 @@
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
+#include <algorithm>
+#include <cmath>
 
 MasterProblem::MasterProblem(const Instance& instance)
     : instance_(instance),
@@ -239,6 +241,10 @@ IloNumVar MasterProblem::get_or_create_theta(int k) {
         objective_bound_.setLinearCoef(theta_k, -1.0);
     }
 
+
+    for (LagrangianRow& rec : lagrangian_cuts_) rec.cut.setLinearCoef(theta_k, rec.theta_coef);
+
+    if (scenario_link_created_) scenario_link_.setLinearCoef(theta_k, 1.0);
     return theta_k;
 }
 
@@ -398,4 +404,60 @@ void MasterProblem::export_model(const std::string& filename) {
         throw std::logic_error("MasterProblem::export_model called before build().");
     }
     cplex_.exportModel(filename.c_str());
+}
+
+void MasterProblem::add_lagrangian_cut(const std::vector<std::vector<double>>& slope, double intercept) {
+    if (!built_) throw std::logic_error("MasterProblem::add_lagrangian_cut called before build().");
+    if (theta_.empty()) get_or_create_theta(0);   // the cut needs at least one theta
+
+    double mag = std::abs(intercept);
+    for (const auto& row : slope) for (double s : row) mag = std::max(mag, std::abs(s));
+    if (mag <= 0.0) return;
+    const double scale = std::min(1.0 / mag, 1e6);   // rho can be ~1e-8: keep the row numerically visible
+
+    IloExpr expr(env_);
+    for (const auto& [k, th] : theta_) expr += scale * th;
+    for (int i = 0; i < instance_.nN; ++i)
+        for (int r = 0; r < instance_.nR; ++r)
+            if (slope[i][r] != 0.0) expr -= (scale * slope[i][r]) * x_[i][r];   // NOT the EPS filter
+
+    IloRange cut(env_, scale * intercept, expr, IloInfinity,
+        ("lagr_" + std::to_string(lagrangian_cuts_.size())).c_str());
+    expr.end();
+    model_.add(cut);
+    lagrangian_cuts_.push_back({ cut, scale });
+    ++num_cuts_;
+}
+
+void MasterProblem::add_lagrangian_scenario_cut(const std::vector<int>& gamma,
+    const std::vector<std::vector<double>>& slope, double intercept, double prob) {
+    if (!built_) throw std::logic_error("add_lagrangian_scenario_cut before build().");
+    if (theta_.empty()) get_or_create_theta(0);
+
+    if (!scenario_link_created_) {
+        IloExpr l(env_);
+        for (const auto& [k, th] : theta_) l += th;
+        scenario_link_ = IloRange(env_, 0.0, l, IloInfinity, "scenario_link");
+        l.end();
+        model_.add(scenario_link_);
+        scenario_link_created_ = true;
+    }
+
+    auto it = scenario_phi_.find(gamma);
+    if (it == scenario_phi_.end()) {
+        IloNumVar phi(env_, 0.0, IloInfinity);
+        model_.add(phi);
+        scenario_link_.setLinearCoef(phi, -prob);        // only once per distinct gamma
+        it = scenario_phi_.emplace(gamma, phi).first;
+    }
+
+    IloExpr e(env_);
+    e += it->second;
+    for (int i = 0; i < instance_.nN; ++i)
+        for (int r = 0; r < instance_.nR; ++r)
+            if (slope[i][r] != 0.0) e -= slope[i][r] * x_[i][r];
+    IloRange cut(env_, intercept, e, IloInfinity);
+    e.end();
+    model_.add(cut);
+    ++num_cuts_;
 }

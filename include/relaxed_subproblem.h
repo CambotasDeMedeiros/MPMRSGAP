@@ -100,6 +100,18 @@ struct RelaxedSubproblemSolution {
     std::vector<std::vector<std::vector<double>>> w;
 };
 
+struct LagrangianMasterCut {
+    bool valid = false;
+    std::vector<std::vector<double>> slope;   // [agent][job]
+    double intercept = 0.0;
+};
+
+struct LagrangianScenarioCut {
+    std::vector<std::vector<double>> slope;   // [agent][job], UNweighted
+    double intercept = 0.0;
+    double prob = 0.0;                        // P(gamma)
+};
+
 class RelaxedSubproblem {
 public:
     explicit RelaxedSubproblem(const Instance& instance);
@@ -154,6 +166,12 @@ public:
     // solve() has never been called, or the last build had no real
     // decision variables at all (nothing was ever extracted for CPLEX).
     void export_model(const std::string& filename);
+
+    bool compute_lagrangian_cut(const std::vector<std::vector<double>>& x_solution,
+        LagrangianMasterCut& out) const;
+
+    bool compute_lagrangian_scenario_cut(const std::vector<std::vector<double>>& x,
+        const std::vector<int>& gamma, LagrangianScenarioCut& out) const;
 
 private:
     const Instance& instance_;

@@ -57,5 +57,6 @@ int run_nested_lbbd(const std::string& instance_name,
     const double time_limit_seconds = 0.0,
     const bool active_pruning_condition = true,
     const bool active_warm_start = true,
+    const bool active_lagrangian_cuts = true,
     const bool export_models = false,
     RunResult* out_result = nullptr);
