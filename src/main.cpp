@@ -81,7 +81,7 @@ static int env_int(const char* name) {
 #endif
 }
 
-std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start) {
+std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts) {
 	std::string short_name = name;
 	if (active_pruning_condition) {
 		short_name += "-P";
@@ -95,9 +95,9 @@ std::string make_short_name(const std::string name, const bool active_pruning_co
 	else {
 		short_name += "-CS";
 	}
-
+	if (active_lagrangian_cuts) short_name += "-L";   // keep Lagrangian runs from overwriting the plain ones
 	std::transform(short_name.begin(), short_name.end(), short_name.begin(),
-		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		[](unsigned char c) { return std::tolower(c); });
 	return short_name;
 }
 
@@ -239,7 +239,7 @@ int main(int argc, char** argv) {
 	// The Classic LBBD branch subproblems are monolithic MIPs without thetas, so they have
 	// nothing to cut. Result files/stats get the suffix "-l" (e.g. nlbbd-p-ws-l).
 	// Default: true.
-	const bool active_lagrangian_cuts = false;
+	const bool active_lagrangian_cuts = true;
 
 	// report_decomposition_stats: When true, NLBBD and Classic LBBD collect effort
 	// statistics (master solves/cuts, relaxed-subproblem pruning, scenario-tree nodes,
@@ -308,8 +308,8 @@ int main(int argc, char** argv) {
 	// (-P / -NP: pruning on/off, -WS / -CS: warm start / cold start; same rule the
 	// runners store in the JSON output as "short_name".)
 
-	std::string short_name_nllbd = make_short_name("NLBBD", active_pruning_condition, active_warm_start);
-	std::string short_name_lbbd = make_short_name("LBBD", active_pruning_condition, active_warm_start);
+	std::string short_name_nllbd = make_short_name("NLBBD", active_pruning_condition, active_warm_start, active_lagrangian_cuts);
+	std::string short_name_lbbd = make_short_name("LBBD", active_pruning_condition, active_warm_start, active_lagrangian_cuts);
 
 	// Runs one method, printing its label and catching any exception so a
 	// failure never stops the remaining methods/instances.
@@ -343,31 +343,51 @@ int main(int argc, char** argv) {
 
 		case 1:
 			//Phase 1 : LBBD - P - WS, LBBD - P - CS, LBBD - NP - WS, LBBD - NP - CS, NLBBD - P - WS, NLBBD - P - CS, NLBBD - NP - WS, NLBBD - NP - CS(identify the best configuration for each method)
+			bool lagrangian_cuts = false;
 			for (bool pruning : { true, false }) {
 				for (bool warm_start : { true, false }) {
-					attempt(make_short_name("LBBD", pruning, warm_start), full_name, [&] {
+					attempt(make_short_name("LBBD", pruning, warm_start, lagrangian_cuts), full_name, [&] {
 						run_classic_lbbd(
 							full_name,
 							time_limit_seconds_exact,
 							pruning,
 							warm_start,
-							active_lagrangian_cuts,
+							lagrangian_cuts,
 							export_models
 						);
 						});
-					attempt(make_short_name("NLBBD", pruning, warm_start), full_name, [&] {
+					attempt(make_short_name("NLBBD", pruning, warm_start, lagrangian_cuts), full_name, [&] {
 						run_nested_lbbd(
 							full_name,
 							time_limit_seconds_exact,
 							pruning,
 							warm_start,
-							active_lagrangian_cuts,
+							lagrangian_cuts,
 							export_models
 						);
 						});
-					return 0;  // Only run the first configuration for now (to avoid long runtimes during testing)
 				}
 			}
+			attempt(make_short_name("LBBD", active_pruning_condition, active_warm_start, active_lagrangian_cuts), full_name, [&] {
+				run_classic_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					active_pruning_condition,
+					active_warm_start,
+					active_lagrangian_cuts,
+					export_models
+				);
+				});
+			attempt(make_short_name("NLBBD", active_pruning_condition, active_warm_start, active_lagrangian_cuts), full_name, [&] {
+				run_nested_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					active_pruning_condition,
+					active_warm_start,
+					active_lagrangian_cuts,
+					export_models
+				);
+				});
 			break;
 
 		case 2:
