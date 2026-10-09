@@ -188,6 +188,12 @@ public:
     void add_lagrangian_scenario_cut(const std::vector<int>& gamma,
         const std::vector<std::vector<double>>& slope, double intercept, double prob);
 
+    // Adds ONE set of DISJOINT events (e.g. one partition of the costly realizations of gamma, see
+    // lagrangian::cost_events): a fresh phi_e >= 0 per event with phi_e >= intercept_e + slope_e * x,
+    // and one new row  sum_k theta_k >= sum_e prob_e * phi_e. Valid because the events are disjoint;
+    // events of different calls are NOT assumed disjoint, hence a separate row (and fresh phi's) per call.
+    void add_lagrangian_event_cuts(const std::vector<LagrangianEvent>& events);
+
 private:
     const Instance& instance_;
 
@@ -230,6 +236,7 @@ private:
     IloRange scenario_link_;
     bool scenario_link_created_ = false;
     std::map<std::vector<int>, IloNumVar> scenario_phi_;   // one phi per distinct gamma
+    std::vector<IloRange> event_links_;                    // one link row per add_lagrangian_event_cuts call
 
     void extract_solution();
 

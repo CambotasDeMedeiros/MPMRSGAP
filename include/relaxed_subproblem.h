@@ -81,6 +81,7 @@
 
 #include "../include/read_instance.h"
 #include "../include/constants.h"
+#include "../include/cut_types.h"
 
 #include <ilcplex/ilocplex.h>
 #include <limits>
@@ -172,6 +173,16 @@ public:
 
     bool compute_lagrangian_scenario_cut(const std::vector<std::vector<double>>& x,
         const std::vector<int>& gamma, LagrangianScenarioCut& out) const;
+
+    // Master cuts when part of the uncertainty is still unknown: gamma of known_jobs is taken from
+    // known_gamma (size nR); the other jobs are covered by lagrangian::cost_events, i.e. one cut per
+    // event of realizations that lead to reassignment cost (see lagrangian.h). prob already includes
+    // the probability of the known part. The returned events are disjoint, so they may be summed in
+    // ONE master link row (MasterProblem::add_lagrangian_event_cuts). known_jobs empty = nothing known
+    // (relaxed/pruning master cut).
+    bool compute_lagrangian_event_cuts(const std::vector<std::vector<double>>& x,
+        const std::vector<int>& known_jobs, const std::vector<int>& known_gamma,
+        std::vector<LagrangianEvent>& out) const;
 
 private:
     const Instance& instance_;

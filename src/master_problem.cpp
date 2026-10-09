@@ -245,6 +245,7 @@ IloNumVar MasterProblem::get_or_create_theta(int k) {
     for (LagrangianRow& rec : lagrangian_cuts_) rec.cut.setLinearCoef(theta_k, rec.theta_coef);
 
     if (scenario_link_created_) scenario_link_.setLinearCoef(theta_k, 1.0);
+    for (IloRange& link : event_links_) link.setLinearCoef(theta_k, 1.0);
     return theta_k;
 }
 
@@ -460,4 +461,33 @@ void MasterProblem::add_lagrangian_scenario_cut(const std::vector<int>& gamma,
     e.end();
     model_.add(cut);
     ++num_cuts_;
+}
+void MasterProblem::add_lagrangian_event_cuts(const std::vector<LagrangianEvent>& events) {
+    if (!built_) throw std::logic_error("add_lagrangian_event_cuts before build().");
+    if (events.empty()) return;
+    if (theta_.empty()) get_or_create_theta(0);
+
+    IloExpr link(env_);
+    for (const auto& [k, th] : theta_) link += th;
+
+    for (const LagrangianEvent& ev : events) {
+        IloNumVar phi(env_, 0.0, IloInfinity);
+        model_.add(phi);
+        link -= ev.prob * phi;
+
+        IloExpr e(env_);
+        e += phi;
+        for (int i = 0; i < instance_.nN; ++i)
+            for (int r = 0; r < instance_.nR; ++r)
+                if (ev.slope[i][r] != 0.0) e -= ev.slope[i][r] * x_[i][r];
+        IloRange cut(env_, ev.intercept, e, IloInfinity);
+        e.end();
+        model_.add(cut);
+        ++num_cuts_;
+    }
+
+    IloRange row(env_, 0.0, link, IloInfinity, ("event_link_" + std::to_string(event_links_.size())).c_str());
+    link.end();
+    model_.add(row);
+    event_links_.push_back(row);
 }

@@ -57,3 +57,11 @@ struct CutMasterInfo {
     double objective_value = 0.0;                  // child objective Q used to build the cut
     std::vector<std::vector<double>> x_solution;   // the decision matrix (x or w) this cut was derived from
 };
+// One Lagrangian "event" cut for the master: phi_e >= intercept + sum slope[i][r] * x_ir, phi_e >= 0,
+// where the event has probability prob and phi_e bounds the full-information recourse cost of its
+// minimal realization. See MasterProblem::add_lagrangian_event_cuts.
+struct LagrangianEvent {
+    std::vector<std::vector<double>> slope;   // [agent][job], UNweighted
+    double intercept = 0.0;
+    double prob = 0.0;
+};

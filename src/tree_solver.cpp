@@ -283,13 +283,9 @@ void TreeSolver::add_lagrangian_cuts_for_children(int node_index, int level_inde
     const int nN = instance_.nN;
     const int nH = instance_.nH;
 
-    // prod_after[L] = product of p_r over every job revealed at a level strictly after L.
-    // std::vector<double> prod_after(num_levels, 1.0);
-    // for (int L = num_levels - 2; L >= 0; --L) {
-    //     double p = 1.0;
-    //     for (int r : levels[L + 1].jobs) p *= instance_.p[r];
-    //     prod_after[L] = prod_after[L + 1] * p;
-    // }
+    std::vector<int> owner(instance_.nR, -1);
+    for (const LevelInfo& lvl : levels)
+        for (std::size_t k = 0; k < lvl.jobs.size(); ++k) owner[lvl.jobs[k]] = lvl.job_owner[k];
 
     const auto& inbound = sp.inbound_jobs();
 
@@ -302,51 +298,75 @@ void TreeSolver::add_lagrangian_cuts_for_children(int node_index, int level_inde
 
         const ScenarioNode& cn = tree_.nodes()[child];
         const int L = cn.level_index;
+        const LevelInfo& lvlL = levels[L];
 
-        lagrangian::Model model;
-        model.movable.assign(nN, {});
-        model.base_load.assign(nN, std::vector<double>(nH, 0.0));
-        std::vector<std::vector<double>> demand(nN, std::vector<double>(nH, 0.0));   // realized own demand, no inbound
+        std::vector<int> agents;
+        for (int li = L; li < num_levels; ++li)
+            for (int a : levels[li].agents) agents.push_back(a);
 
-        for (int li = L; li < num_levels; ++li) {
-            const LevelInfo& lvl = levels[li];
-            for (int a : lvl.agents) model.agents.push_back(a);
-            for (std::size_t k = 0; k < lvl.jobs.size(); ++k) {
-                if (li == L && cn.gamma[k] == 0) continue;   // did not materialize at c
-                const int r = lvl.jobs[k];
-                const int owner = lvl.job_owner[k];
-                model.movable[owner].push_back(r);
-                for (int h = 0; h < nH; ++h) demand[owner][h] += instance_.q[owner][h][r];
-            }
+        // Known part: realized demand at level L (child's gamma) + exogenous inbound from ancestors.
+        std::vector<std::vector<double>> known_load(nN, std::vector<double>(nH, 0.0));
+        for (std::size_t k = 0; k < lvlL.jobs.size(); ++k) {
+            if (cn.gamma[k] == 0) continue;
+            const int r = lvlL.jobs[k], o = lvlL.job_owner[k];
+            for (int h = 0; h < nH; ++h) known_load[o][h] += instance_.q[o][h][r];
         }
-        for (int a : model.agents) {
-            for (int h = 0; h < nH; ++h) model.base_load[a][h] = demand[a][h];
+        std::vector<std::vector<double>> inbound_load(nN, std::vector<double>(nH, 0.0));
+        for (int a : agents) {
             auto it = inbound.find(a);
-            if (it != inbound.end()) {
-                for (int r : it->second)
-                    for (int h = 0; h < nH; ++h) model.base_load[a][h] += instance_.q[a][h][r];
+            if (it == inbound.end()) continue;
+            for (int r : it->second)
+                for (int h = 0; h < nH; ++h) inbound_load[a][h] += instance_.q[a][h][r];
+        }
+        std::vector<std::vector<double>> fixed_load = known_load;
+        for (int a = 0; a < nN; ++a)
+            for (int h = 0; h < nH; ++h) fixed_load[a][h] += inbound_load[a][h];
+
+        // Unknown part: every job revealed strictly after level L. Cuts only for the events of their
+        // gamma that lead to reassignment cost (an agent over-assigned); all other realizations cost 0.
+        std::vector<int> unknown;
+        for (int li = L + 1; li < num_levels; ++li)
+            for (int r : levels[li].jobs) unknown.push_back(r);
+
+        const std::vector<lagrangian::Event> reals =
+            lagrangian::cost_events(instance_, owner, fixed_load, unknown);
+
+        for (const lagrangian::Event& rz : reals) {
+            lagrangian::Model model;
+            model.agents = agents;
+            model.movable.assign(nN, {});
+            std::vector<std::vector<double>> demand = known_load;   // realized own demand, no inbound
+            for (std::size_t k = 0; k < lvlL.jobs.size(); ++k)
+                if (cn.gamma[k] == 1) model.movable[lvlL.job_owner[k]].push_back(lvlL.jobs[k]);
+            for (std::size_t u = 0; u < unknown.size(); ++u) {
+                if (rz.gamma[u] == 0) continue;
+                const int r = unknown[u], o = owner[r];
+                model.movable[o].push_back(r);
+                for (int h = 0; h < nH; ++h) demand[o][h] += instance_.q[o][h][r];
             }
-        }
+            model.base_load.assign(nN, std::vector<double>(nH, 0.0));
+            for (int a : agents)
+                for (int h = 0; h < nH; ++h) model.base_load[a][h] = demand[a][h] + inbound_load[a][h];
 
-        const lagrangian::Result res = lagrangian::solve_dual(instance_, model);
-        if (!res.feasible || !res.any_positive) {
-            continue;
-        }
-
-        // The inbound part of base_load is NOT in base_constant: Subproblem adds it itself
-        // (and refreshes it whenever its inbound_jobs_ change).
-        double base_constant = 0.0;
-        for (int a : model.agents) {
-            for (int h = 0; h < nH; ++h) {
-                base_constant += res.lambda[a][h] * (demand[a][h] - instance_.Q[a][h]);
+            const lagrangian::Result res = lagrangian::solve_dual(instance_, model);
+            if (!res.feasible || !res.any_positive) {
+                continue;
             }
-            for (int r : model.movable[a]) base_constant += res.best_gain[a][r];
-        }
 
-        //const double rho_hat = tree_.path_probability(child) * prod_after[L];
-        const double rho_hat = tree_.path_probability(child) * prod_after_[L];
-        sp.add_lagrangian_cut(t, rho_hat, res.lambda, base_constant);
-        if (stats_) stats_->level(level_index).lagrangian_cuts.add();
+            // The inbound part of base_load is NOT in base_constant: Subproblem adds it itself
+            // (and refreshes it whenever its inbound_jobs_ change).
+            double base_constant = 0.0;
+            for (int a : model.agents) {
+                for (int h = 0; h < nH; ++h) {
+                    base_constant += res.lambda[a][h] * (demand[a][h] - instance_.Q[a][h]);
+                }
+                for (int r : model.movable[a]) base_constant += res.best_gain[a][r];
+            }
+
+            const double rho_hat = tree_.path_probability(child) * rz.prob;
+            sp.add_lagrangian_cut(t, rho_hat, res.lambda, base_constant);
+            if (stats_) stats_->level(level_index).lagrangian_cuts.add();
+        }
     }
 }
 
@@ -715,7 +735,16 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
     // change get_solution()/LB/UB out from under this call) between
     // when the caller built `tree` from master's x and this call --
     // see the doc comment on TreeSolver::solve() in tree_solver.h.
-    const double master_objective = master.get_solution().objective_value;
+    
+    // f(x*) only: the master's objective also contains -sum(theta), which the
+    // Lagrangian cuts now keep > 0, so using it here would double count recourse.
+    double master_objective = 0.0;
+    {
+        const auto& x = tree_.x();
+        for (int i = 0; i < instance_.nN; ++i)
+            for (int r = 0; r < instance_.nR; ++r)
+                if (x[i][r] > 0.5) master_objective += instance_.a[i][r];
+    }
     const double master_lb = master.LB;
     const double master_ub = master.UB;
 

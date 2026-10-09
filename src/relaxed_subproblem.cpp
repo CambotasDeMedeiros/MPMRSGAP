@@ -383,3 +383,36 @@ bool RelaxedSubproblem::compute_lagrangian_scenario_cut(const std::vector<std::v
     for (int r = 0; r < nR; ++r) out.prob *= gamma[r] ? instance_.p[r] : 1.0 - instance_.p[r];
     return true;
 }
+bool RelaxedSubproblem::compute_lagrangian_event_cuts(const std::vector<std::vector<double>>& x,
+    const std::vector<int>& known_jobs, const std::vector<int>& known_gamma,
+    std::vector<LagrangianEvent>& out) const {
+    out.clear();
+    const int nN = instance_.nN, nR = instance_.nR, nH = instance_.nH;
+
+    std::vector<int> owner(nR, -1);
+    for (int i = 0; i < nN; ++i)
+        for (int r = 0; r < nR; ++r)
+            if (x[i][r] > 0.5) owner[r] = i;
+
+    std::vector<char> is_known(nR, 0);
+    std::vector<std::vector<double>> fixed_load(nN, std::vector<double>(nH, 0.0));
+    double known_prob = 1.0;
+    for (int r : known_jobs) {
+        is_known[r] = 1;
+        known_prob *= known_gamma[r] ? instance_.p[r] : 1.0 - instance_.p[r];
+        if (known_gamma[r] == 1 && owner[r] >= 0)
+            for (int h = 0; h < nH; ++h) fixed_load[owner[r]][h] += instance_.q[owner[r]][h][r];
+    }
+    std::vector<int> unknown;
+    for (int r = 0; r < nR; ++r) if (!is_known[r]) unknown.push_back(r);
+
+    for (const lagrangian::Event& ev : lagrangian::cost_events(instance_, owner, fixed_load, unknown)) {
+        std::vector<int> gamma_full = known_gamma;
+        for (std::size_t u = 0; u < unknown.size(); ++u) gamma_full[unknown[u]] = ev.gamma[u];   // free jobs = 0
+        LagrangianScenarioCut sc;
+        if (compute_lagrangian_scenario_cut(x, gamma_full, sc)) {
+            out.push_back({ std::move(sc.slope), sc.intercept, known_prob * ev.prob });
+        }
+    }
+    return !out.empty();
+}

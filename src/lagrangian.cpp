@@ -3,6 +3,8 @@
 #include "../include/constants.h"
 
 #include <ilcplex/ilocplex.h>
+#include <algorithm>
+#include <functional>
 #include <utility>
 #include <vector>
 
@@ -48,6 +50,7 @@ namespace lagrangian {
                         IloNumVar w(env, 0.0, 1.0);
                         obj += static_cast<double>(inst.c[i][j][r]) * w;
                         elig += w;
+                        //mdl.add(w <= 1.0);
                         for (int h = 0; h < nH; ++h) {
                             by_row[static_cast<std::size_t>(i) * nH + h].emplace_back(w, -static_cast<double>(inst.q[i][h][r]));  // outbound
                             by_row[static_cast<std::size_t>(j) * nH + h].emplace_back(w, static_cast<double>(inst.q[j][h][r]));   // inbound
@@ -133,6 +136,58 @@ namespace lagrangian {
         }
         res.dual_value = dv;
         return res;
+    }
+
+    std::vector<Event> cost_events(const Instance& inst, const std::vector<int>& owner,
+        const std::vector<std::vector<double>>& fixed_load, const std::vector<int>& unknown_jobs) {
+
+        const int U = static_cast<int>(unknown_jobs.size());
+        const int nN = inst.nN, nH = inst.nH;
+
+        // Group the unknown jobs by owner so that an agent's overassignment is decided early.
+        std::vector<int> order(U);
+        for (int u = 0; u < U; ++u) order[u] = u;
+        std::stable_sort(order.begin(), order.end(),
+            [&](int a, int b) { return owner[unknown_jobs[a]] < owner[unknown_jobs[b]]; });
+
+        std::vector<std::vector<double>> load_min = fixed_load;   // fixed load + jobs fixed to 1
+        std::vector<std::vector<double>> load_max = fixed_load;   // ... + every job not fixed to 0
+        for (int u = 0; u < U; ++u) {
+            const int r = unknown_jobs[u], o = owner[r];
+            for (int h = 0; h < nH; ++h) load_max[o][h] += inst.q[o][h][r];
+        }
+        auto over = [&](const std::vector<std::vector<double>>& load) {
+            for (int i = 0; i < nN; ++i)
+                for (int h = 0; h < nH; ++h)
+                    if (load[i][h] > inst.Q[i][h] + EPS) return true;
+            return false;
+            };
+
+        std::vector<Event> result;
+        std::vector<int> g(U, 0);
+        std::function<void(int, double)> dfs = [&](int pos, double prob) {
+            if (over(load_min)) {                      // costly whatever the remaining jobs do
+                result.push_back({ g, prob });
+                return;
+            }
+            if (pos == U || !over(load_max)) return;   // nobody can be over-assigned below: zero cost
+            const int u = order[pos], r = unknown_jobs[u], o = owner[r];
+            const double p = inst.p[r];
+            if (p > 0.0) {                             // job r materializes
+                g[u] = 1;
+                for (int h = 0; h < nH; ++h) load_min[o][h] += inst.q[o][h][r];
+                dfs(pos + 1, prob * p);
+                for (int h = 0; h < nH; ++h) load_min[o][h] -= inst.q[o][h][r];
+                g[u] = 0;
+            }
+            if (p < 1.0) {                             // job r does not materialize
+                for (int h = 0; h < nH; ++h) load_max[o][h] -= inst.q[o][h][r];
+                dfs(pos + 1, prob * (1.0 - p));
+                for (int h = 0; h < nH; ++h) load_max[o][h] += inst.q[o][h][r];
+            }
+            };
+        dfs(0, 1.0);
+        return result;
     }
 
 } // namespace lagrangian

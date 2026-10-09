@@ -43,5 +43,3 @@ inline bool collect_decomposition_stats = false;
 // a cut must never be even slightly stronger than the bound it is derived from).
 constexpr double lagrangian_slack = 1e-7;
 
-// Max. number of Lagrangian scenario cuts (one LP each) added to the master per evaluated x*.
-inline int max_scenario_cuts = -1;

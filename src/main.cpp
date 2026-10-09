@@ -42,6 +42,7 @@
 #include "../include/constants.h"
 #include "../include/decomposition_stats.h"
 #include "../include/read_instance.h"
+#include <ilcplex/ilocplex.h>
 #include <vector>
 #include <string>
 #include <iostream>
@@ -197,6 +198,10 @@ int main(int argc, char** argv) {
 		return 2;
 	}
 
+	// TO DO: 
+	// The Lagragian relaxation of the recourse yeilds a LB of the recourse cost, whcih lead to an UB of the master problem.
+	// Is the LP of the EV an UB of the problem?
+	
 	// ========================================================================
 	// CONFIGURATION SECTION: Edit these settings to customize solver behavior
 	// ========================================================================
@@ -321,6 +326,13 @@ int main(int argc, char** argv) {
 		catch (const std::exception& e) {
 			std::cerr << label << " failed for " << name << ": " << e.what() << "\n";
 		}
+		catch (IloException& e) {
+			std::cerr << label << " CPLEX exception for " << name << ": " << e.getMessage() << "\n";
+			e.end();
+		}
+		catch (...) {
+			std::cerr << label << " unknown exception for " << name << "\n";
+		}
 		};
 
 	const int first = a.index > 0 ? a.index : 1;
@@ -336,61 +348,134 @@ int main(int argc, char** argv) {
 			continue;
 		}
 
-		switch (a.phase) {
-		case 0:
-			attempt("MRGAP", full_name, [&] { run_mrgap(full_name); });
-			break;
-
-		case 1:
-			//Phase 1 : LBBD - P - WS, LBBD - P - CS, LBBD - NP - WS, LBBD - NP - CS, NLBBD - P - WS, NLBBD - P - CS, NLBBD - NP - WS, NLBBD - NP - CS(identify the best configuration for each method)
-			bool lagrangian_cuts = false;
-			for (bool pruning : { true, false }) {
-				for (bool warm_start : { true, false }) {
-					attempt(make_short_name("LBBD", pruning, warm_start, lagrangian_cuts), full_name, [&] {
-						run_classic_lbbd(
-							full_name,
-							time_limit_seconds_exact,
-							pruning,
-							warm_start,
-							lagrangian_cuts,
-							export_models
-						);
-						});
-					attempt(make_short_name("NLBBD", pruning, warm_start, lagrangian_cuts), full_name, [&] {
-						run_nested_lbbd(
-							full_name,
-							time_limit_seconds_exact,
-							pruning,
-							warm_start,
-							lagrangian_cuts,
-							export_models
-						);
-						});
-				}
-			}
-			attempt(make_short_name("LBBD", active_pruning_condition, active_warm_start, active_lagrangian_cuts), full_name, [&] {
-				run_classic_lbbd(
-					full_name,
-					time_limit_seconds_exact,
-					active_pruning_condition,
-					active_warm_start,
-					active_lagrangian_cuts,
-					export_models
-				);
-				});
-			attempt(make_short_name("NLBBD", active_pruning_condition, active_warm_start, active_lagrangian_cuts), full_name, [&] {
+		//===== DEGUG =====
+		//attempt(
+		//	make_short_name(
+		//		"NLBBD",
+		//		true,
+		//		true,
+		//		false
+		//	),
+		//	full_name,
+		//	[&] {
+		//		run_nested_lbbd(
+		//			full_name,
+		//			time_limit_seconds_exact,
+		//			true,
+		//			true,
+		//			false,
+		//			export_models
+		//		);
+		//	}
+		//);
+		attempt(
+			make_short_name(
+				"NLBBD",
+				true,
+				true,
+				true
+			),
+			full_name,
+			[&] {
 				run_nested_lbbd(
 					full_name,
 					time_limit_seconds_exact,
-					active_pruning_condition,
-					active_warm_start,
-					active_lagrangian_cuts,
+					true,
+					true,
+					true,
 					export_models
 				);
-				});
-			break;
+			}
+		);
+		return 0;
+		//================
 
-		case 2:
+		switch (a.phase) {
+		case 0: {
+			attempt("MRGAP", full_name, [&] { run_mrgap(full_name); });
+			break;
+		}
+		case 1: {
+			//Phase 1 : LBBD - P - WS, LBBD - P - CS, LBBD - NP - WS, LBBD - NP - CS, NLBBD - P - WS, NLBBD - P - CS, NLBBD - NP - WS, NLBBD - NP - CS(identify the best configuration for each method)
+			bool lagrangian_cuts = false;
+
+			for (bool pruning : {true, false}) {
+				for (bool warm_start : {true, false}) {
+					attempt(
+						make_short_name("LBBD", pruning, warm_start, lagrangian_cuts),
+						full_name,
+						[&] {
+							run_classic_lbbd(
+								full_name,
+								time_limit_seconds_exact,
+								pruning,
+								warm_start,
+								lagrangian_cuts,
+								export_models
+							);
+						}
+					);
+
+					attempt(
+						make_short_name("NLBBD", pruning, warm_start, lagrangian_cuts),
+						full_name,
+						[&] {
+							run_nested_lbbd(
+								full_name,
+								time_limit_seconds_exact,
+								pruning,
+								warm_start,
+								lagrangian_cuts,
+								export_models
+							);
+						}
+					);
+				}
+			}
+
+			attempt(
+				make_short_name(
+					"LBBD",
+					active_pruning_condition,
+					active_warm_start,
+					active_lagrangian_cuts
+				),
+				full_name,
+				[&] {
+					run_classic_lbbd(
+						full_name,
+						time_limit_seconds_exact,
+						active_pruning_condition,
+						active_warm_start,
+						active_lagrangian_cuts,
+						export_models
+					);
+				}
+			);
+
+			attempt(
+				make_short_name(
+					"NLBBD",
+					active_pruning_condition,
+					active_warm_start,
+					active_lagrangian_cuts
+				),
+				full_name,
+				[&] {
+					run_nested_lbbd(
+						full_name,
+						time_limit_seconds_exact,
+						active_pruning_condition,
+						active_warm_start,
+						active_lagrangian_cuts,
+						export_models
+					);
+				}
+			);
+
+			break;
+		}
+		case 2: {
 			// Phase 2: DE, LBBD-P-WS, NLBBD-P-WS, Heuristic, SAA (identify the best method for each instance), WS, EV (wait and see and expected value problem bounds for comparison)
 			attempt("DE", full_name, [&] {
 				run_deterministic_equivalent(full_name, time_limit_seconds_exact);
@@ -431,8 +516,8 @@ int main(int argc, char** argv) {
 				run_expected_value_problem(full_name, 0.0, export_models);
 				});
 			break;
-
-		case 3:
+		}
+		case 3: {
 			// Phase 3: NLBBD-P-WS, Heuristic, (factorial analysis of the best methods)
 			//attempt("LBBD-P-WS", full_name, [&] {
 			//	run_classic_lbbd(
@@ -463,8 +548,8 @@ int main(int argc, char** argv) {
 			//	);
 			//	});
 			break;
-
-		case 4:
+		}
+		case 4: {
 			// Phase 4: NLBBD-P-WS (sensitivity analysis of a subset of instances)
 			attempt("NLBBD-P-WS", full_name, [&] {
 				run_nested_lbbd(
@@ -477,6 +562,7 @@ int main(int argc, char** argv) {
 				);
 				});
 			break;
+		}
 		}
 	}
 
