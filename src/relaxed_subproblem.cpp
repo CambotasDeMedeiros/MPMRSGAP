@@ -406,12 +406,27 @@ bool RelaxedSubproblem::compute_lagrangian_event_cuts(const std::vector<std::vec
     std::vector<int> unknown;
     for (int r = 0; r < nR; ++r) if (!is_known[r]) unknown.push_back(r);
 
-    for (const lagrangian::Event& ev : lagrangian::cost_events(instance_, owner, fixed_load, unknown)) {
+    if (lagrangian_all_ones_only) {
+        // Single "all-ones" event: every unknown job materializes.
         std::vector<int> gamma_full = known_gamma;
-        for (std::size_t u = 0; u < unknown.size(); ++u) gamma_full[unknown[u]] = ev.gamma[u];   // free jobs = 0
+        double ev_prob = 1.0;
+        for (int r : unknown) {
+            gamma_full[r] = 1;
+            ev_prob *= instance_.p[r];
+        }
         LagrangianScenarioCut sc;
         if (compute_lagrangian_scenario_cut(x, gamma_full, sc)) {
-            out.push_back({ std::move(sc.slope), sc.intercept, known_prob * ev.prob });
+            out.push_back({ std::move(sc.slope), sc.intercept, known_prob * ev_prob });
+        }
+    }
+    else {
+        for (const lagrangian::Event& ev : lagrangian::cost_events(instance_, owner, fixed_load, unknown)) {
+            std::vector<int> gamma_full = known_gamma;
+            for (std::size_t u = 0; u < unknown.size(); ++u) gamma_full[unknown[u]] = ev.gamma[u];   // free jobs = 0
+            LagrangianScenarioCut sc;
+            if (compute_lagrangian_scenario_cut(x, gamma_full, sc)) {
+                out.push_back({ std::move(sc.slope), sc.intercept, known_prob * ev.prob });
+            }
         }
     }
     return !out.empty();

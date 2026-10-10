@@ -328,8 +328,17 @@ void TreeSolver::add_lagrangian_cuts_for_children(int node_index, int level_inde
         for (int li = L + 1; li < num_levels; ++li)
             for (int r : levels[li].jobs) unknown.push_back(r);
 
-        const std::vector<lagrangian::Event> reals =
-            lagrangian::cost_events(instance_, owner, fixed_load, unknown);
+        std::vector<lagrangian::Event> reals;
+        if (lagrangian_all_ones_only) {
+            lagrangian::Event single;
+            single.gamma.assign(unknown.size(), 1);
+            // weight = product of p_r over jobs revealed strictly after level L
+            single.prob = (L >= 0 && L < static_cast<int>(prod_after_.size())) ? prod_after_[L] : 1.0;
+            reals.push_back(std::move(single));
+        }
+        else {
+            reals = lagrangian::cost_events(instance_, owner, fixed_load, unknown);
+        }
 
         for (const lagrangian::Event& rz : reals) {
             lagrangian::Model model;
@@ -433,8 +442,9 @@ void TreeSolver::process_forward(int level_index) {
             }
 
             Subproblem* existing = find_subproblem(node_index);
-            if (existing != nullptr && existing->converged) {
-                continue;   // already converged -- skip re-solving entirely
+            const bool parent_final = (parent == -1) || (parent_sp != nullptr && parent_sp->converged);
+            if (existing != nullptr && existing->converged && parent_final) {
+                continue;
             }
 
             decomp::ScopedTime node_cpu(nullptr, ls ? &ls->cpu_ns : nullptr);   // thread cpu of this node's work
@@ -484,9 +494,10 @@ void TreeSolver::process_forward(int level_index) {
                 // No recourse left, no theta_t -- this objective IS the exact cost.
                 sp.UB = sp.LB;
                 sp.converged = true;
-                if (release_converged_environments_) {
-                    sp.release_environment();
-                }
+                if (release_converged_environments_ && parent == -1) release_subtree(node_index);  // nT == 1 only
+                //if (release_converged_environments_) {
+                //    sp.release_environment();
+                //}
             }
             else {
                 sp.converged = false;   // children not (re)processed yet
@@ -540,6 +551,8 @@ void TreeSolver::process_backward(int level_index) {
 
         decomp::ScopedTime node_cpu(nullptr, ls ? &ls->cpu_ns : nullptr);   // thread cpu of this node's work
 
+        const auto w_before = sp.get_solution().w;
+
         static const std::vector<int> no_kids;
         auto kids_it = children_of_.find(node_index);
         const std::vector<int>& kids = (kids_it == children_of_.end()) ? no_kids : kids_it->second;
@@ -554,9 +567,17 @@ void TreeSolver::process_backward(int level_index) {
                 any_child_unresolved = true;   // not visited yet this round
                 continue;
             }
-            if (child->get_solution().feasible) {
-                sp.add_optimality_cut(t, child->get_objective_value(), sp.get_solution().w);
-                if (ls) ls->optimality_cuts.add();
+            if (!child->get_solution().feasible) {
+                any_child_unresolved = true;
+                continue;
+            }
+            if (!child->converged) {
+                any_child_unresolved = true;
+                continue;
+            }
+            sp.add_optimality_cut(t, child->get_objective_value(), sp.get_solution().w);
+            if (ls) {
+                ls->optimality_cuts.add();
             }
             else {
                 any_child_unresolved = true;   // its no-good cut was already added to sp in process_forward
@@ -603,11 +624,10 @@ void TreeSolver::process_backward(int level_index) {
             sp.UB = sp.get_local_cost() + children_sum;
             sp.converged = std::abs(sp.UB - sp.LB) < EPS;
         }
-
-        if (sp.converged && release_converged_environments_) {
-            sp.release_environment();
+        if (sp.converged && release_converged_environments_ &&
+            tree_.nodes()[node_index].parent == -1) {
+            release_subtree(node_index);
         }
-
         if (verbose_) {
             std::lock_guard<std::mutex> lock(io_mutex_);
             std::cout << "\tSubproblem (" << sp.id().i << ", " << sp.id().s
@@ -774,7 +794,6 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
         }
 
         if (descending) {
-            //std::cout << "Decision: descending \n";
             process_forward(current_level);
         }
         else {
@@ -980,6 +999,14 @@ void TreeSolver::release_all_environments() {
     for (auto& [node_index, sp] : subproblems_) {
         if (!sp->is_environment_released()) sp->release_environment();
     }
+}
+
+void TreeSolver::release_subtree(int node_index) {
+    Subproblem* sp = find_subproblem(node_index);      // null for aggregated nodes
+    if (sp != nullptr && !sp->is_environment_released()) sp->release_environment();
+    auto it = children_of_.find(node_index);
+    if (it == children_of_.end()) return;
+    for (int c : it->second) release_subtree(c);
 }
 
 void TreeSolver::compute_prod_after() {

@@ -43,7 +43,7 @@ void write_results_json(const Instance& instance, const std::string& instance_na
     const RunResult& result, const std::string& output_dir) {
 
     std::filesystem::create_directories(output_dir);
-    const std::string path = output_dir + "/" + instance_name + "_nlbbd_" + result.solver_name + ".json";
+    const std::string path = output_dir + "/" + instance_name + "_" + result.solver_name + ".json";
 
     std::ofstream out(path);
     if (!out.is_open()) {

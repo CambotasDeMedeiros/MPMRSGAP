@@ -389,6 +389,8 @@ public:
     // (see add_lagrangian_cuts_for_children() in tree_solver.cpp). Must be set before solve().
     void set_lagrangian_cuts(bool value) { use_lagrangian_cuts_ = value; }
 
+    void release_subtree(int node_index);
+
 private:
     // agent -> job indices reassigned into that agent by some ancestor
     // subproblem's w* (accumulated along a root-to-node path).

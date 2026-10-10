@@ -39,26 +39,6 @@ namespace {
         return f;
     }
 
-    std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts) {
-        std::string short_name = name;
-        if (active_pruning_condition) {
-            short_name += "-P";
-        }
-        else {
-            short_name += "-NP";
-        }
-        if (active_warm_start) {
-            short_name += "-WS";
-        }
-        else {
-            short_name += "-CS";
-        }
-        if (active_lagrangian_cuts) short_name += "-L";   // keep Lagrangian runs from overwriting the plain ones
-        std::transform(short_name.begin(), short_name.end(), short_name.begin(),
-            [](unsigned char c) { return std::tolower(c); });
-        return short_name;
-    }
-
     // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
     // least one currently-assigned (agent, job) pair to change.
     //
@@ -283,7 +263,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // non-increasing round to round; take a running min anyway to
         // guard against numerical noise.
         master.UB = std::min(master.UB, sol->objective_value);
-        master.update_objective_bounds(master.LB, master.UB);
         master.converged = (master.UB - master.LB <= gap_tolerance);
 
         std::cout
@@ -303,6 +282,8 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             break;
         }
 
+        master.update_objective_bounds(master.LB, master.UB);
+
         // ------------------------------------------------------------------
         // CHEAP PRE-CHECK, before even the relaxed-subproblem pruning
         // loop: only relevant when more than one agent shares the last
@@ -321,12 +302,13 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         if (master.last_period_agents().size() > 1 &&
             last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
             if (stats_ptr) stats.pruning.pruned_group_check.add();
-            //std::cout << "  Last-period agent group structurally infeasible in some resource "
-            //    "(no amount of same-period trading can fix it) -> pruning without building "
-            //    "the real scenario tree.\n";
+            // std::cout << "  Last-period agent group structurally infeasible in some resource "
+            //     "(no amount of same-period trading can fix it) -> pruning without building "
+            //     "the real scenario tree.\n";
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             const double rhs = 1.0 - static_cast<double>(num_ones);
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+			// std::cout << "  Added no-good cut to master; re-solving master.\n";
             continue;
         }
 
@@ -357,7 +339,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // ------------------------------------------------------------------
         int prune_iter = 0;
         while (active_pruning_condition) {
-
             // --- Time-limit checkpoint #2: before each pruning
             // iteration. This loop is otherwise unbounded (driven by how
             // many candidates the master has left), so it needs its own
@@ -444,6 +425,8 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
                 have_best = true;
                 break;
             }
+
+            master.update_objective_bounds(master.LB, master.UB);
         }
 
         if (sol == nullptr) {

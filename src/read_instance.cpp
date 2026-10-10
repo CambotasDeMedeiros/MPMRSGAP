@@ -19,6 +19,8 @@
 // -----------------------------------------------------------------------
 
 #include "../include/read_instance.h"
+#include "../include/constants.h"
+#include <filesystem>
 
 Instance read_instance(const std::string& instance_name) {
 
@@ -114,4 +116,27 @@ void print_summary(const Instance& inst) {
         for (int v : inst.c[0][1]) std::cout << v << " ";
     }
     std::cout << "\n";
+}
+
+std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts) {
+    std::string short_name = name;
+    if (active_pruning_condition) {
+        short_name += "-P";
+    }
+    else {
+        short_name += "-NP";
+    }
+    if (active_warm_start) {
+        short_name += "-WS";
+    }
+    else {
+        short_name += "-CS";
+    }
+    if (active_lagrangian_cuts) {
+        short_name += "-L";
+        if (lagrangian_all_ones_only) short_name += "1";   // keep the all-ones-only runs from overwriting the general ones	
+    }   // keep Lagrangian runs from overwriting the plain ones
+    std::transform(short_name.begin(), short_name.end(), short_name.begin(),
+        [](unsigned char c) { return std::tolower(c); });
+    return short_name;
 }

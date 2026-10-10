@@ -38,3 +38,5 @@ T read_token(std::istream& in, const std::string& what) {
 Instance read_instance(const std::string& instance_name);
 
 void print_summary(const Instance& inst);
+
+std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts);

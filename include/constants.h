@@ -43,3 +43,8 @@ inline bool collect_decomposition_stats = false;
 // a cut must never be even slightly stronger than the bound it is derived from).
 constexpr double lagrangian_slack = 1e-7;
 
+// If true, generate only a single Lagrangian event where every unknown job is set to 1
+// (the "all-ones" continuation). This produces one dual LP per master/node instead of
+// one per costly realization. Default: true (weaker but much cheaper).
+inline bool lagrangian_all_ones_only = true;
+

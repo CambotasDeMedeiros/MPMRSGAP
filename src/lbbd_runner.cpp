@@ -39,26 +39,6 @@ namespace {
         return f;
     }
 
-    std::string make_short_name(const std::string name, const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts) {
-        std::string short_name = name;
-        if (active_pruning_condition) {
-            short_name += "-P";
-        }
-        else {
-            short_name += "-NP";
-        }
-        if (active_warm_start) {
-            short_name += "-WS";
-        }
-        else {
-            short_name += "-CS";
-        }
-        if (active_lagrangian_cuts) short_name += "-L";   // keep Lagrangian runs from overwriting the plain ones
-        std::transform(short_name.begin(), short_name.end(), short_name.begin(),
-            [](unsigned char c) { return std::tolower(c); });
-        return short_name;
-    }
-
     // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
     // least one currently-assigned (agent, job) pair to change.
     //
@@ -280,6 +260,8 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             break;
         }
 
+        master.update_objective_bounds(master.LB, master.UB);
+
         if (master.last_period_agents().size() > 1 &&
             last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
             if (stats_ptr) stats.pruning.pruned_group_check.add();
@@ -351,6 +333,8 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 have_best = true;
                 break;
             }
+
+            master.update_objective_bounds(master.LB, master.UB);
         }
 
         if (time_limit_hit) break;

@@ -195,6 +195,35 @@ bool ExpectedValueProblem::solve() {
         throw std::logic_error("ExpectedValueProblem::solve() called before build().");
     }
 
+    // Linear Problem
+    //IloModel lpModel(env_);
+    //lpModel.add(model_);
+    //for (int i = 0; i < x_.getSize(); ++i) {
+    //    lpModel.add(IloConversion(env_, x_[i], ILOFLOAT));
+    //}
+    //const std::vector<std::vector<int>> later = build_later(instance_);
+	//for (int i = 0; i < instance_.nN; ++i) {
+	//	for (int j : later[i]) {
+	//		for (int r = 0; r < instance_.nR; ++r) {
+	//			lpModel.add(IloConversion(env_, w_.at(i).at(j).at(r), ILOFLOAT));
+	//		}
+	//	}
+	//}
+    //IloCplex lpCplex(lpModel);
+    //lpCplex.setParam(IloCplex::Param::Advance, 0);
+    //cplex_.setParam(IloCplex::Param::Advance, 0);
+    //cplex_.setParam(IloCplex::Param::Threads, master_threads);
+    //cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+    //cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+    //cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
+    //set_verbose(false);
+    //lpCplex.setOut(env_.getNullStream());
+    //bool lpok = lpCplex.solve();
+    //if (lpok) {
+    //    double upperBound = lpCplex.getObjValue();
+    //    std::cout << "LP(EV) = " << upperBound << "\n";
+    //}
+
     const bool ok = cplex_.solve();
 
     last_solution_ = ExpectedValueProblemSolution();
@@ -208,6 +237,7 @@ bool ExpectedValueProblem::solve() {
     last_solution_.best_bound = std::numeric_limits<double>::infinity();
     try {
         last_solution_.best_bound = cplex_.getBestObjValue();
+        //std::cout << "EV = " << last_solution_.best_bound << "\n";
     }
     catch (IloException&) {}
     if (ok) {
@@ -317,8 +347,7 @@ int run_expected_value_problem(const std::string& instance_name,
     result.x = sol.x;
     result.w = sol.w;
 
-    std::cout << "[expected_value_problem] EV (mean-value model) = " << result.objective_value
-        << "  [NOT a bound on the stochastic optimum]" << std::endl;
+    std::cout << "[expected_value_problem] EV (mean-value model) = " << result.objective_value << std::endl;
 
     // ---- EEV: evaluate x_bar exactly in the REAL stochastic problem --------
     if (evaluate_eev) {
