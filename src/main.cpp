@@ -89,7 +89,7 @@ struct Args {
 	int phase = 1;
 	int nN = 4, nT = 2, nR = 10, nH = 3;
 	std::string prob = "Mixed";              // e.g. "Low", "Moderate", "High", "Mixed"
-	int index = 4;                 // 0 = run instances 1..5, k = only instance k
+	int index = 2;                 // 0 = run instances 1..5, k = only instance k
 };
 
 // Zero-pads a number to at least 2 digits (3 -> "03", 20 -> "20", 120 -> "120").
@@ -180,12 +180,7 @@ int main(int argc, char** argv) {
 
 	// TO DO: 
 	// Is the LP of the EV an UB of the problem?
-	// Test no-lagrangian cuts, one-lagrangian cut, no-lagrangian cuts (check if subproblem have only one langragian cut)
-
-	// I think I found a few bugs:
-	// - a subproblm can only be released if its parent is released. If the parent is not released, then the subproblem should not be released. This is because the subproblem is only a relaxation of the parent problem, so if the parent problem has not converged, then the subproblem should not be released. The problems at level 1 can only be released if they have converged.
-	// - a problem may only be skipped if its parent has converged. If the parent has not converged, then the problem should be solved again, because new cuts may have been added to the parent problem that affect the child problem. This is because the child problem is only a relaxation of the parent problem, so if the parent problem has not converged, then the child problem should not be skipped. The problems at level 1 can only be skipped if they have converged. For instance line 447 of tree_solver.cpp would skip a problem that in the previous iteration had converged, but we were in this level again because there is a problem that will receive a new solution.
-	// - (potential) we need to check if the objective value of the subproblem is contaminated by the stochastic part of the problem. Similar to what we add before in the master problem; there the objective of the master would be used to calculate the LB, but when we introduced the lagragian relaxation the problem would have a theta/phi > 0 and not yet converge which would lead to a wrong updade of the LB and eventually getting an infeasible master problem.
+	// Test no-lagrangian cuts, one-lagrangian cut, no-lagrangian cuts
 	
 	// ========================================================================
 	// CONFIGURATION SECTION: Edit these settings to customize solver behavior
@@ -330,25 +325,25 @@ int main(int argc, char** argv) {
 		}
 
 		//===== DEGUG =====
-		//attempt(
-		//	make_short_name(
-		//		"NLBBD",
-		//		true,
-		//		true,
-		//		false
-		//	),
-		//	full_name,
-		//	[&] {
-		//		run_nested_lbbd(
-		//			full_name,
-		//			time_limit_seconds_exact,
-		//			true,
-		//			true,
-		//			false,
-		//			export_models
-		//		);
-		//	}
-		//);
+		attempt(
+			make_short_name(
+				"NLBBD",
+				true,
+				true,
+				false
+			),
+			full_name,
+			[&] {
+				run_nested_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					false,
+					export_models
+				);
+			}
+		);
 		attempt(
 			make_short_name(
 				"NLBBD",
@@ -368,26 +363,26 @@ int main(int argc, char** argv) {
 				);
 			}
 		);
-		//lagrangian_all_ones_only = false;
-		//attempt(
-		//	make_short_name(
-		//		"NLBBD",
-		//		true,
-		//		true,
-		//		true
-		//	),
-		//	full_name,
-		//	[&] {
-		//		run_nested_lbbd(
-		//			full_name,
-		//			time_limit_seconds_exact,
-		//			true,
-		//			true,
-		//			true,
-		//			export_models
-		//		);
-		//	}
-		//);
+		lagrangian_all_ones_only = false;
+		attempt(
+			make_short_name(
+				"NLBBD",
+				true,
+				true,
+				true
+			),
+			full_name,
+			[&] {
+				run_nested_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					true,
+					export_models
+				);
+			}
+		);
 		continue;
 		//return 0;
 		//================

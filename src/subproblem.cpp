@@ -309,6 +309,9 @@ void Subproblem::build() {
         cplex_.extract(model_);
         cplex_.setParam(IloCplex::Param::Advance, 0);
         cplex_.setParam(IloCplex::Param::Threads, n_threads);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+        cplex_.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
         set_verbose(false);
     }
 
@@ -509,26 +512,10 @@ void Subproblem::mark_lagrangian_cut_attempted(int t) {
     lagrangian_attempted_[t] = 1;
 }
 
-void Subproblem::add_lagrangian_cut(int t, double rho_hat,
+void Subproblem::add_lagrangian_row(IloNumVar lhs, double rho_hat,
     const std::vector<std::vector<double>>& lambda, double base_constant) {
-    if (!built_) {
-        throw std::logic_error("Subproblem::add_lagrangian_cut called before build().");
-    }
-    if (env_released_) {
-        throw std::logic_error("Subproblem::add_lagrangian_cut called after release_environment().");
-    }
-    if (t < 0 || t >= num_children_) {
-        throw std::out_of_range("Subproblem::add_lagrangian_cut: t out of range.");
-    }
-    mark_lagrangian_cut_attempted(t);
-    if (trivial_) {
-        return;   // keeps the analytic fast path of solve_trivial_analytically() valid
-    }
-
-    // theta_t - rho_hat * sum_{(owner,target,r)} (sum_h lambda_target^h q_target,r^h) w_owner,target,r >= rhs
-    // (lambda is zero for agents outside the child's relaxed model, e.g. same-period peers of this node.)
     IloExpr expr(env_);
-    expr += theta_[t];
+    expr += lhs;
     for (auto& [owner, row] : w_) {
         for (auto& [target, col] : row) {
             for (auto& [r, var] : col) {
@@ -542,15 +529,43 @@ void Subproblem::add_lagrangian_cut(int t, double rho_hat,
             }
         }
     }
-
     LagrangianCutRecord rec{ IloRange(), rho_hat, lambda, base_constant };
     IloRange cut(env_, lagrangian_rhs(rec), expr, IloInfinity);
     expr.end();
-
-    model_.add(cut);   // incremental, like every other cut
+    model_.add(cut);
     rec.cut = cut;
     lagrangian_cuts_.push_back(std::move(rec));
     ++num_cuts_;
+}
+
+void Subproblem::add_lagrangian_cut(int t, double rho_hat,
+    const std::vector<std::vector<double>>& lambda, double base_constant) {
+    add_lagrangian_event_cuts(t, { LagrangianEventCut{ rho_hat, lambda, base_constant } });
+}
+
+void Subproblem::add_lagrangian_event_cuts(int t, const std::vector<LagrangianEventCut>& events) {
+    if (!built_) throw std::logic_error("Subproblem::add_lagrangian_event_cuts called before build().");
+    if (env_released_) throw std::logic_error("Subproblem::add_lagrangian_event_cuts called after release_environment().");
+    if (t < 0 || t >= num_children_) throw std::out_of_range("Subproblem::add_lagrangian_event_cuts: t out of range.");
+    mark_lagrangian_cut_attempted(t);
+    if (trivial_ || events.empty()) return;   // trivial keeps its analytic fast path
+
+    if (events.size() == 1) {
+        add_lagrangian_row(theta_[t], events[0].rho_hat, events[0].lambda, events[0].base_constant);
+        return;
+    }
+
+    IloExpr link(env_);
+    link += theta_[t];
+    for (const LagrangianEventCut& ev : events) {
+        IloNumVar phi(env_, 0.0, IloInfinity);
+        model_.add(phi);                         // incremental, like theta in MasterProblem
+        add_lagrangian_row(phi, ev.rho_hat, ev.lambda, ev.base_constant);
+        link -= phi;
+    }
+    IloRange row(env_, 0.0, link, IloInfinity);
+    link.end();
+    model_.add(row);
 }
 
 void Subproblem::add_optimality_cut(int t, double objective_value,

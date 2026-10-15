@@ -177,6 +177,14 @@ public:
     void add_lagrangian_cut(int t, double rho_hat, const std::vector<std::vector<double>>& lambda,
         double base_constant);
 
+    struct LagrangianEventCut {
+        double rho_hat;
+        std::vector<std::vector<double>> lambda;   // [agent][h]
+        double base_constant;
+    };
+
+    void add_lagrangian_event_cuts(int t, const std::vector<LagrangianEventCut>& events);
+
     // "Already tried to build the Lagrangian cut for child t" bookkeeping (so it is built once).
     bool lagrangian_cut_attempted(int t) const;
 
@@ -367,4 +375,8 @@ private:
     // FEASIBILITY CUTS AREN'T COVERED: falls back to a normal
     // cplex_.solve() if any feasibility cut exists on this subproblem.
     bool solve_trivial_analytically();
+
+    // Adds  lhs - rho_hat * sum coef*w  >=  lagrangian_rhs(rec)  and registers it for inbound refresh.
+    void add_lagrangian_row(IloNumVar lhs, double rho_hat,
+        const std::vector<std::vector<double>>& lambda, double base_constant);
 };

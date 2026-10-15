@@ -340,6 +340,7 @@ void TreeSolver::add_lagrangian_cuts_for_children(int node_index, int level_inde
             reals = lagrangian::cost_events(instance_, owner, fixed_load, unknown);
         }
 
+        std::vector<Subproblem::LagrangianEventCut> pending;
         for (const lagrangian::Event& rz : reals) {
             lagrangian::Model model;
             model.agents = agents;
@@ -373,8 +374,11 @@ void TreeSolver::add_lagrangian_cuts_for_children(int node_index, int level_inde
             }
 
             const double rho_hat = tree_.path_probability(child) * rz.prob;
-            sp.add_lagrangian_cut(t, rho_hat, res.lambda, base_constant);
-            if (stats_) stats_->level(level_index).lagrangian_cuts.add();
+            pending.push_back({ rho_hat, res.lambda, base_constant });
+            if(!pending.empty()) {
+                sp.add_lagrangian_event_cuts(t, pending);
+                if (stats_) stats_->level(level_index).lagrangian_cuts.add(static_cast<long long>(pending.size()));
+            }
         }
     }
 }
@@ -551,7 +555,7 @@ void TreeSolver::process_backward(int level_index) {
 
         decomp::ScopedTime node_cpu(nullptr, ls ? &ls->cpu_ns : nullptr);   // thread cpu of this node's work
 
-        const auto w_before = sp.get_solution().w;
+        //const auto w_before = sp.get_solution().w;
 
         static const std::vector<int> no_kids;
         auto kids_it = children_of_.find(node_index);
@@ -579,10 +583,24 @@ void TreeSolver::process_backward(int level_index) {
             if (ls) {
                 ls->optimality_cuts.add();
             }
-            else {
-                any_child_unresolved = true;   // its no-good cut was already added to sp in process_forward
+            //else {
+            //    any_child_unresolved = true;   // its no-good cut was already added to sp in process_forward
+            //}
+        }
+
+        double children_sum = 0.0;
+        for (int child_index : kids) {
+            if (is_aggregated(child_index)) {
+                continue;   // proven zero-cost
+            }
+            const Subproblem* child = find_subproblem(child_index);
+            if (child != nullptr && child->get_solution().feasible) {
+                children_sum += child->get_objective_value();
             }
         }
+        // UB from get_local_cost() (NOT LB itself): LB already contains
+        // sum_t theta_t, only an ESTIMATE of these same children.
+        sp.UB = std::min(sp.get_local_cost() + children_sum, sp.UB);
 
         if (ls) { ls->backward_solves.add(); ls->subproblem_solves.add(); }
         const bool ok = sp.solve();
@@ -602,26 +620,15 @@ void TreeSolver::process_backward(int level_index) {
 
         sp.LB = sp.get_objective_value();
 
-        if (any_child_unresolved) {
+        //const bool w_changed = (sp.get_solution().w != w_before);
+
+        if (any_child_unresolved){// || w_changed) {
             // Some branch has no complete, trustworthy cost: total cost is
             // UNKNOWN. Force non-convergence and mark UB explicitly unknown.
             sp.UB = std::numeric_limits<double>::infinity();
             sp.converged = false;
         }
         else {
-            double children_sum = 0.0;
-            for (int child_index : kids) {
-                if (is_aggregated(child_index)) {
-                    continue;   // proven zero-cost
-                }
-                const Subproblem* child = find_subproblem(child_index);
-                if (child != nullptr && child->get_solution().feasible) {
-                    children_sum += child->get_objective_value();
-                }
-            }
-            // UB from get_local_cost() (NOT LB itself): LB already contains
-            // sum_t theta_t, only an ESTIMATE of these same children.
-            sp.UB = sp.get_local_cost() + children_sum;
             sp.converged = std::abs(sp.UB - sp.LB) < EPS;
         }
         if (sp.converged && release_converged_environments_ &&
@@ -797,7 +804,6 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
             process_forward(current_level);
         }
         else {
-            //std::cout << "Decision: ascending \n";
             process_backward(current_level);
         }
 
@@ -824,18 +830,6 @@ TreeSolverResult TreeSolver::solve(const MasterProblem& master, bool verbose) {
                     return TreeSolverResult{ TreeSolverStatus::PrunedByLB, 0.0 };
                 }
             }
-
-            //const double Q_UB0 = sum_level0_bound(/*use_upper=*/true);
-            //if (Q_UB0 < std::numeric_limits<double>::infinity()) {
-            //    const double x_lower_bound = master_objective - Q_UB0;
-            //    if (x_lower_bound > master_ub + gap_tolerance) {
-            //        if (verbose_) {
-            //            std::cout << "  Tree sweep pruned early: f(x*) - sum(UB) = "
-            //                << x_lower_bound << " exceeds master UB = " << master_ub << "\n";
-            //        }
-            //        return TreeSolverResult{ TreeSolverStatus::PrunedByUB, 0.0 };
-            //    }
-            //}
         }
 
         const LevelStatus status = classify_level(current_level);

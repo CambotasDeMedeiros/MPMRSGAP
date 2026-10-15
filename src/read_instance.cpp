@@ -21,6 +21,8 @@
 #include "../include/read_instance.h"
 #include "../include/constants.h"
 #include <filesystem>
+#include <algorithm>
+
 
 Instance read_instance(const std::string& instance_name) {
 
