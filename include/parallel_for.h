@@ -3,11 +3,15 @@
 // Minimal, dependency-free parallel_for built on std::thread (works the
 // same on GCC/Clang/MSVC, no -fopenmp or /openmp needed).
 //
-//   parallel_for(n, [&](int i) { ... });   // runs i = 0..n-1
+//   parallel_for(n, [&](int i) { ... });               // runs i = 0..n-1, worker_threads threads
+//   parallel_for(n, [&](int i) { ... }, max_threads);  // same, but at most max_threads threads
 //
-// - Uses worker_threads (constants.h) threads, capped at n. With
-//   worker_threads == 1 (or n == 1) it just runs a plain serial loop in
-//   index order, so single-threaded behavior is unchanged.
+// - Uses worker_threads (constants.h) threads, capped at n -- or max_threads
+//   when it is > 0 (used for NESTED parallelism: TreeSolver runs several
+//   level-0 branches concurrently and gives each of them a share of the
+//   threads for its own within-level parallelism, so the total never exceeds
+//   worker_threads). With one thread (or n == 1) it just runs a plain serial
+//   loop in index order, so single-threaded behavior is unchanged.
 // - Work is handed out dynamically (atomic counter), which balances
 //   cheap trivial nodes against expensive MIP/GA nodes.
 // - The first exception thrown by any task stops further work and is
@@ -26,11 +30,12 @@
 #include <thread>
 #include <vector>
 
-inline void parallel_for(int n, const std::function<void(int)>& fn) {
+inline void parallel_for(int n, const std::function<void(int)>& fn, int max_threads = 0) {
     if (n <= 0) {
         return;
     }
-    const int threads = std::min(std::max(1, worker_threads), n);
+    const int limit = (max_threads > 0) ? max_threads : worker_threads;
+    const int threads = std::min(std::max(1, limit), n);
     if (threads == 1) {
         for (int i = 0; i < n; ++i) {
             fn(i);
@@ -60,7 +65,7 @@ inline void parallel_for(int n, const std::function<void(int)>& fn) {
                 break;
             }
         }
-    };
+        };
 
     std::vector<std::thread> pool;
     pool.reserve(threads - 1);

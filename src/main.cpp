@@ -89,7 +89,7 @@ struct Args {
 	int phase = 1;
 	int nN = 4, nT = 2, nR = 10, nH = 3;
 	std::string prob = "Mixed";              // e.g. "Low", "Moderate", "High", "Mixed"
-	int index = 2;                 // 0 = run instances 1..5, k = only instance k
+	int index =0;                 // 0 = run instances 1..5, k = only instance k
 };
 
 // Zero-pads a number to at least 2 digits (3 -> "03", 20 -> "20", 120 -> "120").
@@ -363,26 +363,26 @@ int main(int argc, char** argv) {
 				);
 			}
 		);
-		lagrangian_all_ones_only = false;
-		attempt(
-			make_short_name(
-				"NLBBD",
-				true,
-				true,
-				true
-			),
-			full_name,
-			[&] {
-				run_nested_lbbd(
-					full_name,
-					time_limit_seconds_exact,
-					true,
-					true,
-					true,
-					export_models
-				);
-			}
-		);
+		//lagrangian_all_ones_only = false;
+		//attempt(
+		//	make_short_name(
+		//		"NLBBD",
+		//		true,
+		//		true,
+		//		true
+		//	),
+		//	full_name,
+		//	[&] {
+		//		run_nested_lbbd(
+		//			full_name,
+		//			time_limit_seconds_exact,
+		//			true,
+		//			true,
+		//			true,
+		//			export_models
+		//		);
+		//	}
+		//);
 		continue;
 		//return 0;
 		//================

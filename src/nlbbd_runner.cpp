@@ -3,6 +3,13 @@
 // See nlbbd_runner.h for the entry point description. Body moved
 // verbatim out of the old main() -- see that function's own former
 // comments (preserved below) for the algorithm's design rationale.
+//
+// CHANGE (chunked TreeSolver): TreeSolver now solves the scenario tree one
+// level-0 branch at a time and frees each branch before the next, so there is
+// no whole-tree solver.subproblems() / level_nodes() to scan any more. The
+// round's results come from solver.branch_results() (one entry per level-0
+// branch, in the same order the old level_nodes()[0] had) and from
+// TreeSolverResult::any_infeasible.
 // -----------------------------------------------------------------------
 #include "../include/nlbbd_runner.h"
 
@@ -302,13 +309,9 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         if (master.last_period_agents().size() > 1 &&
             last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
             if (stats_ptr) stats.pruning.pruned_group_check.add();
-            // std::cout << "  Last-period agent group structurally infeasible in some resource "
-            //     "(no amount of same-period trading can fix it) -> pruning without building "
-            //     "the real scenario tree.\n";
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             const double rhs = 1.0 - static_cast<double>(num_ones);
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
-			// std::cout << "  Added no-good cut to master; re-solving master.\n";
             continue;
         }
 
@@ -366,20 +369,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             }
 
             if (!relaxed_infeasible && !dominated) {
-                //std::cout << "  Relaxed-subproblem recourse LB = " << Q_hat
-                //    << "  ->  upper bound on true objective = " << x_upper_bound
-                //    << "  (survives pruning)\n";
                 break;   // worth a full tree solve
-            }
-
-            if (relaxed_infeasible) {
-                //std::cout << "  Relaxed subproblem infeasible under this x* "
-                //    "-> pruning without building the real scenario tree.\n";
-            }
-            else {
-                //std::cout << "  f(x*) - Q_hat(x*) = " << x_upper_bound
-                //    << " cannot beat current LB = " << master.LB
-                //    << " -> pruning without building the real scenario tree.\n";
             }
 
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
@@ -415,12 +405,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
                 << (master.converged ? "  (converged)" : "")
                 << "\n\n";
 
-            /*std::cout << "  -> re-solved master after pruning cut #" << prune_iter
-                << " | objective = " << sol->objective_value
-                << " | cuts so far = " << master.num_cuts() << "\n";
-            std::cout << "  Master: LB = " << master.LB << ", UB = " << master.UB
-                << (master.converged ? "  (converged)" : "") << "\n";*/
-
             if (master.converged) {
                 have_best = true;
                 break;
@@ -441,7 +425,6 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         }
         if (master.converged) {
             have_best = true;   // the incumbent best_x is still valid, no need to re-evaluate it
-            //std::cout << "Prunned Iterations: " << prune_iter << "\n";
             break;
         }
         if (time_limit_hit) {
@@ -464,6 +447,9 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         if (!active_pruning_condition) add_lagrangian_cut_to_master(sol->x);
 
         // --- Evaluate the master's current x* against the real subproblems ---
+        // `tree` is only the level-structure / x template now: TreeSolver
+        // builds a private tree per level-0 branch and frees it when that
+        // branch has converged (see tree_solver.h).
         ScenarioTree tree(inst, sol->x);
         tree.build_levels();
 
@@ -471,6 +457,13 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         solver.set_aggregate_trivial_paths(true);
         solver.set_stats(stats_ptr);
         solver.set_lagrangian_cuts(active_lagrangian_cuts);
+        // Compact per-leaf records, so the incumbent's scenarios can still be
+        // reported after the branches (and their CPLEX models) are gone.
+        solver.set_collect_scenarios(true);
+        if (export_models) {
+            // One .lp per subproblem, written right before its branch is freed.
+            solver.set_export("output", "round" + std::to_string(iteration) + "_");
+        }
         if (time_limit_seconds > 0.0) {
             solver.set_deadline(nlbbd_start_time +
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
@@ -495,17 +488,12 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         }
 
         if (tree_result.status != TreeSolverStatus::Converged) {
-            // Aborted before convergence: the level-0 LB/UB bounds
-            // accumulated so far already prove this x* can never beat
-            // the master's current bounds (see TreeSolver's "EARLY
-            // PRUNING DURING THE SWEEP" class comment). Same remedy as
-            // an infeasible x* -- a no-good cut ruling it out -- since
-            // there is no (partial, untrustworthy) recourse cost to
-            // build an optimality cut from here.
-            //std::cout << "  Tree sweep pruned early ("
-            //    << (tree_result.status == TreeSolverStatus::PrunedByLB ? "LB" : "UB")
-            //    << " dominance) -> adding a no-good cut without finishing the tree.\n";
-
+            // Aborted before convergence: the level-0 LB bounds accumulated
+            // so far already prove this x* can never beat the master's
+            // current bounds (see TreeSolver's "EARLY PRUNING" comment).
+            // Same remedy as an infeasible x* -- a no-good cut ruling it
+            // out -- since there is no (partial, untrustworthy) recourse
+            // cost to build an optimality cut from here.
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             const double rhs = 1.0 - static_cast<double>(num_ones);
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
@@ -514,34 +502,23 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 
         const double recourse_cost = tree_result.recourse_cost;
 
-        if (export_models) {
-            // Debug export: every subproblem built/solved this round.
-            solver.export_all_subproblems("output", "round" + std::to_string(iteration) + "_");
-        }
-
         // If any subproblem came back infeasible, this x* isn't
         // implementable under some scenario in the tree -- rule it out
         // with a feasibility ("no-good") cut instead of trying to bound
         // theta_0 with a cost, and skip the LB update (Q(x*) isn't a
         // real number in that case).
-        bool any_infeasible = false;
-        for (const auto& [node_index, sp] : solver.subproblems()) {
-            if (!sp->get_solution().feasible) {
-                any_infeasible = true;
-                break;
-            }
-        }
+        const bool any_infeasible = tree_result.any_infeasible;
+        const std::vector<TreeBranchResult>& branches = solver.branch_results();
 
         if (!any_infeasible) {
 
             if (active_lagrangian_cuts) {
                 const LevelInfo& l0 = tree.levels()[0];
-                std::vector<LagrangianEvent> node_events;   // all level-0 nodes: disjoint events, one link row
-                for (int node : solver.level_nodes()[0]) {
-                    if (solver.aggregated_leaves().count(node)) continue;  // zero cost, nothing to gain
-                    const ScenarioNode& nd = tree.nodes()[node];
+                std::vector<LagrangianEvent> node_events;   // all level-0 branches: disjoint events, one link row
+                for (const TreeBranchResult& br : branches) {
+                    if (br.aggregated) continue;  // zero cost, nothing to gain
                     std::vector<int> known_gamma(inst.nR, 0);
-                    for (std::size_t k = 0; k < l0.jobs.size(); ++k) known_gamma[l0.jobs[k]] = nd.gamma[k];
+                    for (std::size_t k = 0; k < l0.jobs.size(); ++k) known_gamma[l0.jobs[k]] = br.gamma[k];
                     // level-0 gamma known, deeper jobs unknown: events of those that lead to reassignment cost
                     std::vector<LagrangianEvent> evs;
                     if (relaxed.compute_lagrangian_event_cuts(sol->x, l0.jobs, known_gamma, evs))
@@ -574,24 +551,15 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
                 master.LB = candidate_lb;
                 best_x = sol->x;
                 best_recourse_cost = recourse_cost;
-                // Extracted HERE, while `solver` (and every Subproblem/CPLEX
-                // environment underneath it) is still alive for this round.
-                // This is a plain-data snapshot (see ScenarioSolution in
-                // tree_solver.h) -- it does not keep `solver`/`tree` or any
-                // CPLEX object resident, only the small per-scenario w
-                // tensors and probabilities. This is what lets us print the
-                // final solution later WITHOUT re-solving best_x's tree from
-                // scratch.
+                // Plain data, expanded from the compact per-leaf records the
+                // solver kept (see ScenarioSolution in tree_solver.h): no
+                // CPLEX object is needed -- every branch's models are already
+                // freed. This is what lets us print the final solution later
+                // WITHOUT re-solving best_x's tree from scratch.
                 best_scenarios = solver.per_scenario_solutions();   // only when it's the new incumbent
                 have_best = true;
             }
         }
-
-        // Nothing further is needed from the CPLEX side: recourse_cost and best_scenarios
-        // are plain data. export_all_subproblems (above) and the any_infeasible scan (above)
-        // have already run.
-        solver.release_all_environments();
-        //master.converged = (master.UB - master.LB <= gap_tolerance);
 
         // Tighten the master's own feasible region using the best bounds
         // known so far. Valid regardless of this round's feasibility
@@ -599,33 +567,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // this round) is still the best value proven so far.
         master.update_objective_bounds(master.LB, master.UB);
 
-        //std::cout << "  -> UB = " << master.UB << ", LB = " << master.LB
-        //    << (master.converged ? "  (converged)" : "") << "\n";
-
-        //if (master.converged) {
-        //    break;
-        //}
-
-        // Shared "no-good" term (sum_{S0} x_ir - sum_{S1} x_ir), used by
-        // both the feasibility cut and (if not infeasible) as the
-        // provenance solution recorded alongside the optimality cut.
-        //std::vector<CutMasterTerm> terms;
-        //terms.reserve(static_cast<std::size_t>(inst.nN) * inst.nR);
-        //int num_ones = 0;
-        //for (int i = 0; i < inst.nN; ++i) {
-        //    for (int r = 0; r < inst.nR; ++r) {
-        //        if (sol->x[i][r] > 0.5) {
-        //            terms.push_back({ i, r, -1.0 });
-        //            ++num_ones;
-        //        }
-        //        else {
-        //            terms.push_back({ i, r, 1.0 });
-        //        }
-        //    }
-        //}
-
         if (any_infeasible) {
-            //std::cout << "  -> at least one subproblem infeasible for this x*; adding feasibility cut.\n";
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             const double rhs = 1.0 - static_cast<double>(num_ones);
             master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
@@ -634,55 +576,35 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
 
         // --- MULTICUT: one optimality cut per level-0 branch of the
         // scenario tree, instead of a single aggregated theta_0 cut for
-        // the whole tree. Each level-0 Subproblem's own objective already
-        // equals rho * (total recourse cost from that node onward) --
-        // see tree_solver.h's "WHY THE OBJECTIVE = rho *
-        // total_recourse_cost" derivation -- so summing them reproduces
-        // recourse_cost exactly (as used in the LB update above); cutting
-        // them individually just gives the master its own, tighter
-        // theta_k per branch instead of one shared theta_0.
+        // the whole tree. Each branch's objective already equals rho *
+        // (total recourse cost from that node onward) -- see tree_solver.h
+        // -- so summing them reproduces recourse_cost exactly (as used in
+        // the LB update above); cutting them individually just gives the
+        // master its own, tighter theta_k per branch instead of one shared
+        // theta_0.
         //
-        // k is the branch's own position within THIS round's level 0
-        // (solver.level_nodes()[0]) -- reused across rounds even though
-        // the tree's own branching can differ round to round (jobs owned
-        // by period-1 agents change with x*). Harmless: an optimality
-        // cut is only ever tight at the exact x* it was derived from
-        // (see add_optimality_cut's big-M form) and is non-binding
-        // (theta_k defaults to its own 0 lower bound) at any other x,
-        // including a later round's x* that happens to reuse the same k
-        // for an unrelated branch.
+        // k is the branch's own position within THIS round's level 0 (the
+        // index into branch_results(), the same order the old
+        // level_nodes()[0] had) -- reused across rounds even though the
+        // tree's own branching can differ round to round (jobs owned by
+        // period-1 agents change with x*). Harmless: an optimality cut is
+        // only ever tight at the exact x* it was derived from (see
+        // add_optimality_cut's big-M form) and is non-binding (theta_k
+        // defaults to its own 0 lower bound) at any other x.
         //
         // A branch already proven a fully-trivial (zero-cost) subtree by
         // TreeSolver's own aggregation needs no cut: theta_k's own 0
         // lower bound already matches the truth for it.
-        const std::vector<int>& level0_nodes = solver.level_nodes()[0];
-        const auto& level0_subproblems = solver.subproblems();
-        for (std::size_t k = 0; k < level0_nodes.size(); ++k) {
-            const int node_index = level0_nodes[k];
-            if (solver.aggregated_leaves().count(node_index)) {
+        for (std::size_t k = 0; k < branches.size(); ++k) {
+            const TreeBranchResult& br = branches[k];
+            if (br.aggregated) {
                 continue;
             }
-            auto it = level0_subproblems.find(node_index);
-            if (it != level0_subproblems.end() && it->second->get_solution().feasible) {
-                master.add_optimality_cut(static_cast<int>(k), it->second->get_objective_value(), sol->x);
+            if (br.evaluated && br.feasible) {
+                master.add_optimality_cut(static_cast<int>(k), br.objective_value, sol->x);
             }
         }
-
-        //std::cout << "  -> total expected recourse cost from the tree = " << recourse_cost << "\n";
-        //master.add_optimality_cut(0, recourse_cost, sol->x);
     }
-
-    // Inspect the provenance of every cut added, e.g. for logging.
-    //for (std::size_t k = 0; k < master.cut_info().size(); ++k) {
-    //    const CutMasterInfo& info = master.cut_info()[k];
-    //    if (info.type == CutType::Feasibility) {
-    //        std::cout << "Cut " << k << ": feasibility cut\n";
-    //    }
-    //    else {
-    //        std::cout << "Cut " << k << ": optimality cut, objective = "
-    //            << info.objective_value << "\n";
-    //    }
-    //}
 
     // --- NLBBD summary fields: filled in HERE, right after the loop
     // ends, regardless of WHY it ended (converged, master ran out of
