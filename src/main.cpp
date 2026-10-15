@@ -87,9 +87,9 @@ static int env_int(const char* name) {
 // ============================================================================
 struct Args {
 	int phase = 1;
-	int nN = 4, nT = 2, nR = 10, nH = 3;
+	int nN = 5, nT = 3, nR = 20, nH = 3;
 	std::string prob = "Mixed";              // e.g. "Low", "Moderate", "High", "Mixed"
-	int index =0;                 // 0 = run instances 1..5, k = only instance k
+	int index = 1;                 // 0 = run instances 1..5, k = only instance k
 };
 
 // Zero-pads a number to at least 2 digits (3 -> "03", 20 -> "20", 120 -> "120").
@@ -176,7 +176,7 @@ int main(int argc, char** argv) {
 		std::cerr << "Argument error: " << e.what() << "\n"
 			<< "Usage: --phase P --nN N --nT T --nR R --nH H --prob PROB [--index K]\n";
 		return 2;
-	}	
+	}
 	// ========================================================================
 	// CONFIGURATION SECTION: Edit these settings to customize solver behavior
 	// ========================================================================
@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
 	//   - GA: per-node and per-scenario GA runs in parallel
 	//   - MasterProblem/DeterministicEquivalent: CPLEX threading
 	// Subproblem solvers always use 1 thread (n_threads is set to 1 below).
-	const int requested_threads = 0; //===== DEGUG =====
+	const int requested_threads = 1; //===== DEGUG =====
 
 	// ======= Thread Setup =======
 	{
