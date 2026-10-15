@@ -339,25 +339,25 @@ int main(int argc, char** argv) {
 		//		);
 		//	}
 		//);
-		//attempt(
-		//	make_short_name(
-		//		"NLBBD",
-		//		true,
-		//		true,
-		//		true
-		//	),
-		//	full_name,
-		//	[&] {
-		//		run_nested_lbbd(
-		//			full_name,
-		//			time_limit_seconds_exact,
-		//			true,
-		//			true,
-		//			true,
-		//			export_models
-		//		);
-		//	}
-		//);
+		attempt(
+			make_short_name(
+				"NLBBD",
+				true,
+				true,
+				false
+			),
+			full_name,
+			[&] {
+				run_nested_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					false,
+					export_models
+				);
+			}
+		);
 		//lagrangian_all_ones_only = false;
 		//attempt(
 		//	make_short_name(
