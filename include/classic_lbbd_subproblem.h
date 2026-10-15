@@ -88,9 +88,11 @@
 #include "../include/decomposition_stats.h"
 
 #include <ilcplex/ilocplex.h>
+#include <atomic>
 #include <chrono>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -119,6 +121,11 @@ public:
     // BUILD can't itself blow far past it.
     void set_deadline(std::chrono::steady_clock::time_point deadline) { deadline_ = deadline; }
     bool timed_out() const { return timed_out_; }
+
+    // Thread-safe. Stops a solve in flight (IloCplex::Aborter) and makes any later solve() return at once.
+    // After it, aborted() is true for a solve that was cut short; its result must be ignored.
+    void request_abort();
+    bool aborted() const { return aborted_; }
 
     // Optional effort statistics (decomposition_stats.h); nullptr (default) = off.
     // Thread-safe: the counters are atomic, solve() runs concurrently across branches.
@@ -186,6 +193,11 @@ private:
     DecompositionStats* stats_ = nullptr;
     std::optional<std::chrono::steady_clock::time_point> deadline_;
     bool timed_out_ = false;
+
+    std::atomic<bool> abort_requested_{ false };
+    bool aborted_ = false;
+    std::mutex abort_mutex_;
+    std::unique_ptr<IloCplex::Aborter> aborter_;   // only valid while env_ is alive and a solve is running
 
     bool deadline_passed() const {
         return deadline_.has_value() && std::chrono::steady_clock::now() >= *deadline_;

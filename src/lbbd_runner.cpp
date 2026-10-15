@@ -372,19 +372,26 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                     std::chrono::duration<double>(time_limit_seconds)));
         }
+        // Sweep rule: f(x*) - sum(optimal branch objectives so far) < master.LB  ->  abort the remaining branches.
+        classic_solver.set_sweep_pruning(first_stage_revenue(inst, sol->x), master.LB);
         ClassicLBBDResult cl_result;
         {
             decomp::ScopedTime tree_time(stats_ptr ? &stats.tree_wall_ns : nullptr, nullptr);
             cl_result = classic_solver.solve(sol->x, num_level0_branches);
         }
-        if (stats_ptr) stats.tree_evaluations.add();
+        if (stats_ptr) {
+            stats.tree_evaluations.add();
+            if (cl_result.status == ClassicLBBDStatus::PrunedByLB) stats.tree_pruned_early.add();
+        }
 
         if (cl_result.status == ClassicLBBDStatus::TimeLimit) {
             time_limit_hit = true;
             break;   // this x* was never fully evaluated -- no cut, no incumbent update
         }
 
-        if (cl_result.any_infeasible) {
+        // INFEASIBLE branch or dominated x*: no-good cut; the stored branch results are discarded.
+        // Only when ALL branches were solved to optimality do we reach the LB update / multicut below.
+        if (cl_result.any_infeasible || cl_result.status == ClassicLBBDStatus::PrunedByLB) {
             auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
             master.add_feasibility_cut(terms, 1.0 - static_cast<double>(num_ones), CutSense::GreaterEq);
             continue;
@@ -436,7 +443,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 if (br.objective_value > EPS) costly.push_back(level0_nodes[br.s0 - 1]);
             std::vector<LagrangianEvent> node_events;   // all level-0 nodes: disjoint events, one link row
             for (int node : costly) {
-                
+
                 const ScenarioNode& nd = tree.nodes()[node];
                 std::vector<int> known_gamma(inst.nR, 0);
                 for (std::size_t k = 0; k < l0.jobs.size(); ++k) known_gamma[l0.jobs[k]] = nd.gamma[k];

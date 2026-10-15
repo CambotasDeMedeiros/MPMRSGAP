@@ -176,12 +176,7 @@ int main(int argc, char** argv) {
 		std::cerr << "Argument error: " << e.what() << "\n"
 			<< "Usage: --phase P --nN N --nT T --nR R --nH H --prob PROB [--index K]\n";
 		return 2;
-	}
-
-	// TO DO: 
-	// Is the LP of the EV an UB of the problem?
-	// Test no-lagrangian cuts, one-lagrangian cut, no-lagrangian cuts
-	
+	}	
 	// ========================================================================
 	// CONFIGURATION SECTION: Edit these settings to customize solver behavior
 	// ========================================================================
@@ -325,44 +320,44 @@ int main(int argc, char** argv) {
 		}
 
 		//===== DEGUG =====
-		attempt(
-			make_short_name(
-				"NLBBD",
-				true,
-				true,
-				false
-			),
-			full_name,
-			[&] {
-				run_nested_lbbd(
-					full_name,
-					time_limit_seconds_exact,
-					true,
-					true,
-					false,
-					export_models
-				);
-			}
-		);
-		attempt(
-			make_short_name(
-				"NLBBD",
-				true,
-				true,
-				true
-			),
-			full_name,
-			[&] {
-				run_nested_lbbd(
-					full_name,
-					time_limit_seconds_exact,
-					true,
-					true,
-					true,
-					export_models
-				);
-			}
-		);
+		//attempt(
+		//	make_short_name(
+		//		"NLBBD",
+		//		true,
+		//		true,
+		//		false
+		//	),
+		//	full_name,
+		//	[&] {
+		//		run_nested_lbbd(
+		//			full_name,
+		//			time_limit_seconds_exact,
+		//			true,
+		//			true,
+		//			false,
+		//			export_models
+		//		);
+		//	}
+		//);
+		//attempt(
+		//	make_short_name(
+		//		"NLBBD",
+		//		true,
+		//		true,
+		//		true
+		//	),
+		//	full_name,
+		//	[&] {
+		//		run_nested_lbbd(
+		//			full_name,
+		//			time_limit_seconds_exact,
+		//			true,
+		//			true,
+		//			true,
+		//			export_models
+		//		);
+		//	}
+		//);
 		//lagrangian_all_ones_only = false;
 		//attempt(
 		//	make_short_name(
@@ -383,7 +378,7 @@ int main(int argc, char** argv) {
 		//		);
 		//	}
 		//);
-		continue;
+		//continue;
 		//return 0;
 		//================
 

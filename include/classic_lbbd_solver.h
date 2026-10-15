@@ -31,10 +31,14 @@
 #include <optional>
 #include <vector>
 
-enum class ClassicLBBDStatus { Converged, TimeLimit };
+// Converged : every branch was solved to optimality, OR some branch is infeasible (any_infeasible == true).
+// PrunedByLB: sweep condition fired (f(x*) - sum of solved branches < master LB); remaining branches aborted.
+// TimeLimit : the result must not be used.
+enum class ClassicLBBDStatus { Converged, PrunedByLB, TimeLimit };
 
 struct ClassicLBBDBranchResult {
     int s0 = 0;                     // 1-indexed position within level 0 (see LevelZeroSubproblem)
+    bool evaluated = false;         // solved to optimality (or proven infeasible) before any abort
     bool feasible = false;
     double objective_value = 0.0;   // this branch's own rho-weighted total (0 if a trivial/aggregated branch)
 };
@@ -57,6 +61,15 @@ public:
     // Optional effort statistics (decomposition_stats.h); nullptr (default) = off.
     void set_stats(DecompositionStats* stats) { stats_ = stats; }
 
+    // Sweep rule: once a branch is solved to optimality, f(x*) - sum(objectives of branches solved so far)
+    // is a valid upper bound on the objective at x*. If it is < master_lb - gap_tolerance, the remaining
+    // branches are aborted and status = PrunedByLB. If never called: no pruning (EV/EEV, tuning unchanged).
+    void set_sweep_pruning(double f_x, double master_lb) {
+        sweep_pruning_ = true;
+        sweep_fx_ = f_x;
+        sweep_master_lb_ = master_lb;
+    }
+
     // Solves EVERY level-0 branch of x_solution's scenario tree, each as
     // its own independent LevelZeroSubproblem, in parallel.
     // num_level0_branches is the number of level-0 nodes -- passed in
@@ -73,5 +86,8 @@ private:
     bool aggregate_trivial_paths_ = true;
     bool verbose_ = false;
     DecompositionStats* stats_ = nullptr;
+    bool sweep_pruning_ = false;
+    double sweep_fx_ = 0.0;
+    double sweep_master_lb_ = 0.0;
     std::optional<std::chrono::steady_clock::time_point> deadline_;
 };

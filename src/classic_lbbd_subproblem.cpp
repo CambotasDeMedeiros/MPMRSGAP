@@ -15,7 +15,17 @@ LevelZeroSubproblem::LevelZeroSubproblem(const Instance& instance)
     : instance_(instance), env_(), model_(env_), cplex_(env_) {}
 
 LevelZeroSubproblem::~LevelZeroSubproblem() {
+    {
+        std::lock_guard<std::mutex> lock(abort_mutex_);
+        aborter_.reset();
+    }
     env_.end();
+}
+
+void LevelZeroSubproblem::request_abort() {
+    abort_requested_.store(true);
+    std::lock_guard<std::mutex> lock(abort_mutex_);
+    if (aborter_) aborter_->abort();
 }
 
 void LevelZeroSubproblem::set_verbose(bool verbose) {
@@ -29,6 +39,10 @@ void LevelZeroSubproblem::set_verbose(bool verbose) {
 }
 
 void LevelZeroSubproblem::reset_environment() {
+    {
+        std::lock_guard<std::mutex> lock(abort_mutex_);
+        aborter_.reset();   // must go before its environment
+    }
     env_.end();
     env_ = IloEnv();
     model_ = IloModel(env_);
@@ -331,6 +345,13 @@ void LevelZeroSubproblem::build_model(const std::vector<std::vector<int>>& level
 
 double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solution, int s0) {
     timed_out_ = false;
+    aborted_ = false;
+    if (abort_requested_.load()) {
+        aborted_ = true;
+        last_feasible_ = false;
+        solved_at_least_once_ = true;
+        return -std::numeric_limits<double>::infinity();
+    }
     if (stats_) stats_->classic.branch_subproblems.add();
     // Thread cpu of subtree enumeration + model building; stopped right before the CPLEX solve
     // (or automatically on any early return).
@@ -398,12 +419,38 @@ double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solu
         last_objective_value_ = 0.0;
     }
     else {
+        {
+            std::lock_guard<std::mutex> lock(abort_mutex_);
+            aborter_ = std::make_unique<IloCplex::Aborter>(env_);
+            cplex_.use(*aborter_);
+            if (abort_requested_.load()) aborter_->abort();
+        }
         bool ok = false;
         {
             decomp::ScopedTime solve_timer(nullptr, stats_ ? &stats_->classic.solve_ns : nullptr);
             ok = cplex_.solve();
         }
+        {
+            std::lock_guard<std::mutex> lock(abort_mutex_);
+            aborter_.reset();
+        }
         if (stats_) stats_->classic.mip_solves.add();
+        solved_at_least_once_ = true;
+
+        if (abort_requested_.load()) {   // result discarded: the caller already knows x* is done
+            aborted_ = true;
+            last_feasible_ = false;
+            return -std::numeric_limits<double>::infinity();
+        }
+        // Only a PROVEN optimum (LB = UB) or a proven infeasibility counts. A time-limit stop
+        // (with or without incumbent) must not become a cut or a false "infeasible".
+        const IloCplex::CplexStatus cs = cplex_.getCplexStatus();
+        if (cs == IloCplex::AbortTimeLim || cs == IloCplex::AbortDetTimeLim ||
+            (ok && cplex_.getStatus() != IloAlgorithm::Optimal)) {
+            timed_out_ = true;
+            last_feasible_ = false;
+            return -std::numeric_limits<double>::infinity();
+        }
         last_feasible_ = ok;
         last_objective_value_ = ok ? cplex_.getObjValue() : 0.0;
     }
