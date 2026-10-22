@@ -30,15 +30,6 @@
 #include <utility>
 
 namespace {
-
-    double first_stage_revenue(const Instance& inst, const std::vector<std::vector<double>>& x) {
-        double f = 0.0;
-        for (int i = 0; i < inst.nN; ++i)
-            for (int r = 0; r < inst.nR; ++r)
-                if (x[i][r] > 0.5) f += inst.a[i][r];
-        return f;
-    }
-
     // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
     // least one currently-assigned (agent, job) pair to change.
     //

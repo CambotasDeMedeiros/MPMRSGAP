@@ -15,6 +15,9 @@
 #include <iostream>
 #include <limits>
 #include <utility>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
 
 namespace {
 
@@ -124,12 +127,16 @@ int run_SAA(const std::string& instance_name, const double time_limit_seconds,
     std::vector<std::vector<double>> best_x;
     double best_recourse_cost = 0.0;
     std::vector<ScenarioSolution> best_scenarios;
-    bool have_best = false;
     bool time_limit_hit = false;
 
-    // ONE sample, reused for every x* (common random numbers).
-    std::mt19937_64 rng(std::random_device{}());
+    // ONE sample, reused for every x* (common random numbers). The seed is stored for reproducibility.
+    std::random_device rd;
+    const std::uint64_t seed = (static_cast<std::uint64_t>(rd()) << 32) ^ static_cast<std::uint64_t>(rd());
+    std::mt19937_64 rng(seed);
     const SAASample sample = draw_saa_sample(inst, number_scenarios, rng);
+    result.seed = seed;
+    result.requested_scenarios = number_scenarios;
+    result.distinct_scenarios = static_cast<int>(sample.gamma.size());
 
     MasterProblem master(inst);
     master.build();
@@ -147,7 +154,8 @@ int run_SAA(const std::string& instance_name, const double time_limit_seconds,
         master.converged = (master.UB - master.LB <= gap_tolerance);
         std::cout << "\n[saa] Iteration " << iteration << " | LB = " << master.LB << ", UB = " << master.UB
             << (master.converged ? "  (converged)" : "") << "\n";
-        if (master.converged) { have_best = true; break; }
+        if (master.converged) break;
+        master.update_objective_bounds(master.LB, master.UB);
 
         if (master.last_period_agents().size() > 1 &&
             last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
@@ -161,8 +169,8 @@ int run_SAA(const std::string& instance_name, const double time_limit_seconds,
             if (time_limit_exceeded()) { time_limit_hit = true; break; }
             const double Q_hat = relaxed.solve(sol->x);
             const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
-            const double x_ub = relaxed_infeasible ? -std::numeric_limits<double>::infinity()
-                : (sol->objective_value - Q_hat);
+            const double fx = first_stage_revenue(inst, sol->x);   // f(x), NOT the master objective (which has -sum theta)
+            const double x_ub = relaxed_infeasible ? -std::numeric_limits<double>::infinity() : (fx - Q_hat);
             const bool dominated = !relaxed_infeasible && (x_ub < master.LB - gap_tolerance);
             if (!relaxed_infeasible && !dominated) break;
 
@@ -174,10 +182,11 @@ int run_SAA(const std::string& instance_name, const double time_limit_seconds,
             sol = &master.get_solution();
             master.UB = std::min(master.UB, sol->objective_value);
             master.converged = (master.UB - master.LB <= gap_tolerance);
-            if (master.converged) { have_best = true; break; }
+            if (master.converged) break;
+            master.update_objective_bounds(master.LB, master.UB);
         }
         if (sol == nullptr || time_limit_hit) break;
-        if (master.converged) { have_best = true; break; }
+        if (master.converged) break;
         if (time_limit_exceeded()) { time_limit_hit = true; break; }
 
         // ---- SAA evaluation of x*: joint MIP WITH non-anticipativity ----
@@ -201,30 +210,42 @@ int run_SAA(const std::string& instance_name, const double time_limit_seconds,
         }
 
         const double recourse_approx = ss.recourse_cost;   // already the weighted mean
-        const double candidate_lb = sol->objective_value - recourse_approx;
+        const double candidate_lb = first_stage_revenue(inst, sol->x) - recourse_approx;
         if (candidate_lb > master.LB) {
             master.LB = candidate_lb;
             best_x = sol->x;
             best_recourse_cost = recourse_approx;
             best_scenarios = ss.scenarios;
-            have_best = true;
         }
         master.update_objective_bounds(master.LB, master.UB);
         master.add_optimality_cut(0, recourse_approx, sol->x);
     }
 
+    // ---- Fill the results ----
     result.time = elapsed_seconds();
     result.iterations = iteration;
+    result.time_limit_hit = time_limit_hit;
+    result.feasible = !best_x.empty();
+    result.lb = master.LB;   // sample-based: an estimate, not a proven bound
+    result.ub = master.UB;
+    result.gap = (std::isfinite(master.LB) && std::isfinite(master.UB) && std::abs(master.LB) > EPS)
+        ? (master.UB - master.LB) / std::abs(master.LB) : 0.0;
 
-    if (have_best) {
-        double revenue = 0.0;
-        for (int i = 0; i < inst.nN; ++i)
-            for (int r = 0; r < inst.nR; ++r)
-                if (best_x[i][r] > 0.5) revenue += inst.a[i][r];
-        result.objective = revenue - best_recourse_cost;
+    if (result.feasible) {
+        result.objective = first_stage_revenue(inst, best_x) - best_recourse_cost;
         result.x = best_x;
+        result.scenarios = best_scenarios;
     }
-    //write_saa_results_json(inst, instance_name, result);
+
+    if (time_limit_hit) {
+        std::cout << "\n*** [saa] Stopped early: time limit reached after " << result.time << "s. ***\n";
+    }
+    std::cout << "\n[saa] Finished '" << instance_name << "'. Feasible = " << (result.feasible ? "yes" : "no")
+        << ", objective estimate = " << result.objective
+        << ", iterations = " << result.iterations
+        << ", time = " << result.time << "s\n";
+
+    write_saa_results_json(inst, instance_name, result);
     if (out_result) *out_result = result;
-    return 0;
+    return result.feasible ? 0 : 1;
 }

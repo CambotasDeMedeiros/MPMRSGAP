@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
 	//   - GA: per-node and per-scenario GA runs in parallel
 	//   - MasterProblem/DeterministicEquivalent: CPLEX threading
 	// Subproblem solvers always use 1 thread (n_threads is set to 1 below).
-	const int requested_threads = 1; //===== DEGUG =====
+	const int requested_threads = 0; //===== DEGUG =====
 
 	// ======= Thread Setup =======
 	{

@@ -39,6 +39,13 @@ std::vector<std::vector<double>> solve_mrgap(const Instance& instance, bool verb
                 obj += instance.a[i][r] * x[i][r];
             }
         }
+        if (bool_penalty_for_no_materialization) {
+            for (int i = 0; i < instance.nN; ++i) {
+                for (int r = 0; r < instance.nR; ++r) {
+                    obj += -instance.a[i][r] * x[i][r] * value_penalty_for_no_materialization * (1 - instance.p[r]);
+                }
+            }
+        }
         model.add(IloMaximize(env, obj));
         obj.end();
 

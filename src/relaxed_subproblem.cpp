@@ -188,6 +188,7 @@ void RelaxedSubproblem::build(const std::vector<std::vector<double>>& x_solution
             }
         }
     }
+
     IloObjective objective = IloMinimize(env_, obj);
     model_.add(objective);
     obj.end();

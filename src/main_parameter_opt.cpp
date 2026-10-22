@@ -77,6 +77,7 @@
 //#include "../include/nlbbd_runner.h"
 //#include "../include/sa_ga_runner.h"
 //#include "../include/constants.h"
+//#include "../include/parallel_for.h"
 //#include <vector>
 //#include <string>
 //#include <iostream>
@@ -130,6 +131,11 @@
 //        int evals_scenario = 60;
 //        int evals_node = 40;
 //        int evals_sa = 30;
+//
+//        // --- Node GA tuner (tuner 3): smaller evaluation + its own time budget ---
+//        int node_cases_per_instance = 2;            // x-cases per instance used by tuner 3 (<= cases_per_instance)
+//        int node_replicates = 1;                    // seeds per case in tuner 3
+//        double time_limit_node_sec = 7200.0;        // own wall-clock cap for tuner 3 (<= 0: none)
 //        double time_limit_per_tuner_sec = 1800.0;   // wall clock cap per tuner 1-3 (<= 0: none)
 //
 //        // --- SA tuner (the expensive one) ---
@@ -394,6 +400,7 @@
 //        std::vector<std::vector<double>> x;
 //        std::vector<int> owner;
 //        double exact_Q;
+//        bool biased = false;   // revenue-biased perturbation (vs random)
 //    };
 //
 //    struct ScenCase {       // one (owner, gamma) with a known exact cost
@@ -402,6 +409,115 @@
 //        std::vector<int> gamma;
 //        double exact_cost;
 //    };
+//
+//    // ------------------------------------------------------------------
+//    // Parallel evaluation of the node GA against the exact (CPLEX) Q(x)
+//    // ------------------------------------------------------------------
+//    // While alive, worker_threads == 1 so the GA's own parallel_for is serial;
+//    // `outer` (the original value) is then used as the thread count of the
+//    // OUTER parallel_for over (case, replicate) pairs.
+//    struct InnerSerial {
+//        int outer;
+//        InnerSerial() : outer(std::max(1, worker_threads)) { worker_threads = 1; }
+//        ~InnerSerial() { worker_threads = outer; }
+//    };
+//
+//    struct CaseResult {
+//        double mean_Q = 0.0;     // mean GA estimate over feasible replicates (NaN if none)
+//        double mean_gap = 0.0;   // mean relative gap to exact Q (failures charged kFailPenalty)
+//        double mean_sec = 0.0;   // mean wall time of ONE (single-threaded) GA call
+//        int fails = 0;
+//    };
+//
+//    // Runs the node GA on every x-case (cases x replicates in parallel) and
+//    // compares with the exact Q(x) computed by CPLEX (XCase::exact_Q).
+//    inline std::vector<CaseResult> run_node_cases(const std::vector<InstanceData>& data,
+//        const std::vector<XCase>& cases, const GAHeuristicParams& p, int replicates, std::uint64_t seed) {
+//
+//        const double inf = std::numeric_limits<double>::infinity();
+//        const int R = std::max(1, replicates);
+//        const int total = static_cast<int>(cases.size()) * R;
+//        std::vector<double> q(total, inf), sec(total, 0.0);
+//
+//        {
+//            InnerSerial guard;
+//            parallel_for(total, [&](int k) {
+//                const std::size_t c = static_cast<std::size_t>(k / R);
+//                const int r = k % R;
+//                const XCase& xc = cases[c];
+//                const Instance& inst = data[xc.idx].inst;
+//                std::mt19937_64 rng(ga_scenario::mix_seed(seed + 13, 1000 * (c + 1) + r));
+//                ScenarioTree tree(inst, xc.x);   // private tree per call (nodes are appended)
+//                tree.build_levels();
+//                ga_recourse::RecourseEstimator estimator(inst, tree);
+//                const auto t0 = Clock::now();
+//                const double v = estimator.solve(rng, p, false);
+//                sec[k] = since(t0);
+//                q[k] = (v == -inf) ? inf : v;    // +inf marks a failed (infeasible) run
+//                }, guard.outer);
+//        }
+//
+//        std::vector<CaseResult> out(cases.size());
+//        for (std::size_t c = 0; c < cases.size(); ++c) {
+//            CaseResult& cr = out[c];
+//            int ok = 0;
+//            double q_sum = 0.0;
+//            for (int r = 0; r < R; ++r) {
+//                const int k = static_cast<int>(c) * R + r;
+//                cr.mean_sec += sec[k] / R;
+//                if (!std::isfinite(q[k])) { cr.mean_gap += kFailPenalty / R; ++cr.fails; continue; }
+//                q_sum += q[k];
+//                cr.mean_gap += std::min(kFailPenalty,
+//                    std::max(0.0, (q[k] - cases[c].exact_Q) / cases[c].exact_Q)) / R;
+//                ++ok;
+//            }
+//            cr.mean_Q = ok ? q_sum / ok : std::numeric_limits<double>::quiet_NaN();
+//        }
+//        return out;
+//    }
+//
+//    // Logs which instances / x-cases the parameters are fitted on.
+//    inline void print_tuning_set(const std::vector<InstanceData>& data,
+//        const std::vector<XCase>& x_cases, const std::vector<ScenCase>& scen_cases) {
+//        std::ostringstream o;
+//        o << "\n==================== TUNING SET (parameters are fitted on these) ====================\n";
+//        for (std::size_t i = 0; i < data.size(); ++i) {
+//            const Instance& in = data[i].inst;
+//            o << ">> INSTANCE " << data[i].name << "  (nN=" << in.nN << ", nR=" << in.nR
+//                << ", nH=" << in.nH << ", nT=" << in.nT << ")  MRGAP revenue = " << data[i].mrgap_revenue << "\n";
+//            int n = 0;
+//            for (const XCase& xc : x_cases) {
+//                if (xc.idx != static_cast<int>(i)) continue;
+//                o << "     x-case " << ++n << (xc.biased ? " [revenue-biased]" : " [random]         ")
+//                    << "  exact Q(x) (CPLEX) = " << xc.exact_Q << "\n";
+//            }
+//            int s = 0;
+//            for (const ScenCase& sc : scen_cases)
+//                if (sc.idx == static_cast<int>(i)) ++s;
+//            o << "     scenario-cases: " << s << "\n";
+//        }
+//        o << "=====================================================================================\n";
+//        std::cout << o.str();
+//        std::filesystem::create_directories("output");
+//        std::ofstream("output/tuning_cases.txt") << o.str();
+//    }
+//
+//    // Per-case table: exact CPLEX Q vs GA Q, for one parameter set (CSV + console).
+//    inline void write_node_comparison(const std::string& path, const std::string& label,
+//        const std::vector<InstanceData>& data, const std::vector<XCase>& cases,
+//        const std::vector<CaseResult>& res, bool append) {
+//        std::filesystem::create_directories("output");
+//        std::ofstream f(path, append ? std::ios::app : std::ios::trunc);
+//        if (!append) f << "params,instance,case,biased,exact_Q,ga_Q,gap,sec,fails\n";
+//        for (std::size_t c = 0; c < cases.size(); ++c) {
+//            f << label << "," << data[cases[c].idx].name << "," << c << "," << cases[c].biased << ","
+//                << cases[c].exact_Q << "," << res[c].mean_Q << "," << res[c].mean_gap << ","
+//                << res[c].mean_sec << "," << res[c].fails << "\n";
+//            std::cout << "  [" << label << "] " << data[cases[c].idx].name << " case " << c
+//                << ": exact Q = " << cases[c].exact_Q << ", GA Q = " << res[c].mean_Q
+//                << ", gap = " << res[c].mean_gap << ", " << res[c].mean_sec << "s\n";
+//        }
+//    }
 //
 //    // ------------------------------------------------------------------
 //    // 1. MRGAP GA
@@ -678,7 +794,7 @@
 //                std::vector<std::vector<double>> x = dense_x_from_owner(inst, owner);
 //                const double Q = exact_recourse(inst, x);
 //                if (!std::isfinite(Q) || Q <= EPS) continue;   // infeasible or nothing to learn from
-//                x_cases.push_back({ static_cast<int>(i), std::move(x), std::move(owner), Q });
+//                x_cases.push_back({ static_cast<int>(i), std::move(x), std::move(owner), Q, biased });
 //                ++found;
 //            }
 //            if (found == 0) std::cerr << "[tune] no informative x found for '" << data[i].name << "'.\n";
@@ -703,25 +819,40 @@
 //        }
 //        std::cout << "\n[tune] " << x_cases.size() << " x-cases, " << scen_cases.size() << " scenario-cases.\n";
 //
+//        // Smaller subset for the (expensive) node-GA tuner: first N cases of each instance
+//        // (cases alternate random / revenue-biased, so both kinds are kept).
+//        std::vector<XCase> node_cases;
+//        {
+//            std::vector<int> cnt(data.size(), 0);
+//            for (const XCase& xc : x_cases)
+//                if (cnt[xc.idx]++ < opt.node_cases_per_instance) node_cases.push_back(xc);
+//        }
+//        print_tuning_set(data, x_cases, scen_cases);
+//
 //        // ======================= 2. Scenario GA ===================================
 //        if (!scen_cases.empty()) {
 //            auto score = [&](const std::vector<double>& v) -> Score {
 //                const ga_scenario::Params p = decode_scenario(v);
-//                double gap_sum = 0.0, time_sum = 0.0;
-//                int n = 0;
-//                for (std::size_t c = 0; c < scen_cases.size(); ++c) {
-//                    const ScenCase& sc = scen_cases[c];
-//                    for (int r = 0; r < opt.replicates; ++r) {
+//                const int R = std::max(1, opt.replicates);
+//                const int total = static_cast<int>(scen_cases.size()) * R;
+//                std::vector<double> gap(total, 0.0), sec(total, 0.0);
+//                {
+//                    InnerSerial guard;   // scenario GA runs serially inside; parallelism is across cases
+//                    parallel_for(total, [&](int k) {
+//                        const std::size_t c = static_cast<std::size_t>(k / R);
+//                        const int r = k % R;
+//                        const ScenCase& sc = scen_cases[c];
 //                        const std::uint64_t seed = ga_scenario::mix_seed(opt.seed + 7, 1000 * (c + 1) + r);
 //                        const auto t0 = Clock::now();
 //                        const double q = ga_scenario::solve_scenario(data[sc.idx].inst, sc.owner, sc.gamma, seed, p);
-//                        time_sum += since(t0);
-//                        gap_sum += (q == -inf) ? kFailPenalty
+//                        sec[k] = since(t0);
+//                        gap[k] = (q == -inf) ? kFailPenalty
 //                            : std::min(kFailPenalty, std::max(0.0, (q - sc.exact_cost) / sc.exact_cost));
-//                        ++n;
-//                    }
+//                        }, guard.outer);
 //                }
-//                return { gap_sum / n, time_sum / n };
+//                double gap_sum = 0.0, time_sum = 0.0;
+//                for (int k = 0; k < total; ++k) { gap_sum += gap[k]; time_sum += sec[k]; }
+//                return { gap_sum / total, time_sum / total };
 //                };
 //            best.scenario_ga_params = decode_scenario(tune_parameters("scenario", scenario_dims(), scenario_start(),
 //                score, opt.time_weight_scenario, opt.evals_scenario, opt.time_limit_per_tuner_sec, master_rng(),
@@ -729,32 +860,30 @@
 //        }
 //
 //        // ======================= 3. Node-level GA =================================
+//        // Score = mean relative gap of the GA's Q(x) to the exact CPLEX Q(x), over the
+//        // node_cases (cases x replicates evaluated in parallel).
 //        {
 //            auto score = [&](const std::vector<double>& v) -> Score {
 //                const GAHeuristicParams p = decode_node(v);
-//                double gap_sum = 0.0, time_sum = 0.0;
-//                int n = 0;
-//                for (std::size_t c = 0; c < x_cases.size(); ++c) {
-//                    const XCase& xc = x_cases[c];
-//                    const Instance& inst = data[xc.idx].inst;
-//                    for (int r = 0; r < opt.replicates; ++r) {
-//                        std::mt19937_64 rng(ga_scenario::mix_seed(opt.seed + 13, 1000 * (c + 1) + r));
-//                        ScenarioTree tree(inst, xc.x);   // fresh tree per call (nodes are appended)
-//                        tree.build_levels();
-//                        ga_recourse::RecourseEstimator estimator(inst, tree);
-//                        const auto t0 = Clock::now();
-//                        const double q = estimator.solve(rng, p, false);
-//                        time_sum += since(t0);
-//                        gap_sum += (q == -inf) ? kFailPenalty
-//                            : std::min(kFailPenalty, std::max(0.0, (q - xc.exact_Q) / xc.exact_Q));
-//                        ++n;
-//                    }
-//                }
-//                return { gap_sum / n, time_sum / n };
+//                const std::vector<CaseResult> res = run_node_cases(data, node_cases, p,
+//                    opt.node_replicates, opt.seed);
+//                double gap = 0.0, sec = 0.0;
+//                for (const CaseResult& r : res) { gap += r.mean_gap; sec += r.mean_sec; }
+//                return { gap / res.size(), sec / res.size() };   // seconds = mean of ONE GA call
 //                };
 //            best.ga_params = decode_node(tune_parameters("node_ga", node_dims(), node_start(),
-//                score, opt.time_weight_node, opt.evals_node, opt.time_limit_per_tuner_sec, master_rng(),
+//                score, opt.time_weight_node, opt.evals_node, opt.time_limit_node_sec, master_rng(),
 //                canonical_node));
+//
+//            // Final exact-vs-GA comparison, defaults vs tuned, same cases, FRESH seeds
+//            // (different from the ones the optimiser fitted on).
+//            const std::vector<CaseResult> r_def = run_node_cases(data, node_cases, GAHeuristicParams(),
+//                opt.node_replicates, opt.seed + 999);
+//            const std::vector<CaseResult> r_tun = run_node_cases(data, node_cases, best.ga_params,
+//                opt.node_replicates, opt.seed + 999);
+//            std::cout << "\n[node_ga] exact (CPLEX) Q vs GA Q\n";
+//            write_node_comparison("output/node_ga_comparison.csv", "default", data, node_cases, r_def, false);
+//            write_node_comparison("output/node_ga_comparison.csv", "tuned", data, node_cases, r_tun, true);
 //        }
 //
 //        // ======================= 4. Simulated annealing ===========================
@@ -973,7 +1102,7 @@
 //                v.name = name;
 //                v.inst = read_instance(name);
 //                RunResult rr;
-//                run_nested_lbbd(name, opt.validation_exact_time_limit_sec, true, true, false, &rr);
+//                run_nested_lbbd(name, opt.validation_exact_time_limit_sec, true, true, false, false, &rr);
 //                if (!rr.nlbbd_feasible) {
 //                    std::cerr << "[validate] skipping '" << name << "': no feasible NLBBD solution.\n";
 //                    continue;
@@ -1053,12 +1182,28 @@
 //            "inst_04_02_10_03_Mixed-3",
 //            "inst_04_02_10_03_Mixed-4",
 //            "inst_04_02_10_03_Mixed-5",
+//            "inst_02_02_05_10_Mixed-1",
+//            "inst_02_02_05_10_Mixed-2",
+//            "inst_02_02_05_10_Mixed-3",
+//            "inst_02_02_05_10_Mixed-4",
+//            "inst_02_02_05_10_Mixed-5",
+//            "inst_03_03_08_05_Mixed-1",
+//            "inst_03_03_08_05_Mixed-2",
+//            "inst_03_03_08_05_Mixed-3",
+//            "inst_03_03_08_05_Mixed-4",
+//            "inst_03_03_08_05_Mixed-5",
 //        };
 //        // Held-out validation instances: disjoint from BOTH the tuning and the
 //        // test instances (adjust to files that exist; missing ones are skipped).
 //        // Include sizes close to your test instances to check that the tuned
 //        // parameters transfer. Leave empty to skip validation.
 //        topt.validation_instances = {};
+//
+//        // Node-GA tuner: 5 instances x 2 cases x 1 replicate = 10 GA calls per evaluation,
+//        // run in parallel across worker_threads (was 45 sequential calls).
+//        topt.node_cases_per_instance = 2;
+//        topt.node_replicates = 1;
+//        topt.time_limit_node_sec = 7200;
 //
 //        const HeuristicRunnerParams tuned = tuning::tune_heuristic_parameters(topt);
 //        heuristic_params = topt.validation_instances.empty()

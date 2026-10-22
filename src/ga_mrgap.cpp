@@ -41,6 +41,11 @@ MRGAPHeuristicResult solve_mrgap_ga(const Instance& instance, std::mt19937_64& r
             }
             // GA minimizes cost; MRGAP maximizes revenue a_ir -- negate.
             gi.cost[i][r] = -static_cast<double>(instance.a[i][r]);
+            double cost_of_non_materialization = 0.0;
+            if (bool_penalty_for_no_materialization) {
+                cost_of_non_materialization = value_penalty_for_no_materialization * static_cast<double>(instance.a[i][r]) * (1 - instance.p[r]);
+            }
+            gi.cost[i][r] += cost_of_non_materialization;
         }
     }
 

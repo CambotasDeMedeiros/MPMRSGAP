@@ -387,6 +387,14 @@ void MasterProblem::update_objective_bounds(double lb, double ub) {
             expr -= theta_k;
         }
 
+        if (bool_penalty_for_no_materialization) {
+            for (int i = 0; i < nN; ++i) {
+                for (int r = 0; r < nR; ++r) {
+                    expr += - instance_.a[i][r] * x_[i][r] * value_penalty_for_no_materialization * (1- instance_.p[r]);
+                }
+            }
+        }
+
         objective_bound_ = IloRange(env_, lb, expr, ub, "objective_bounds");
         expr.end();
 

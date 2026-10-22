@@ -39,7 +39,12 @@ namespace {
 
     double compute_revenue(const Instance& inst, const std::vector<int>& owner_of) {
         double revenue = 0.0;
-        for (int r = 0; r < inst.nR; ++r) revenue += inst.a[owner_of[r]][r];
+        for (int r = 0; r < inst.nR; ++r) {
+            revenue += inst.a[owner_of[r]][r];
+            if (bool_penalty_for_no_materialization) {
+                revenue -= value_penalty_for_no_materialization * inst.a[owner_of[r]][r] * (1 - inst.p[r]);
+            }
+        }
         return revenue;
     }
 

@@ -151,6 +151,15 @@ void DeterministicEquivalent::build() {
             }
         }
     }
+
+    if (bool_penalty_for_no_materialization) {
+        for (int i = 0; i < instance_.nN; ++i) {
+            for (int r = 0; r < instance_.nR; ++r) {
+                obj += -instance_.a[i][r] * x_[i][r] * value_penalty_for_no_materialization * (1 - instance_.p[r]);
+            }
+        }
+    }
+
     model_.add(IloMaximize(env_, obj));
     obj.end();
 

@@ -37,15 +37,6 @@
 #include <utility>
 
 namespace {
-
-    double first_stage_revenue(const Instance& inst, const std::vector<std::vector<double>>& x) {
-        double f = 0.0;
-        for (int i = 0; i < inst.nN; ++i)
-            for (int r = 0; r < inst.nR; ++r)
-                if (x[i][r] > 0.5) f += inst.a[i][r];
-        return f;
-    }
-
     // Standard "no-good" cut: sum_{S1} (1 - x_ir) >= 1, i.e. force at
     // least one currently-assigned (agent, job) pair to change.
     //
@@ -115,6 +106,23 @@ namespace {
         }
         return false;
     }
+
+    //bool exp_last_period_group_structurally_infeasible(const Instance& inst,
+    //    const std::vector<int>& last_period_agents,
+    //    const std::vector<std::vector<double>>& x) {
+
+    //    for (int i : last_period_agents) {
+    //        bool fits_all_h = true;
+    //        for (int h = 0; h < inst.nH && fits_all_h; ++h) {
+    //            double demand = 0.0;
+    //            for (int r = 0; r < inst.nR; ++r)
+    //                if (x[i][r] > 0.5) demand += inst.q[i][h][r];
+    //            if (demand > inst.Q[i][h] + EPS) fits_all_h = false;
+    //        }
+    //        if (fits_all_h) return false;   // some agent fits everywhere -> don't cut
+    //    }
+    //    return true;                        // every agent is over in some h
+    //}
 }
 
 int run_nested_lbbd(const std::string& instance_name, const double time_limit_seconds, const bool active_pruning_condition, const bool active_warm_start, const bool active_lagrangian_cuts, const bool export_models, RunResult* out_result) {

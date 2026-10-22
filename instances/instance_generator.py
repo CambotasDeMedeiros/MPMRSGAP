@@ -509,6 +509,13 @@ def solve_mrgap(
     return feasible
 
 
+def instance_class_generator(nN: int, nT: int, nR: int, nH: int, Probs: str):
+    seed = np.random.randint(1, 2**20)
+    create_instances(
+        nN=nN, nT=nT, nR=nR, nH=nH, probs=Probs, total=5, inst_type="C", seed=seed
+    )
+
+
 if __name__ == "__main__":
 
     # N = [2, 5, 12, 30]
@@ -536,8 +543,31 @@ if __name__ == "__main__":
     #                         inst_type="C",
     #                     )
 
-    master_seed = 2026
+    master_seed = np.random.randint(1, 2**20)
     np.random.seed(master_seed)
+
+    instance_class_generator(2, 2, 10, 3, "Mixed")
+    instance_class_generator(2, 2, 15, 3, "Mixed")
+    instance_class_generator(2, 2, 20, 3, "Mixed")
+    instance_class_generator(2, 2, 30, 3, "Mixed")
+    instance_class_generator(3, 3, 10, 3, "Mixed")
+    instance_class_generator(3, 3, 15, 3, "Mixed")
+    instance_class_generator(3, 3, 20, 3, "Mixed")
+    instance_class_generator(3, 3, 30, 3, "Mixed")
+    instance_class_generator(4, 3, 10, 3, "Mixed")
+    instance_class_generator(4, 3, 15, 3, "Mixed")
+    instance_class_generator(4, 3, 20, 3, "Mixed")
+    instance_class_generator(4, 3, 30, 3, "Mixed")
+
+    # Optimization of the parameters
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=4, nT=4, nR=10, nH=20, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=3, nT=3, nR=15, nH=20, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
 
     # # Phase 1
     # # Small
@@ -548,7 +578,27 @@ if __name__ == "__main__":
     # # Medium
     # seed = np.random.randint(1, 2**20)
     # create_instances(
+    #     nN=5, nT=2, nR=15, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=5, nT=3, nR=15, nH=5, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
     #     nN=5, nT=3, nR=20, nH=3, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=4, nT=4, nR=12, nH=5, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=5, nT=5, nR=15, nH=8, probs="Mixed", total=5, inst_type="C", seed=seed
+    # )
+    # seed = np.random.randint(1, 2**20)
+    # create_instances(
+    #     nN=6, nT=6, nR=18, nH=10, probs="Mixed", total=5, inst_type="C", seed=seed
     # )
     # seed = np.random.randint(1, 2**20)
     # create_instances(
@@ -598,21 +648,21 @@ if __name__ == "__main__":
 
     # Phase 3
     # Small
-    for t in [2, 3, 4]:
-        for n in [3, 5, 10]:
-            for h in [2, 4, 8]:
-                for p in ["Low", "Moderate", "High", "Mixed"]:
-                    for r in [10, 15, 20]:
-                        if t > n or n > r:
-                            continue
-                        seed = np.random.randint(1, 2**20)
-                        create_instances(
-                            nN=n,
-                            nT=t,
-                            nR=r,
-                            nH=h,
-                            probs=p,
-                            total=5,
-                            inst_type="C",
-                            seed=seed,
-                        )
+    # for t in [2, 3, 4]:
+    #     for n in [3, 5, 10]:
+    #         for h in [2, 4, 8]:
+    #             for p in ["Low", "Moderate", "High", "Mixed"]:
+    #                 for r in [10, 15, 20]:
+    #                     if t > n or n > r:
+    #                         continue
+    #                     seed = np.random.randint(1, 2**20)
+    #                     create_instances(
+    #                         nN=n,
+    #                         nT=t,
+    #                         nR=r,
+    #                         nH=h,
+    #                         probs=p,
+    #                         total=5,
+    #                         inst_type="C",
+    #                         seed=seed,
+    #                     )

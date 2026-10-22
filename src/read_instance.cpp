@@ -142,3 +142,21 @@ std::string make_short_name(const std::string name, const bool active_pruning_co
         [](unsigned char c) { return std::tolower(c); });
     return short_name;
 }
+
+double first_stage_revenue(const Instance& inst, const std::vector<std::vector<double>>& x) {
+    double f = 0.0;
+    for (int i = 0; i < inst.nN; ++i) {
+        for (int r = 0; r < inst.nR; ++r) {
+            if (x[i][r] > 0.5) f += inst.a[i][r];
+        }
+    }
+    if (bool_penalty_for_no_materialization) {
+        for (int i = 0; i < inst.nN; ++i) {
+            for (int r = 0; r < inst.nR; ++r) {
+                f += -inst.a[i][r] * x[i][r] * value_penalty_for_no_materialization * (1 - inst.p[r]);
+            }
+        }
+    }
+
+    return f;
+}

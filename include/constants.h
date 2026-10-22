@@ -48,3 +48,5 @@ constexpr double lagrangian_slack = 1e-7;
 // one per costly realization. Default: true (weaker but much cheaper).
 inline bool lagrangian_all_ones_only = true;
 
+const bool bool_penalty_for_no_materialization = false; // If set to true jobs that not parterialize don't generate revenue.
+const double value_penalty_for_no_materialization = 0.5;
