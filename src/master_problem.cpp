@@ -473,6 +473,13 @@ void MasterProblem::add_lagrangian_scenario_cut(const std::vector<int>& gamma,
 void MasterProblem::add_lagrangian_event_cuts(const std::vector<LagrangianEvent>& events) {
     if (!built_) throw std::logic_error("add_lagrangian_event_cuts before build().");
     if (events.empty()) return;
+    //if (events.size() == 1) {
+    //    const auto& ev = events[0];
+    //    std::vector<std::vector<double>> s = ev.slope;
+    //    for (auto& row : s) for (double& v : row) v *= ev.prob;
+    //    add_lagrangian_cut(s, ev.prob * ev.intercept);
+    //    return;
+    //}
     if (theta_.empty()) get_or_create_theta(0);
 
     IloExpr link(env_);

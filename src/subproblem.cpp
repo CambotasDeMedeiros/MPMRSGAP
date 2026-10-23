@@ -8,6 +8,7 @@
 #include "../include/subproblem.h"
 
 #include <iostream>
+#include <map>
 #include <unordered_set>
 
 Subproblem::Subproblem(const Instance& instance, const ScenarioTree& tree, SubproblemId id,
@@ -269,6 +270,142 @@ void Subproblem::build() {
                 }
                 cap.end();
             }
+        }
+    }
+    
+    // ---- (3) Last-period agents ----------------------------------------
+    // Valid necessary conditions on agents that sit strictly AFTER this level
+    // and start in the last period. Ancestor inbound (exogenous) is ignored, which
+    // only makes these conditions weaker, never invalid.
+    if (lvl.period < instance_.nT) {
+        // Last-period agents that are strictly later than this node's level.
+        std::vector<int> last_agents;
+        for (int i = 0; i < instance_.nN; ++i) {
+            if (instance_.t[i] == instance_.nT && instance_.t[i] > lvl.period) {
+                last_agents.push_back(i);
+            }
+        }
+
+        // Baseline load of agent i in resource h: every job the master gave i,
+        // worst case (gamma = 1). Constant.
+        auto baseline_load = [&](int i, int h) {
+            double load = 0.0;
+            for (int r = 0; r < instance_.nR; ++r) {
+                if (x_solution_[i][r] > 0.5) load += instance_.q[i][h][r];
+            }
+            return load;
+            };
+
+        // Adds sum of q[i][h][r] * w[owner][i][r] over every EXISTING variable
+        // that pushes a job into agent i. Iterates the real map: no .at().
+        auto add_inbound = [&](IloExpr& expr, int i, int h) -> bool {
+            bool any = false;
+            for (auto& [owner, row] : w_) {
+                if (owner == i) continue;
+                auto to_i = row.find(i);
+                if (to_i == row.end()) continue;
+                for (auto& [r, var] : to_i->second) {
+                    expr += instance_.q[i][h][r] * var;
+                    any = true;
+                }
+            }
+            return any;
+            };
+
+        if (!last_agents.empty()) {
+
+            if (last_agents.size() == 1) {
+                // One last-period agent: it can neither ship out nor trade, so
+                // baseline + inbound from this node must fit.
+                const int i = last_agents[0];
+                for (int h = 0; h < nH; ++h) {
+                    IloExpr expr(env_);
+                    const bool has_terms = add_inbound(expr, i, h);
+                    if (has_terms) {
+                        model_.add(IloRange(env_, -IloInfinity, expr,
+                            instance_.Q[i][h] - baseline_load(i, h)));
+                    }
+                    expr.end();
+                }
+            }
+            //else {
+            //    // Several last-period agents can trade among themselves, and
+            //    // trading only moves load, so per resource h at least one of them
+            //    // must end up within capacity:  sum_i z_ih <= |last| - 1,
+            //    // where z_ih = 1 is allowed to mean "i is over in h" and is
+            //    // FORCED to 1 whenever i is over in h:
+            //    //     load_ih <= Q_ih + M_ih * z_ih
+            //    std::map<int, IloBoolVar> y;                      // i over-assigned in some resource
+            //    std::map<int, std::map<int, IloBoolVar>> z;       // i over-assigned in resource h
+            //
+            //    for (int i : last_agents) {
+            //        y.emplace(i, IloBoolVar(env_, ("y_" + std::to_string(i)).c_str()));
+            //        for (int h = 0; h < nH; ++h) {
+            //            z[i].emplace(h, IloBoolVar(env_,
+            //                ("z_" + std::to_string(i) + "_" + std::to_string(h)).c_str()));
+            //        }
+            //    }
+            //
+            //    for (int i : last_agents) {
+            //        for (int h = 0; h < nH; ++h) {
+            //            const double base = baseline_load(i, h);
+            //            const double Q = instance_.Q[i][h];
+            //
+            //            // Largest possible inbound consumption into i (every existing inbound var = 1).
+            //            double max_inb = 0.0;
+            //            for (auto& [owner, row] : w_) {
+            //                if (owner == i) continue;
+            //                auto to_i = row.find(i);
+            //                if (to_i == row.end()) continue;
+            //                for (auto& [r, var] : to_i->second) max_inb += instance_.q[i][h][r];
+            //            }
+            //
+            //            const double M_a = base + max_inb - Q;            // max of (load - Q)
+            //            const double M_b = std::max(0.0, Q + 1.0 - base); // max of (Q + 1 - load)
+            //
+            //            if (M_a <= 0.0) {
+            //                // Can never be over capacity: force z = 0.
+            //                model_.add(z[i].at(h) == 0);
+            //                continue;
+            //            }
+            //
+            //            // (a) inb - M_a z <= Q - base
+            //            IloExpr a(env_);
+            //            add_inbound(a, i, h);
+            //            a -= M_a * z[i].at(h);
+            //            model_.add(IloRange(env_, -IloInfinity, a, Q - base));
+            //            a.end();
+            //
+            //            // (b) inb - M_b z >= Q + 1 - base - M_b
+            //            IloExpr b(env_);
+            //            add_inbound(b, i, h);
+            //            b -= M_b * z[i].at(h);
+            //            model_.add(IloRange(env_, Q + 1.0 - base - M_b, b, IloInfinity));
+            //            b.end();
+            //        }
+            //
+            //        // y_i = 1  <=>  at least one z_ih = 1
+            //        IloExpr sum_z_hi(env_), sum_z_lo(env_);
+            //        for (int h = 0; h < nH; ++h) {
+            //            sum_z_hi += z[i].at(h);
+            //            sum_z_lo += z[i].at(h);
+            //        }
+            //        sum_z_hi -= nH * y.at(i);                                   // sum z <= nH * y
+            //        model_.add(IloRange(env_, -IloInfinity, sum_z_hi, 0.0));
+            //        sum_z_lo -= y.at(i);                                        // sum z >= y
+            //        model_.add(IloRange(env_, 0.0, sum_z_lo, IloInfinity));
+            //        sum_z_hi.end();
+            //        sum_z_lo.end();
+            //    }
+            //
+            //    // At least one last-period agent is not over-assigned.
+            //    IloExpr num_over(env_);
+            //    for (int i : last_agents) num_over += y.at(i);
+            //    model_.add(IloRange(env_, -IloInfinity, num_over,
+            //        static_cast<double>(last_agents.size()) - 1.0));
+            //    num_over.end();
+            //
+            //}
         }
     }
 

@@ -83,45 +83,28 @@ namespace {
     // and no internal reallocation among them can ever fix that
     // (trading only moves jobs around within the group, it never
     // creates capacity, and there is nowhere later to send the excess).
-    bool last_period_group_structurally_infeasible(const Instance& inst,
-        const std::vector<int>& last_period_agents,
-        const std::vector<std::vector<double>>& x) {
-        for (int h = 0; h < inst.nH; ++h) {
-            bool every_agent_over_in_h = true;
-            for (int i : last_period_agents) {
-                double demand = 0.0;
-                for (int r = 0; r < inst.nR; ++r) {
-                    if (x[i][r] > 0.5) {
-                        demand += inst.q[i][h][r];
-                    }
-                }
-                if (demand <= inst.Q[i][h] + EPS) {
-                    every_agent_over_in_h = false;
-                    break;
-                }
-            }
-            if (every_agent_over_in_h) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    //bool exp_last_period_group_structurally_infeasible(const Instance& inst,
+    //bool last_period_group_structurally_infeasible(const Instance& inst,
     //    const std::vector<int>& last_period_agents,
     //    const std::vector<std::vector<double>>& x) {
-
-    //    for (int i : last_period_agents) {
-    //        bool fits_all_h = true;
-    //        for (int h = 0; h < inst.nH && fits_all_h; ++h) {
+    //    for (int h = 0; h < inst.nH; ++h) {
+    //        bool every_agent_over_in_h = true;
+    //        for (int i : last_period_agents) {
     //            double demand = 0.0;
-    //            for (int r = 0; r < inst.nR; ++r)
-    //                if (x[i][r] > 0.5) demand += inst.q[i][h][r];
-    //            if (demand > inst.Q[i][h] + EPS) fits_all_h = false;
+    //            for (int r = 0; r < inst.nR; ++r) {
+    //                if (x[i][r] > 0.5) {
+    //                    demand += inst.q[i][h][r];
+    //                }
+    //            }
+    //            if (demand <= inst.Q[i][h] + EPS) {
+    //                every_agent_over_in_h = false;
+    //                break;
+    //            }
     //        }
-    //        if (fits_all_h) return false;   // some agent fits everywhere -> don't cut
+    //        if (every_agent_over_in_h) {
+    //            return true;
+    //        }
     //    }
-    //    return true;                        // every agent is over in some h
+    //    return false;
     //}
 }
 
@@ -165,6 +148,8 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
     master.build();
 
     RelaxedSubproblem relaxed(inst);
+    struct PooledCut { std::vector<LagrangianEvent> events; bool in_master = false; };
+    std::vector<PooledCut> pool;
 
     auto timed_master_solve = [&]() -> bool {
         decomp::ScopedTime t(stats_ptr ? &stats.master.wall_ns : nullptr, stats_ptr ? &stats.master.cpu_ns : nullptr, decomp::CpuScope::Process);
@@ -186,6 +171,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         std::vector<LagrangianEvent> events;
         if (relaxed.compute_lagrangian_event_cuts(x, {}, std::vector<int>(inst.nR, 0), events)) {
             master.add_lagrangian_event_cuts(events);
+            //pool.push_back({ std::move(events) });
             if (stats_ptr) stats.master.lagrangian_cuts.add(static_cast<long long>(events.size()));
         }
         };
@@ -314,14 +300,14 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // comment for why the check must be done per-resource, not
         // per-agent-in-any-resource, to remain sound.
         // ------------------------------------------------------------------
-        if (master.last_period_agents().size() > 1 &&
-            last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
-            if (stats_ptr) stats.pruning.pruned_group_check.add();
-            auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
-            const double rhs = 1.0 - static_cast<double>(num_ones);
-            master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
-            continue;
-        }
+        //if (master.last_period_agents().size() > 1 &&
+        //    last_period_group_structurally_infeasible(inst, master.last_period_agents(), sol->x)) {
+        //    if (stats_ptr) stats.pruning.pruned_group_check.add();
+        //    auto [terms, num_ones] = build_no_good_terms(inst, sol->x);
+        //    const double rhs = 1.0 - static_cast<double>(num_ones);
+        //    master.add_feasibility_cut(terms, rhs, CutSense::GreaterEq);
+        //    continue;
+        //}
 
         // ------------------------------------------------------------------
         // PRUNING LOOP, before ever building the real scenario tree.
