@@ -242,10 +242,10 @@
 //
 //	std::vector<string> instance_classes = {
 //		"inst_02_02_05_10_Mixed-",
-//		"inst_03_03_08_05_Mixed-",
-//		"inst_04_02_10_03_Mixed-",
-//		"inst_05_02_15_03_Mixed-",
-//		"inst_05_03_20_03_Mixed-",
+//		//"inst_03_03_08_05_Mixed-",
+//		//"inst_04_02_10_03_Mixed-",
+//		//"inst_05_02_15_03_Mixed-",
+//		//"inst_05_03_20_03_Mixed-",
 //	};
 //
 //	// Runs one method, printing its label and catching any exception so a

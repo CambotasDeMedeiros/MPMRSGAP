@@ -99,6 +99,22 @@ namespace {
     //    }
     //    return false;
     //}
+
+    // Expands the compact leaf records of every branch into dense per-scenario tensors.
+    std::vector<ScenarioSolution> to_scenarios(const Instance& inst, const ClassicLBBDResult& res) {
+        std::vector<ScenarioSolution> out;
+        for (const ClassicLBBDBranchResult& br : res.branches) {
+            for (const ClassicLeafRecord& rec : br.leaves) {
+                ScenarioSolution s;
+                s.w.assign(inst.nN, std::vector<std::vector<double>>(inst.nN, std::vector<double>(inst.nR, 0.0)));
+                for (const auto& mv : rec.moves) s.w[mv[0]][mv[1]][mv[2]] = 1.0;
+                s.probability = rec.probability;
+                s.gamma.assign(rec.gamma.begin(), rec.gamma.end());
+                out.push_back(std::move(s));
+            }
+        }
+        return out;
+    }
 }
 
 
@@ -140,6 +156,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
 
     std::vector<std::vector<double>> best_x;
     double best_recourse_cost = 0.0;
+    std::vector<ScenarioSolution> best_scenarios;
     bool have_best = false;
     bool time_limit_hit = false;
 
@@ -162,17 +179,21 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         };
     // Lagrangian cut for the master from the relaxed (all-ones) problem at x. Valid for every x,
     // so it is purely additive: a pruned x* still gets its no-good cut as before.
+    double lagr_bound_at_x = 0.0;   // bound on Q(x*) from the cut just added (for validation only)
     auto add_lagrangian_cut_to_master = [&](const std::vector<std::vector<double>>& x) {
         if (!active_lagrangian_cuts) return;
-        decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr, stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
-        // Nothing is known at the master: one disjoint event per set of realizations of the full
-        // gamma that leads to reassignment cost.
-        std::vector<LagrangianEvent> events;
-        if (relaxed.compute_lagrangian_event_cuts(x, {}, std::vector<int>(inst.nR, 0), events)) {
-            master.add_lagrangian_event_cuts(events);
-            //pool.push_back({ std::move(events) });
-            if (stats_ptr) stats.master.lagrangian_cuts.add(static_cast<long long>(events.size()));
-        }
+        decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr,
+            stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
+        lagr_bound_at_x = 0.0;
+        LagrangianMasterCut cut;
+        if (!relaxed.compute_lagrangian_cut(x, cut)) return;
+        master.add_lagrangian_cut(cut.slope, cut.intercept);
+        if (stats_ptr) stats.master.lagrangian_cuts.add();
+
+        lagr_bound_at_x = cut.intercept;
+        for (int i = 0; i < inst.nN; ++i)
+            for (int r = 0; r < inst.nR; ++r)
+                if (x[i][r] > 0.5) lagr_bound_at_x += cut.slope[i][r];
         };
 
     if (active_warm_start) {
@@ -361,6 +382,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         ClassicLBBDSolver classic_solver(inst);
         classic_solver.set_aggregate_trivial_paths(true);
         classic_solver.set_stats(stats_ptr);
+        classic_solver.set_collect_scenarios(inst.nR <= max_jobs_for_scenario_export);
         if (time_limit_seconds > 0.0) {
             classic_solver.set_deadline(start_time +
                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
@@ -392,23 +414,25 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         }
 
         const double recourse_cost = cl_result.recourse_cost;
+        if (active_lagrangian_cuts && !cl_result.any_infeasible && lagr_bound_at_x > recourse_cost + 1e-6)
+            std::cerr << "LAGRANGIAN CUT INVALID: " << lagr_bound_at_x << " > Q = " << recourse_cost << "\n";
 
         // --- DEBUG: validate the master Lagrangian cut against the exact Q(x*)
-        if (active_lagrangian_cuts) {
-            std::vector<LagrangianEvent> vevents;
-            if (relaxed.compute_lagrangian_event_cuts(sol->x, {}, std::vector<int>(inst.nR, 0), vevents)) {
-                double bound = 0.0;   // sum_e prob_e * max(0, bound_e(x*)) must not exceed Q(x*)
-                for (const LagrangianEvent& ev : vevents) {
-                    double v = ev.intercept;
-                    for (int i = 0; i < inst.nN; ++i)
-                        for (int r = 0; r < inst.nR; ++r)
-                            if (sol->x[i][r] > 0.5) v += ev.slope[i][r];
-                    bound += ev.prob * std::max(0.0, v);
-                }
-                if (bound > recourse_cost + 1e-6)
-                    std::cerr << "LAGRANGIAN CUT INVALID: " << bound << " > Q = " << recourse_cost << "\n";
-            }
-        }
+        //if (active_lagrangian_cuts) {
+        //    std::vector<LagrangianEvent> vevents;
+        //    if (relaxed.compute_lagrangian_event_cuts(sol->x, {}, std::vector<int>(inst.nR, 0), vevents)) {
+        //        double bound = 0.0;   // sum_e prob_e * max(0, bound_e(x*)) must not exceed Q(x*)
+        //        for (const LagrangianEvent& ev : vevents) {
+        //            double v = ev.intercept;
+        //            for (int i = 0; i < inst.nN; ++i)
+        //                for (int r = 0; r < inst.nR; ++r)
+        //                    if (sol->x[i][r] > 0.5) v += ev.slope[i][r];
+        //            bound += ev.prob * std::max(0.0, v);
+        //        }
+        //        if (bound > recourse_cost + 1e-6)
+        //            std::cerr << "LAGRANGIAN CUT INVALID: " << bound << " > Q = " << recourse_cost << "\n";
+        //    }
+        //}
 
         const double fx = first_stage_revenue(inst, sol->x);
         const double candidate_lb = fx - recourse_cost;
@@ -416,6 +440,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             master.LB = candidate_lb;
             best_x = sol->x;
             best_recourse_cost = recourse_cost;
+            best_scenarios = to_scenarios(inst, cl_result);
             have_best = true;
         }
 
@@ -430,25 +455,25 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
 
         // Lagrangian master cuts derived from the scenario subproblems: for each level-0 branch with
         // positive cost, level-0 gamma known and deeper jobs unknown -> one cut per over-assigned realization.
-        if (active_lagrangian_cuts) {
-            const LevelInfo& l0 = tree.levels()[0];
-            std::vector<int> costly;   // level-0 nodes whose branch has positive cost
-            for (const ClassicLBBDBranchResult& br : cl_result.branches)
-                if (br.objective_value > EPS) costly.push_back(level0_nodes[br.s0 - 1]);
-            std::vector<LagrangianEvent> node_events;   // all level-0 nodes: disjoint events, one link row
-            for (int node : costly) {
-
-                const ScenarioNode& nd = tree.nodes()[node];
-                std::vector<int> known_gamma(inst.nR, 0);
-                for (std::size_t k = 0; k < l0.jobs.size(); ++k) known_gamma[l0.jobs[k]] = nd.gamma[k];
-                // level-0 gamma known, deeper jobs unknown: events of those that lead to reassignment cost
-                std::vector<LagrangianEvent> evs;
-                if (relaxed.compute_lagrangian_event_cuts(sol->x, l0.jobs, known_gamma, evs))
-                    for (LagrangianEvent& e : evs) node_events.push_back(std::move(e));
-            }
-            master.add_lagrangian_event_cuts(node_events);
-            if (stats_ptr) stats.master.lagrangian_cuts.add(static_cast<long long>(node_events.size()));
-        }
+        //if (active_lagrangian_cuts) {
+        //    const LevelInfo& l0 = tree.levels()[0];
+        //    std::vector<int> costly;   // level-0 nodes whose branch has positive cost
+        //    for (const ClassicLBBDBranchResult& br : cl_result.branches)
+        //        if (br.objective_value > EPS) costly.push_back(level0_nodes[br.s0 - 1]);
+        //    std::vector<LagrangianEvent> node_events;   // all level-0 nodes: disjoint events, one link row
+        //    for (int node : costly) {
+        //
+        //        const ScenarioNode& nd = tree.nodes()[node];
+        //        std::vector<int> known_gamma(inst.nR, 0);
+        //        for (std::size_t k = 0; k < l0.jobs.size(); ++k) known_gamma[l0.jobs[k]] = nd.gamma[k];
+        //        // level-0 gamma known, deeper jobs unknown: events of those that lead to reassignment cost
+        //        std::vector<LagrangianEvent> evs;
+        //        if (relaxed.compute_lagrangian_event_cuts(sol->x, l0.jobs, known_gamma, evs))
+        //            for (LagrangianEvent& e : evs) node_events.push_back(std::move(e));
+        //    }
+        //    master.add_lagrangian_event_cuts(node_events);
+        //    if (stats_ptr) stats.master.lagrangian_cuts.add(static_cast<long long>(node_events.size()));
+        //}
     }
 
     const auto end_time = std::chrono::steady_clock::now();
@@ -484,6 +509,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         }
         result.nlbbd_objective = revenue - best_recourse_cost;
         result.mpmrsgap_x = best_x;
+        result.scenarios = best_scenarios;
     }
 
     write_classic_lbbd_results_json(inst, instance_name, result);

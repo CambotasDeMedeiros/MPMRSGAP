@@ -19,9 +19,46 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <tuple>
 #include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
+
+namespace {
+    // Min-cost subset of jobs covering need[h] for every h. +inf if no cover exists (exact).
+    // Node limit hit -> returns 0.0 (a valid, trivial lower bound: no cut is generated).
+    double min_cost_cover(const std::vector<double>& cost, const std::vector<std::vector<double>>& use,
+        const std::vector<double>& need) {
+        const int n = static_cast<int>(cost.size());
+        const int H = static_cast<int>(need.size());
+        const double inf = std::numeric_limits<double>::infinity();
+        std::vector<std::vector<double>> suf(n + 1, std::vector<double>(H, 0.0));
+        for (int k = n - 1; k >= 0; --k)
+            for (int h = 0; h < H; ++h) suf[k][h] = suf[k + 1][h] + use[k][h];
+        for (int h = 0; h < H; ++h)
+            if (suf[0][h] < need[h] - EPS) return inf;
+
+        double best = inf;
+        long long nodes = 0;
+        bool limit = false;
+        std::vector<double> cov(H, 0.0);
+        std::function<void(int, double)> dfs = [&](int k, double cst) {
+            if (limit) return;
+            if (++nodes > 200000) { limit = true; return; }
+            bool done = true;
+            for (int h = 0; h < H; ++h) if (cov[h] < need[h] - EPS) { done = false; break; }
+            if (done) { best = std::min(best, cst); return; }
+            if (k == n || cst >= best) return;
+            for (int h = 0; h < H; ++h) if (cov[h] + suf[k][h] < need[h] - EPS) return;
+            for (int h = 0; h < H; ++h) cov[h] += use[k][h];
+            dfs(k + 1, cst + cost[k]);
+            for (int h = 0; h < H; ++h) cov[h] -= use[k][h];
+            dfs(k + 1, cst);
+            };
+        dfs(0, 0.0);
+        return limit ? 0.0 : best;
+    }
+}
 
 // -----------------------------------------------------------------------
 // Chunk: everything that exists only while ONE level-0 branch is solved.
@@ -520,7 +557,15 @@ void TreeSolver::process_forward(Chunk& c, int level_index) {
             }
 
             if (ls) { ls->forward_solves.add(); ls->subproblem_solves.add(); }
-            const bool ok = sp.solve();
+            //const bool ok = sp.solve();
+            bool ok = sp.solve();
+            if (ok && overassignment_cuts && !is_leaf) {
+                for (int pass = 0; pass < 10 && ok; ++pass) {
+                    if (!add_overassignment_cuts_for_children(c, node_index, sp)) break;
+                    if (ls) ls->subproblem_solves.add();
+                    ok = sp.solve();
+                }
+            }
             if (!ok) {
                 sp.converged = false;
                 if (verbose_) {
@@ -1093,4 +1138,91 @@ std::vector<ScenarioSolution> TreeSolver::per_scenario_solutions() const {
         }
     }
     return result;
+}
+
+bool TreeSolver::add_overassignment_cuts_for_children(Chunk& c, int node_index, Subproblem& sp) {
+    if (sp.is_trivial() || !sp.get_solution().feasible) return false;
+    auto kids_it = c.children_of.find(node_index);
+    if (kids_it == c.children_of.end()) return false;
+    const std::vector<int>& kids = kids_it->second;
+
+    const std::vector<LevelInfo>& levels = c.tree->levels();
+    const int num_levels = static_cast<int>(levels.size());
+    const int nN = instance_.nN, nR = instance_.nR, nH = instance_.nH;
+    const double inf = std::numeric_limits<double>::infinity();
+    const auto& w = sp.get_solution().w;
+    bool added = false;
+
+    for (int t = 0; t < static_cast<int>(kids.size()); ++t) {
+        const int child = kids[t];
+        if (is_aggregated(c, child)) continue;
+        const ScenarioNode& cn = c.tree->nodes()[child];
+        const LevelInfo& lvl = levels[cn.level_index];
+        const double rho = c.tree->path_probability(child);
+
+        for (int i : lvl.agents) {
+            std::vector<int> pushed;                       // jobs this node pushes into i
+            for (int k = 0; k < nN; ++k)
+                if (k != i)
+                    for (int r = 0; r < nR; ++r)
+                        if (w[k][i][r] > 0.5) pushed.push_back(r);
+            if (pushed.empty()) continue;
+
+            std::vector<int> targets;                      // eligible targets of i at the child
+            for (int j : lvl.agents) if (j != i) targets.push_back(j);
+            for (int li = cn.level_index + 1; li < num_levels; ++li)
+                for (int a : levels[li].agents) targets.push_back(a);
+
+            // movable jobs: i's own jobs at the child's level that materialize there
+            std::vector<double> cost;
+            std::vector<std::vector<double>> use;
+            for (std::size_t k = 0; k < lvl.jobs.size(); ++k) {
+                if (lvl.job_owner[k] != i || cn.gamma[k] == 0 || targets.empty()) continue;
+                const int r = lvl.jobs[k];
+                double cmin = inf;
+                for (int j : targets) cmin = std::min(cmin, static_cast<double>(instance_.c[i][j][r]));
+                cost.push_back(cmin);
+                std::vector<double> u(nH);
+                for (int h = 0; h < nH; ++h) u[h] = instance_.q[i][h][r];
+                use.push_back(std::move(u));
+            }
+
+            const std::vector<double>& xi_i = cn.xi.at(i);
+            auto penalty = [&](const std::vector<int>& I) -> double {
+                std::vector<double> need(nH, 0.0);
+                bool any = false;
+                for (int h = 0; h < nH; ++h) {
+                    double load = xi_i[h];                 // exogenous inbound deliberately omitted (E = empty)
+                    for (int r : I) load += instance_.q[i][h][r];
+                    need[h] = std::max(0.0, load - instance_.Q[i][h]);
+                    if (need[h] > EPS) any = true;
+                }
+                if (!any) return 0.0;
+                return min_cost_cover(cost, use, need);
+                };
+
+            const double P = penalty(pushed);
+            if (P <= 0.0) continue;
+
+            std::vector<int> minimal = pushed;             // greedy: drop jobs while the status is preserved
+            if (std::isinf(P)) {
+                for (int r : pushed) {
+                    std::vector<int> trial;
+                    for (int s : minimal) if (s != r) trial.push_back(s);
+                    if (std::isinf(penalty(trial))) minimal = std::move(trial);
+                }
+                added |= sp.add_inbound_infeasibility_cut(i, minimal);
+                continue;
+            }
+            added |= sp.add_inbound_penalty_cut(t, i, pushed, rho * P);
+            for (int r : pushed) {
+                std::vector<int> trial;
+                for (int s : minimal) if (s != r) trial.push_back(s);
+                if (penalty(trial) > 0.0) minimal = std::move(trial);
+            }
+            if (minimal.size() < pushed.size())
+                added |= sp.add_inbound_penalty_cut(t, i, minimal, rho * penalty(minimal));
+        }
+    }
+    return added;
 }

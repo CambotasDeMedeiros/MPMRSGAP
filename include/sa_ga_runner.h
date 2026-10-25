@@ -89,7 +89,7 @@ struct HeuristicRunnerParams {
     int max_outer_rounds = 20;
 
     // SAA proxy used inside SA (see saa_proxy.h).
-    int saa_scenarios = 30;
+    int saa_scenarios = 51;
     // GA settings for every single-scenario solve (relaxed bound + SAA proxy).
     ga_scenario::Params scenario_ga_params;
     bool stop_on_repeated_x = true;

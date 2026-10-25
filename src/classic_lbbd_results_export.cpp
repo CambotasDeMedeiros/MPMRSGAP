@@ -95,6 +95,50 @@ void write_classic_lbbd_results_json(const Instance& instance, const std::string
     }
     out << "],\n";
 
+    // Scenarios: per root-to-leaf scenario, its full path probability,
+    // its realized gamma vector (1 per job, in job-index order), and
+    // every reassignment (job r moved from agent i to agent j at some
+    // point along that path).
+    const bool export_scenarios = instance.nR <= max_jobs_for_scenario_export;
+    const std::size_t num_scenarios = export_scenarios ? result.scenarios.size() : 0;
+
+    out << "  \"scenarios_exported\": " << (export_scenarios ? "true" : "false") << ",\n";
+    out << "  \"scenarios\": [\n";
+    for (std::size_t s = 0; s < result.scenarios.size(); ++s) {
+        const ScenarioSolution& scen = result.scenarios[s];
+        out << "    {\n"
+            << "      \"probability\": " << num(scen.probability) << ",\n";
+
+        // gamma: dense 0/1 vector, one entry per job r = 0..nR-1 -- 1 if
+        // job r materialized along this scenario's path.
+        out << "      \"gamma\": [";
+        for (int r = 0; r < instance.nR; ++r) {
+            out << (r < static_cast<int>(scen.gamma.size()) ? scen.gamma[r] : 0);
+            if (r + 1 < instance.nR) out << ", ";
+        }
+        out << "],\n";
+
+        out << "      \"reassignments\": [";
+        bool first_r = true;
+        for (int i = 0; i < instance.nN; ++i) {
+            for (int j = 0; j < instance.nN; ++j) {
+                for (int r = 0; r < instance.nR; ++r) {
+                    if (scen.w[i][j][r] > 0.5) {
+                        if (!first_r) out << ", ";
+                        const char* kind = (instance.t[i] == instance.t[j]) ? "peer" : "forward";
+                        out << "{\"job\": " << r << ", \"from\": " << i << ", \"to\": " << j
+                            << ", \"type\": \"" << kind << "\"}";
+                        first_r = false;
+                    }
+                }
+            }
+        }
+        out << "]\n    }";
+        if (s + 1 < result.scenarios.size()) out << ",";
+        out << "\n";
+    }
+    out << "  ],\n";
+
     out << "  \"MRGAP assignment\": [";
     {
         bool first = true;

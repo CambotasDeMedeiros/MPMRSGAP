@@ -56,19 +56,19 @@ struct SAHeuristicParams {
     double initial_temperature = 0.0;
     // Auto-calibration target: probability of accepting an AVERAGE
     // worsening move at T0 (clamped to [0.01, 0.99]).
-    double initial_accept_prob = 0.5;
+    double initial_accept_prob = 0.1;
     // T_end / T0; cooling rate = ratio^(1 / max_iterations).
-    double final_temperature_ratio = 0.01;
+    double final_temperature_ratio = 0.004;
     int calibration_samples = 30;
     // With a cheap proxy (SAA) thousands of iterations cost milliseconds;
     // with the RelaxedSubproblem proxy lower this (each call builds a CPLEX env).
-    int max_iterations = 3000;
+    int max_iterations = 418;
     // Probability that a move is a two-job swap instead of a single reassignment.
-    double swap_move_probability = 0.3;
+    double swap_move_probability = 0.0;
     // Per iteration, redraws of a move violating the hard last-period capacity.
     int max_infeasible_redraws = 50;
     bool verbose = true;   // progress every 500 iterations
-    int elite_size = 5;    // best distinct proxy-evaluated x's reported for GA evaluation
+    int elite_size = 1;    // best distinct proxy-evaluated x's reported for GA evaluation
 
     std::optional<std::chrono::steady_clock::time_point> deadline;
 };

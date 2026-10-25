@@ -80,6 +80,9 @@
 #include <ilcplex/ilocplex.h>
 #include <unordered_map>
 #include <vector>
+#include <map>
+#include <tuple>
+#include <set>
 
 
 ILOSTLBEGIN
@@ -246,6 +249,14 @@ public:
     // Whether release_environment() has already been called.
     bool is_environment_released() const { return env_released_; }
 
+    // Lower bound theta_t >= sum_i phi_{t,i}, phi_{t,i} >= scaled_penalty*(sum_{r in pushed} y_r - |pushed| + 1),
+    // y_r = w[owner(r)][agent][r]. scaled_penalty = rho_child * P(pushed). Valid for every w (monotone penalty).
+    // Returns true iff a NEW cut was added.
+    bool add_inbound_penalty_cut(int t, int agent, const std::vector<int>& pushed_jobs, double scaled_penalty);
+
+    // Child infeasible whenever ALL of pushed_jobs are pushed into `agent`: sum y_r <= |pushed|-1.
+    bool add_inbound_infeasibility_cut(int agent, const std::vector<int>& pushed_jobs);
+
 private:
     const Instance& instance_;
     const ScenarioTree& tree_;
@@ -379,4 +390,9 @@ private:
     // Adds  lhs - rho_hat * sum coef*w  >=  lagrangian_rhs(rec)  and registers it for inbound refresh.
     void add_lagrangian_row(IloNumVar lhs, double rho_hat,
         const std::vector<std::vector<double>>& lambda, double base_constant);
+
+    bool find_push_var(int agent, int r, int& owner, IloBoolVar& var) const;
+    std::map<std::pair<int, int>, IloNumVar> penalty_phi_;        // (t, agent)
+    std::unordered_map<int, IloRange> penalty_link_;              // t : theta_t - sum phi >= 0
+    std::set<std::tuple<int, int, std::vector<int>>> penalty_cuts_done_;
 };

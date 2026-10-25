@@ -33,6 +33,7 @@ ClassicLBBDResult ClassicLBBDSolver::solve(const std::vector<std::vector<double>
         subs[b]->set_aggregate_trivial_paths(aggregate_trivial_paths_);
         subs[b]->set_verbose(verbose_);
         subs[b]->set_stats(stats_);
+        subs[b]->set_collect_scenarios(collect_scenarios_);
         if (deadline_.has_value()) {
             subs[b]->set_deadline(*deadline_);
         }
@@ -74,6 +75,8 @@ ClassicLBBDResult ClassicLBBDSolver::solve(const std::vector<std::vector<double>
             stop_all();
             return;
         }
+
+        if (collect_scenarios_) br.leaves = subs[b]->take_leaf_records();
 
         if (sweep_pruning_) {                          // OPTIMAL: LB of the recourse + sweep condition
             bool dominated = false;

@@ -346,6 +346,7 @@ void LevelZeroSubproblem::build_model(const std::vector<std::vector<int>>& level
 double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solution, int s0) {
     timed_out_ = false;
     aborted_ = false;
+    leaf_records_.clear();
     if (abort_requested_.load()) {
         aborted_ = true;
         last_feasible_ = false;
@@ -393,6 +394,7 @@ double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solu
         last_feasible_ = true;
         last_objective_value_ = 0.0;
         solved_at_least_once_ = true;
+        if (collect_scenarios_) collect_leaf_records(subtree_levels);
         return 0.0;
     }
 
@@ -457,6 +459,8 @@ double LevelZeroSubproblem::solve(const std::vector<std::vector<double>>& x_solu
 
     solved_at_least_once_ = true;
 
+    if (collect_scenarios_ && last_feasible_) collect_leaf_records(subtree_levels);
+
     if (!last_feasible_) {
         return -std::numeric_limits<double>::infinity();
     }
@@ -488,4 +492,46 @@ void LevelZeroSubproblem::export_model(const std::string& filename) {
         return;
     }
     cplex_.exportModel(filename.c_str());
+}
+
+void LevelZeroSubproblem::collect_leaf_records(const std::vector<std::vector<int>>& level_nodes) {
+    const int nR = instance_.nR;
+
+    // Effective leaves: kept last-level nodes + every collapsed (zero-cost) node.
+    std::vector<int> leaves;
+    if (!level_nodes.empty()) leaves = level_nodes.back();
+    for (const auto& [node_index, prob] : aggregated_leaves_) {
+        (void)prob;
+        leaves.push_back(node_index);
+    }
+
+    // Moves of each node's own w, extracted once and shared by its leaves.
+    std::unordered_map<int, std::vector<std::array<int, 3>>> node_moves;
+    auto moves_of = [&](int node_index) -> const std::vector<std::array<int, 3>>&{
+        auto it = node_moves.find(node_index);
+        if (it != node_moves.end()) return it->second;
+        std::vector<std::array<int, 3>> moves;
+        auto nit = w_.find(node_index);
+        if (nit != w_.end()) {
+            for (const auto& [owner, row] : nit->second)
+                for (const auto& [target, col] : row)
+                    for (const auto& [r, var] : col)
+                        if (cplex_.getValue(var) > 0.5) moves.push_back({ owner, target, r });
+        }
+        return node_moves.emplace(node_index, std::move(moves)).first->second;
+        };
+
+    leaf_records_.reserve(leaves.size());
+    for (int leaf : leaves) {
+        ClassicLeafRecord rec;
+        for (int cur = leaf; cur != -1; cur = tree_->nodes()[cur].parent) {
+            const auto& mv = moves_of(cur);   // collapsed / trivial nodes have no w_ entry -> no moves
+            rec.moves.insert(rec.moves.end(), mv.begin(), mv.end());
+        }
+        rec.probability = tree_->path_probability(leaf);
+        rec.gamma.assign(nR, 0);
+        for (const auto& [job, value] : tree_->cumulative_gamma(leaf))
+            rec.gamma[job] = static_cast<signed char>(value);
+        leaf_records_.push_back(std::move(rec));
+    }
 }

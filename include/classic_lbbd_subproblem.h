@@ -89,6 +89,7 @@
 
 #include <ilcplex/ilocplex.h>
 #include <atomic>
+#include <array>
 #include <chrono>
 #include <limits>
 #include <memory>
@@ -99,6 +100,13 @@
 #include <vector>
 
 ILOSTLBEGIN
+
+// Compact record of one root-to-leaf scenario of a level-0 branch (same content as TreeSolver::LeafRecord).
+struct ClassicLeafRecord {
+    double probability = 0.0;
+    std::vector<std::array<int, 3>> moves;   // (owner, target, job) reassigned along the path
+    std::vector<signed char> gamma;          // size nR
+};
 
 class LevelZeroSubproblem {
 public:
@@ -158,6 +166,10 @@ public:
     // solve() has never been called, or the branch had no real decision
     // variables at all (fully trivial/aggregated).
     void export_model(const std::string& filename);
+
+    // Keep a record of every leaf scenario after a successful solve(); off by default.
+    void set_collect_scenarios(bool value) { collect_scenarios_ = value; }
+    std::vector<ClassicLeafRecord> take_leaf_records() { return std::move(leaf_records_); }
 
 private:
     const Instance& instance_;
@@ -234,4 +246,8 @@ private:
     // structurally_infeasible_ if a degenerate capacity row is already
     // violated with no possible fix.
     void build_model(const std::vector<std::vector<int>>& level_nodes);
+
+    bool collect_scenarios_ = false;
+    std::vector<ClassicLeafRecord> leaf_records_;
+    void collect_leaf_records(const std::vector<std::vector<int>>& level_nodes);    
 };

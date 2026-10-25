@@ -48,5 +48,12 @@ constexpr double lagrangian_slack = 1e-7;
 // one per costly realization. Default: true (weaker but much cheaper).
 inline bool lagrangian_all_ones_only = true;
 
+// Over-assignment penalty cuts on the child thetas (see tree_solver.cpp).
+inline bool overassignment_cuts = false;
+
+// Per-scenario reassignments are collected and written to the results JSON only
+// for instances with at most this many jobs (the number of leaves grows exponentially with nR).
+constexpr int max_jobs_for_scenario_export = 0;
+
 const bool bool_penalty_for_no_materialization = false; // If set to true jobs that not parterialize don't generate revenue.
 const double value_penalty_for_no_materialization = 0.5;

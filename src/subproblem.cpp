@@ -9,6 +9,7 @@
 
 #include <iostream>
 #include <map>
+#include <algorithm>
 #include <unordered_set>
 
 Subproblem::Subproblem(const Instance& instance, const ScenarioTree& tree, SubproblemId id,
@@ -999,4 +1000,80 @@ void Subproblem::release_environment() {
     }
     env_.end();
     env_released_ = true;
+}
+
+bool Subproblem::find_push_var(int agent, int r, int& owner, IloBoolVar& var) const {
+    for (std::size_t k = 0; k < jobs_.size(); ++k) {
+        if (jobs_[k] != r) continue;
+        owner = job_owner_[k];
+        if (!has_w(owner, agent, r)) return false;
+        var = get_w(owner, agent, r);
+        return true;
+    }
+    return false;
+}
+
+bool Subproblem::add_inbound_penalty_cut(int t, int agent, const std::vector<int>& pushed_jobs, double scaled_penalty) {
+    if (!built_) throw std::logic_error("Subproblem::add_inbound_penalty_cut called before build().");
+    if (env_released_) throw std::logic_error("Subproblem::add_inbound_penalty_cut called after release_environment().");
+    if (t < 0 || t >= num_children_) throw std::out_of_range("Subproblem::add_inbound_penalty_cut: t out of range.");
+    if (trivial_ || pushed_jobs.empty() || scaled_penalty <= 0.0) return false;
+
+    std::vector<int> key = pushed_jobs;
+    std::sort(key.begin(), key.end());
+    if (penalty_cuts_done_.count({ t, agent, key })) return false;
+
+    // Every job must be pushable to `agent`; otherwise the sum can never reach |I| and the cut is vacuous.
+    std::vector<IloBoolVar> vars;
+    for (int r : key) {
+        int owner = -1;
+        IloBoolVar v;
+        if (!find_push_var(agent, r, owner, v)) return false;
+        vars.push_back(v);
+    }
+    penalty_cuts_done_.insert({ t, agent, key });
+
+    auto pit = penalty_phi_.find({ t, agent });
+    if (pit == penalty_phi_.end()) {
+        IloNumVar phi(env_, 0.0, IloInfinity);
+        model_.add(phi);
+        auto lit = penalty_link_.find(t);
+        if (lit == penalty_link_.end()) {
+            IloRange link(env_, 0.0, theta_[t], IloInfinity);
+            model_.add(link);
+            lit = penalty_link_.emplace(t, link).first;
+        }
+        lit->second.setLinearCoef(phi, -1.0);
+        pit = penalty_phi_.emplace(std::make_pair(t, agent), phi).first;
+    }
+
+    IloExpr e(env_);
+    e += pit->second;
+    for (const IloBoolVar& v : vars) e -= scaled_penalty * v;
+    IloRange cut(env_, scaled_penalty * (1.0 - static_cast<double>(key.size())) - lagrangian_slack, e, IloInfinity);
+    e.end();
+    model_.add(cut);
+    ++num_cuts_;
+    return true;
+}
+
+bool Subproblem::add_inbound_infeasibility_cut(int agent, const std::vector<int>& pushed_jobs) {
+    if (!built_) throw std::logic_error("Subproblem::add_inbound_infeasibility_cut called before build().");
+    if (env_released_) throw std::logic_error("Subproblem::add_inbound_infeasibility_cut called after release_environment().");
+    if (trivial_ || pushed_jobs.empty()) return false;
+
+    std::vector<int> key = pushed_jobs;
+    std::sort(key.begin(), key.end());
+    if (penalty_cuts_done_.count({ -1, agent, key })) return false;
+
+    std::vector<CutSubproblemTerm> terms;
+    for (int r : key) {
+        int owner = -1;
+        IloBoolVar v;
+        if (!find_push_var(agent, r, owner, v)) return false;   // can never push them all: nothing to cut
+        terms.push_back({ owner, agent, r, 1.0 });
+    }
+    penalty_cuts_done_.insert({ -1, agent, key });
+    add_feasibility_cut(terms, static_cast<double>(key.size()) - 1.0, CutSense::LessEq);
+    return true;
 }

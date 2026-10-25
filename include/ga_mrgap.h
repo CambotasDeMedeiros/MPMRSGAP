@@ -52,7 +52,7 @@
 struct MrgapGAParams {
     int population_size = 10;
     int generations = 50;
-    double mutation_rate = 0.19;
+    double mutation_rate = 0.16;
     bool verbose = false;   // print the GA's own best cost/revenue after conversion
 };
 

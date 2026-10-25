@@ -163,17 +163,24 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         };
     // Lagrangian cut for the master from the relaxed (all-ones) problem at x. Valid for every x,
     // so it is purely additive: a pruned x* still gets its no-good cut as before.
+    double lagr_bound_at_x = 0.0;   // bound on Q(x*) from the cut just added (for validation only)
     auto add_lagrangian_cut_to_master = [&](const std::vector<std::vector<double>>& x) {
         if (!active_lagrangian_cuts) return;
-        decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr, stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
-        // Nothing is known at the master: one disjoint event per set of realizations of the full
-        // gamma that leads to reassignment cost.
-        std::vector<LagrangianEvent> events;
-        if (relaxed.compute_lagrangian_event_cuts(x, {}, std::vector<int>(inst.nR, 0), events)) {
-            master.add_lagrangian_event_cuts(events);
-            //pool.push_back({ std::move(events) });
-            if (stats_ptr) stats.master.lagrangian_cuts.add(static_cast<long long>(events.size()));
-        }
+        decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr,
+            stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
+        lagr_bound_at_x = 0.0;
+        LagrangianMasterCut cut;
+        if (!relaxed.compute_lagrangian_cut(x, cut)) return;
+        master.add_lagrangian_cut(cut.slope, cut.intercept);
+        if (stats_ptr) stats.master.lagrangian_cuts.add();
+
+        lagr_bound_at_x = cut.intercept;
+        for (int i = 0; i < inst.nN; ++i)
+            for (int r = 0; r < inst.nR; ++r)
+                if (x[i][r] > 0.5) lagr_bound_at_x += cut.slope[i][r];
+        //std::cout << "[lagr] rho = " << relaxed.scenario_probability()
+        //    << "| bound at x = " << lagr_bound_at_x
+        //    << "| Q(x) = " << best_recourse_cost << "\n";
         };
 
     // --- Initial incumbent: solve the deterministic MRGAP (every job
@@ -357,6 +364,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
             const bool dominated = !relaxed_infeasible && (x_upper_bound < master.LB - gap_tolerance);
             if (!relaxed_infeasible) add_lagrangian_cut_to_master(sol->x);
 
+
             if (export_models) {
                 relaxed.export_model("output/relaxed_subproblem_round_" + std::to_string(iteration)
                     + "_prune" + std::to_string(prune_iter) + ".lp");
@@ -451,9 +459,9 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         solver.set_aggregate_trivial_paths(true);
         solver.set_stats(stats_ptr);
         solver.set_lagrangian_cuts(active_lagrangian_cuts);
-        // Compact per-leaf records, so the incumbent's scenarios can still be
-        // reported after the branches (and their CPLEX models) are gone.
-        solver.set_collect_scenarios(true);
+        // Leaf records cost memory proportional to the number of leaves: only keep them
+        // when the scenarios will be exported.
+        solver.set_collect_scenarios(inst.nR <= max_jobs_for_scenario_export);
         if (export_models) {
             // One .lp per subproblem, written right before its branch is freed.
             solver.set_export("output", "round" + std::to_string(iteration) + "_");
@@ -503,41 +511,43 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         // real number in that case).
         const bool any_infeasible = tree_result.any_infeasible;
         const std::vector<TreeBranchResult>& branches = solver.branch_results();
+        if (active_lagrangian_cuts && !any_infeasible && lagr_bound_at_x > recourse_cost + 1e-6)
+            std::cerr << "LAGRANGIAN CUT INVALID: " << lagr_bound_at_x << " > Q = " << recourse_cost << "\n";
 
         if (!any_infeasible) {
 
-            if (active_lagrangian_cuts) {
-                const LevelInfo& l0 = tree.levels()[0];
-                std::vector<LagrangianEvent> node_events;   // all level-0 branches: disjoint events, one link row
-                for (const TreeBranchResult& br : branches) {
-                    if (br.aggregated) continue;  // zero cost, nothing to gain
-                    std::vector<int> known_gamma(inst.nR, 0);
-                    for (std::size_t k = 0; k < l0.jobs.size(); ++k) known_gamma[l0.jobs[k]] = br.gamma[k];
-                    // level-0 gamma known, deeper jobs unknown: events of those that lead to reassignment cost
-                    std::vector<LagrangianEvent> evs;
-                    if (relaxed.compute_lagrangian_event_cuts(sol->x, l0.jobs, known_gamma, evs))
-                        for (LagrangianEvent& e : evs) node_events.push_back(std::move(e));
-                }
-                master.add_lagrangian_event_cuts(node_events);
-                if (stats_ptr) stats.master.lagrangian_cuts.add(static_cast<long long>(node_events.size()));
-            }
+            //if (active_lagrangian_cuts) {
+            //    const LevelInfo& l0 = tree.levels()[0];
+            //    std::vector<LagrangianEvent> node_events;   // all level-0 branches: disjoint events, one link row
+            //    for (const TreeBranchResult& br : branches) {
+            //        if (br.aggregated) continue;  // zero cost, nothing to gain
+            //        std::vector<int> known_gamma(inst.nR, 0);
+            //        for (std::size_t k = 0; k < l0.jobs.size(); ++k) known_gamma[l0.jobs[k]] = br.gamma[k];
+            //        // level-0 gamma known, deeper jobs unknown: events of those that lead to reassignment cost
+            //        std::vector<LagrangianEvent> evs;
+            //        if (relaxed.compute_lagrangian_event_cuts(sol->x, l0.jobs, known_gamma, evs))
+            //            for (LagrangianEvent& e : evs) node_events.push_back(std::move(e));
+            //    }
+            //    master.add_lagrangian_event_cuts(node_events);
+            //    if (stats_ptr) stats.master.lagrangian_cuts.add(static_cast<long long>(node_events.size()));
+            //}
 
             // --- DEBUG: validate the master Lagrangian cut against the exact Q(x*)
-            if (active_lagrangian_cuts) {
-                std::vector<LagrangianEvent> vevents;
-                if (relaxed.compute_lagrangian_event_cuts(sol->x, {}, std::vector<int>(inst.nR, 0), vevents)) {
-                    double bound = 0.0;   // sum_e prob_e * max(0, bound_e(x*)) must not exceed Q(x*)
-                    for (const LagrangianEvent& ev : vevents) {
-                        double v = ev.intercept;
-                        for (int i = 0; i < inst.nN; ++i)
-                            for (int r = 0; r < inst.nR; ++r)
-                                if (sol->x[i][r] > 0.5) v += ev.slope[i][r];
-                        bound += ev.prob * std::max(0.0, v);
-                    }
-                    if (bound > recourse_cost + 1e-6)
-                        std::cerr << "LAGRANGIAN CUT INVALID: " << bound << " > Q = " << recourse_cost << "\n";
-                }
-            }
+            //if (active_lagrangian_cuts) {
+            //    std::vector<LagrangianEvent> vevents;
+            //    if (relaxed.compute_lagrangian_event_cuts(sol->x, {}, std::vector<int>(inst.nR, 0), vevents)) {
+            //        double bound = 0.0;   // sum_e prob_e * max(0, bound_e(x*)) must not exceed Q(x*)
+            //        for (const LagrangianEvent& ev : vevents) {
+            //            double v = ev.intercept;
+            //            for (int i = 0; i < inst.nN; ++i)
+            //                for (int r = 0; r < inst.nR; ++r)
+            //                    if (sol->x[i][r] > 0.5) v += ev.slope[i][r];
+            //            bound += ev.prob * std::max(0.0, v);
+            //        }
+            //        if (bound > recourse_cost + 1e-6)
+            //            std::cerr << "LAGRANGIAN CUT INVALID: " << bound << " > Q = " << recourse_cost << "\n";
+            //    }
+            //}
             // --- LB: best known feasible value f(x*) - Q(x*), where
             const double fx = first_stage_revenue(inst, sol->x);
             const double candidate_lb = fx - recourse_cost;

@@ -26,6 +26,7 @@
 
 #include "../include/read_instance.h"
 #include "../include/decomposition_stats.h"
+#include "../include/classic_lbbd_subproblem.h"
 
 #include <chrono>
 #include <optional>
@@ -41,6 +42,7 @@ struct ClassicLBBDBranchResult {
     bool evaluated = false;         // solved to optimality (or proven infeasible) before any abort
     bool feasible = false;
     double objective_value = 0.0;   // this branch's own rho-weighted total (0 if a trivial/aggregated branch)
+    std::vector<ClassicLeafRecord> leaves;
 };
 
 struct ClassicLBBDResult {
@@ -80,9 +82,11 @@ public:
     // order (both are deterministic functions of x_solution alone, so
     // they always do).
     ClassicLBBDResult solve(const std::vector<std::vector<double>>& x_solution, int num_level0_branches);
-
+    
+    void set_collect_scenarios(bool value) { collect_scenarios_ = value; }
 private:
     const Instance& instance_;
+    bool collect_scenarios_ = false;
     bool aggregate_trivial_paths_ = true;
     bool verbose_ = false;
     DecompositionStats* stats_ = nullptr;

@@ -232,20 +232,20 @@
 //     at most 1 + (ga_generations - 1) / ga_growth_period; ga_max_m /
 //     ga_max_k above that are never reached.
 struct GAHeuristicParams {
-    int ga_population_size = 20;
-    int ga_generations = 30;
-    double ga_mutation_rate = 0.2;
-    double ga_decrease_rate = 0.02;
-    int ga_growth_period = 6;               // m reaches 1 + 29/6 = 5 (== ga_max_m), k is capped at ga_max_k
-    int ga_max_m = 5;
-    int ga_max_k = 3;
-    int ga_stop_after_stagnation = 12;      // < ga_generations, so early stopping can fire
+    int ga_population_size = 18;
+    int ga_generations = 23;
+    double ga_mutation_rate = 0.31;
+    double ga_decrease_rate = 0.1;
+    int ga_growth_period = 7;               // m reaches 1 + 29/6 = 5 (== ga_max_m), k is capped at ga_max_k
+    int ga_max_m = 3;
+    int ga_max_k = 1;
+    int ga_stop_after_stagnation = 7;      // < ga_generations, so early stopping can fire
     int ga_threshold_for_worse = 3;         // < ga_stop_after_stagnation, so the excluded-pool feed can fire
-    std::size_t ga_max_excluded = 50;
+    std::size_t ga_max_excluded = 26;
 
     bool ga_aggregate_trivial_paths = true;
-    int ga_max_backtrack_attempts_per_node = 3;
-    int ga_max_total_backtracks = 50;
+    int ga_max_backtrack_attempts_per_node = 6;
+    int ga_max_total_backtracks = 132;
 };
 
 namespace ga_recourse {

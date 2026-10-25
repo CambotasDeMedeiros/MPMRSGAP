@@ -3,6 +3,7 @@
 // See results_export.h to see why this exists.
 // -----------------------------------------------------------------------
 #include "../include/results_export.h"
+#include "../include/constants.h"
 
 #include <filesystem>
 #include <fstream>
@@ -99,6 +100,10 @@ void write_results_json(const Instance& instance, const std::string& instance_na
     // its realized gamma vector (1 per job, in job-index order), and
     // every reassignment (job r moved from agent i to agent j at some
     // point along that path).
+    const bool export_scenarios = instance.nR <= max_jobs_for_scenario_export;
+    const std::size_t num_scenarios = export_scenarios ? result.scenarios.size() : 0;
+
+    out << "  \"scenarios_exported\": " << (export_scenarios ? "true" : "false") << ",\n";
     out << "  \"scenarios\": [\n";
     for (std::size_t s = 0; s < result.scenarios.size(); ++s) {
         const ScenarioSolution& scen = result.scenarios[s];
