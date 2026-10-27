@@ -6,8 +6,46 @@
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
+#include <functional>
+#include <limits>
 #include <algorithm>
 #include <cmath>
+
+namespace {
+    // Min-cost subset of jobs covering need[h] for every h. +inf if no cover exists (exact).
+    // Node limit hit -> returns 0.0 (a valid, trivial lower bound: no cut is generated).
+    double min_cost_cover(const std::vector<double>& cost, const std::vector<std::vector<double>>& use,
+        const std::vector<double>& need, long long node_limit) {
+        const int n = static_cast<int>(cost.size());
+        const int H = static_cast<int>(need.size());
+        const double inf = std::numeric_limits<double>::infinity();
+        std::vector<std::vector<double>> suf(n + 1, std::vector<double>(H, 0.0));
+        for (int k = n - 1; k >= 0; --k)
+            for (int h = 0; h < H; ++h) suf[k][h] = suf[k + 1][h] + use[k][h];
+        for (int h = 0; h < H; ++h)
+            if (suf[0][h] < need[h] - EPS) return inf;
+
+        double best = inf;
+        long long nodes = 0;
+        bool limit = false;
+        std::vector<double> cov(H, 0.0);
+        std::function<void(int, double)> dfs = [&](int k, double cst) {
+            if (limit) return;
+            if (++nodes > node_limit) { limit = true; return; }
+            bool done = true;
+            for (int h = 0; h < H; ++h) if (cov[h] < need[h] - EPS) { done = false; break; }
+            if (done) { best = std::min(best, cst); return; }
+            if (k == n || cst >= best) return;
+            for (int h = 0; h < H; ++h) if (cov[h] + suf[k][h] < need[h] - EPS) return;
+            for (int h = 0; h < H; ++h) cov[h] += use[k][h];
+            dfs(k + 1, cst + cost[k]);
+            for (int h = 0; h < H; ++h) cov[h] -= use[k][h];
+            dfs(k + 1, cst);
+            };
+        dfs(0, 0.0);
+        return limit ? 0.0 : best;
+    }
+}
 
 MasterProblem::MasterProblem(const Instance& instance)
     : instance_(instance),
@@ -157,7 +195,7 @@ void MasterProblem::add_mip_start(const std::vector<std::vector<double>>& x_solu
 
     start_vars.end();
     start_vals.end();
-    
+
 }
 
 void MasterProblem::add_cut_impl(const std::vector<CutMasterTerm>& terms, double rhs, CutSense sense) {
@@ -241,10 +279,10 @@ IloNumVar MasterProblem::get_or_create_theta(int k) {
         objective_bound_.setLinearCoef(theta_k, -1.0);
     }
 
-
-    for (LagrangianRow& rec : lagrangian_cuts_) rec.cut.setLinearCoef(theta_k, rec.theta_coef);
+    for (auto& c : lagr_pool_) if (c.in_master) c.row.setLinearCoef(theta_k, c.scale);
 
     if (scenario_link_created_) scenario_link_.setLinearCoef(theta_k, 1.0);
+    if (overassign_link_created_) overassign_link_.setLinearCoef(theta_k, 1.0);
     for (IloRange& link : event_links_) link.setLinearCoef(theta_k, 1.0);
     return theta_k;
 }
@@ -390,7 +428,7 @@ void MasterProblem::update_objective_bounds(double lb, double ub) {
         if (bool_penalty_for_no_materialization) {
             for (int i = 0; i < nN; ++i) {
                 for (int r = 0; r < nR; ++r) {
-                    expr += - instance_.a[i][r] * x_[i][r] * value_penalty_for_no_materialization * (1- instance_.p[r]);
+                    expr += -instance_.a[i][r] * x_[i][r] * value_penalty_for_no_materialization * (1 - instance_.p[r]);
                 }
             }
         }
@@ -416,26 +454,64 @@ void MasterProblem::export_model(const std::string& filename) {
 }
 
 void MasterProblem::add_lagrangian_cut(const std::vector<std::vector<double>>& slope, double intercept) {
-    if (!built_) throw std::logic_error("MasterProblem::add_lagrangian_cut called before build().");
-    if (theta_.empty()) get_or_create_theta(0);   // the cut needs at least one theta
+    if (!built_) throw std::logic_error("add_lagrangian_cut called before build().");
+    const int nN = instance_.nN, nR = instance_.nR;
 
-    double mag = std::abs(intercept);
-    for (const auto& row : slope) for (double s : row) mag = std::max(mag, std::abs(s));
-    if (mag <= 0.0) return;
-    const double scale = std::min(1.0 / mag, 1e6);   // rho can be ~1e-8: keep the row numerically visible
+    // Per-job shift, valid because sum_i x_ir = 1: all coefficients become >= 0.
+    std::vector<std::vector<double>> s = slope;
+    double max_val = 0.0, mag = 0.0;
+    for (int r = 0; r < nR; ++r) {
+        double mn = std::numeric_limits<double>::infinity(), mx = -mn;
+        for (int i = 0; i < nN; ++i) { mn = std::min(mn, slope[i][r]); mx = std::max(mx, slope[i][r]); }
+        for (int i = 0; i < nN; ++i) s[i][r] -= mn;
+        intercept += mn;
+        max_val += (mx - mn);
+        mag = std::max(mag, mx - mn);
+    }
+    mag = std::max(mag, std::abs(intercept));
+    if (intercept + max_val <= EPS || mag <= 0.0) return;   // can never be positive: useless
 
-    IloExpr expr(env_);
-    for (const auto& [k, th] : theta_) expr += scale * th;
-    for (int i = 0; i < instance_.nN; ++i)
-        for (int r = 0; r < instance_.nR; ++r)
-            if (slope[i][r] != 0.0) expr -= (scale * slope[i][r]) * x_[i][r];   // NOT the EPS filter
+    LagrangianPoolCut pc;
+    for (int i = 0; i < nN; ++i)
+        for (int r = 0; r < nR; ++r)
+            if (s[i][r] > 0.0) pc.terms.push_back({ i, r, s[i][r] });
+    pc.intercept = intercept;
+    pc.scale = std::min(1.0 / mag, 1e6);
+    lagr_pool_.push_back(std::move(pc));
+}
 
-    IloRange cut(env_, scale * intercept, expr, IloInfinity,
-        ("lagr_" + std::to_string(lagrangian_cuts_.size())).c_str());
-    expr.end();
-    model_.add(cut);
-    lagrangian_cuts_.push_back({ cut, scale });
-    ++num_cuts_;
+int MasterProblem::separate_lagrangian_cuts(const std::vector<std::vector<double>>& x, double sum_theta) {
+    if (theta_.empty()) get_or_create_theta(0);   // a cut needs at least one theta
+    int added = 0;
+    for (std::size_t p = 0; p < lagr_pool_.size(); ++p) {
+        auto& c = lagr_pool_[p];
+        if (c.in_master) continue;
+        double v = c.intercept;
+        for (const auto& t : c.terms) if (x[t.agent][t.job] > 0.5) v += t.coeff;
+        if (v - sum_theta <= EPS) continue;       // not violated by the current solution
+
+        IloExpr e(env_);
+        for (const auto& [k, th] : theta_) e += c.scale * th;
+        for (const auto& t : c.terms) e -= (c.scale * t.coeff) * x_[t.agent][t.job];
+        c.row = IloRange(env_, c.scale * c.intercept, e, IloInfinity, ("lagr_" + std::to_string(p)).c_str());
+        e.end();
+        model_.add(c.row);
+        c.in_master = true;
+        ++num_cuts_;
+        ++added;
+    }
+    return added;
+}
+
+void MasterProblem::purge_lagrangian_cuts() {
+    for (auto& c : lagr_pool_) {
+        if (!c.in_master) continue;
+        if (cplex_.getSlack(c.row) > EPS * c.scale * 1e3 + EPS) {   // not binding at the last solution
+            model_.remove(c.row);
+            c.row.end();
+            c.in_master = false;
+        }
+    }
 }
 
 void MasterProblem::add_lagrangian_scenario_cut(const std::vector<int>& gamma,
@@ -505,4 +581,140 @@ void MasterProblem::add_lagrangian_event_cuts(const std::vector<LagrangianEvent>
     link.end();
     model_.add(row);
     event_links_.push_back(row);
+}
+
+// -----------------------------------------------------------------------
+// Over-assignment cuts (see master_problem.h).
+// -----------------------------------------------------------------------
+bool MasterProblem::add_overassign_penalty_cut(int agent, const std::vector<int>& jobs, double scaled_penalty) {
+    if (jobs.empty() || scaled_penalty <= 0.0) return false;
+    if (overassign_done_.count({ 0, agent, jobs })) return false;
+    overassign_done_.insert({ 0, agent, jobs });
+
+    if (!overassign_link_created_) {
+        if (theta_.empty()) get_or_create_theta(0);   // the link needs at least one theta
+        IloExpr l(env_);
+        for (const auto& [k, th] : theta_) l += th;
+        overassign_link_ = IloRange(env_, 0.0, l, IloInfinity, "overassign_link");
+        l.end();
+        model_.add(overassign_link_);
+        overassign_link_created_ = true;
+    }
+
+    auto pit = overassign_phi_.find(agent);
+    if (pit == overassign_phi_.end()) {
+        IloNumVar phi(env_, 0.0, IloInfinity, ("phi_over_" + std::to_string(agent)).c_str());
+        model_.add(phi);
+        overassign_link_.setLinearCoef(phi, -1.0);
+        pit = overassign_phi_.emplace(agent, phi).first;
+    }
+
+    // phi_i - P * sum_{r in I} x_ir  >=  P * (1 - |I|)   (relaxed by the usual slack)
+    IloExpr e(env_);
+    e += pit->second;
+    for (int r : jobs) e -= scaled_penalty * x_[agent][r];
+    IloRange cut(env_, scaled_penalty * (1.0 - static_cast<double>(jobs.size())) - lagrangian_slack, e, IloInfinity);
+    e.end();
+    model_.add(cut);
+    ++num_cuts_;
+    ++num_overassign_cuts_;
+    return true;
+}
+
+bool MasterProblem::add_overassign_infeasibility_cut(int agent, const std::vector<int>& jobs) {
+    if (jobs.empty()) return false;
+    if (overassign_done_.count({ 1, agent, jobs })) return false;
+    overassign_done_.insert({ 1, agent, jobs });
+
+    std::vector<CutMasterTerm> terms;
+    for (int r : jobs) terms.push_back({ agent, r, 1.0 });
+    add_feasibility_cut(terms, static_cast<double>(jobs.size()) - 1.0, CutSense::LessEq);
+    ++num_overassign_cuts_;
+    return true;
+}
+
+bool MasterProblem::add_overassignment_cuts(const std::vector<std::vector<double>>& x) {
+    if (!built_) throw std::logic_error("MasterProblem::add_overassignment_cuts called before build().");
+
+    const int nN = instance_.nN, nR = instance_.nR, nH = instance_.nH;
+    const double inf = std::numeric_limits<double>::infinity();
+
+    // Probability that every job materializes (the scenario the cuts are built on).
+    double rho = 1.0;
+    for (int r = 0; r < nR; ++r) rho *= instance_.p[r];
+    if (rho <= 0.0) return false;   // the all-ones scenario has probability 0: nothing can be concluded
+
+    bool cut_off = false;
+
+    for (int i = 0; i < nN; ++i) {
+        std::vector<int> owned;
+        for (int r = 0; r < nR; ++r) if (x[i][r] > 0.5) owned.push_back(r);
+        if (owned.empty()) continue;
+
+        // Quick exit: the agent already fits in every resource -> zero penalty.
+        bool exceeds = false;
+        for (int h = 0; h < nH && !exceeds; ++h) {
+            double load = 0.0;
+            for (int r : owned) load += instance_.q[i][h][r];
+            if (load > instance_.Q[i][h] + EPS) exceeds = true;
+        }
+        if (!exceeds) continue;
+
+        // Eligible targets of i (same rule as RelaxedSubproblem): j != i with t_j >= t_i.
+        std::vector<int> targets;
+        for (int j = 0; j < nN; ++j)
+            if (j != i && instance_.t[j] >= instance_.t[i]) targets.push_back(j);
+
+        std::vector<double> cmin(nR, inf);   // cheapest move of job r out of agent i (inf: no target)
+        for (int r : owned)
+            for (int j : targets) cmin[r] = std::min(cmin[r], static_cast<double>(instance_.c[i][j][r]));
+
+        // P_i(I): agent i is assigned exactly the jobs I (all materialize); inbound ignored.
+        auto penalty = [&](const std::vector<int>& I) -> double {
+            std::vector<double> need(nH, 0.0);
+            bool any = false;
+            for (int h = 0; h < nH; ++h) {
+                double load = 0.0;
+                for (int r : I) load += instance_.q[i][h][r];
+                need[h] = std::max(0.0, load - instance_.Q[i][h]);
+                if (need[h] > EPS) any = true;
+            }
+            if (!any) return 0.0;
+            std::vector<double> cost;
+            std::vector<std::vector<double>> use;
+            for (int r : I) {
+                if (std::isinf(cmin[r])) continue;   // not movable
+                cost.push_back(cmin[r]);
+                std::vector<double> u(nH);
+                for (int h = 0; h < nH; ++h) u[h] = instance_.q[i][h][r];
+                use.push_back(std::move(u));
+            }
+            return min_cost_cover(cost, use, need, master_cover_node_limit);
+            };
+
+        const double P = penalty(owned);
+        if (P <= 0.0) continue;
+
+        std::vector<int> minimal = owned;   // greedy: drop jobs while the status is preserved
+        if (std::isinf(P)) {
+            for (int r : owned) {
+                std::vector<int> trial;
+                for (int s : minimal) if (s != r) trial.push_back(s);
+                if (std::isinf(penalty(trial))) minimal = std::move(trial);
+            }
+            // Any NEW infeasibility cut is violated by the current x (it assigns all of `minimal` to i).
+            cut_off |= add_overassign_infeasibility_cut(i, minimal);
+            continue;
+        }
+
+        add_overassign_penalty_cut(i, owned, rho * P);
+        for (int r : owned) {
+            std::vector<int> trial;
+            for (int s : minimal) if (s != r) trial.push_back(s);
+            if (penalty(trial) > 0.0) minimal = std::move(trial);
+        }
+        if (minimal.size() < owned.size())
+            add_overassign_penalty_cut(i, minimal, rho * penalty(minimal));
+    }
+    return cut_off;
 }

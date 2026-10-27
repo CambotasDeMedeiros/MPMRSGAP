@@ -68,7 +68,7 @@ Valid chain (maximization): **`EEV <= SP <= WS`**. EV itself is _not_ a bound.
 2. Solve the master problem; update `UB = min(UB, master objective)`.
 3. For multi-agent last periods, run a cheap group-level structural-infeasibility pre-check.
 4. (Optional pruning) Solve `RelaxedSubproblem` (the "all jobs materialize" scenario, probability-weighted). If infeasible or `f(x) - Q_hat <= LB`, add a no-good cut and re-solve the master. With Lagrangian cuts on, the duals of this relaxation also yield master Lagrangian cuts for the realizations of `gamma` that lead to reassignment cost (see [Lagrangian cuts](#lagrangian-cuts)).
-5. Build the `ScenarioTree`, run `TreeSolver` (level-synchronized forward/backward nested Benders sweep, with early LB-based pruning). With Lagrangian cuts on, each non-trivial node first receives Lagrangian cuts on the `theta_t` of its children.
+5. 5. Build the `ScenarioTree`, run `TreeSolver` (level-synchronized forward/backward nested Benders sweep, with early LB-based pruning). With Lagrangian cuts on, each non-trivial node first receives Lagrangian cuts on the `theta_t` of its children. With over-assignment cuts on, each node is additionally checked after its forward solve for reassignments that over-assign an agent of a child's period; violated cuts are added and the node is re-solved before descending (see [Over-assignment cuts](#over-assignment-cuts)).
 6. Infeasible/pruned `x` gets a no-good cut; otherwise update `LB = f(x) - Q(x)`, add one multicut optimality cut per level-0 branch and, with Lagrangian cuts on, master Lagrangian cuts per level-0 branch.
 7. Stop when `UB - LB <= gap_tolerance`, the master runs out of candidates, or the time limit is hit.
 
@@ -101,19 +101,19 @@ Headers are included as `"../include/<name>.h"`, so the intended layout is `incl
 
 ### Exact decomposition
 
-| File                                                                                       | Purpose                                                                                                                      |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `master_problem.{h,cpp}`                                                                   | Persistent CPLEX master (`x`, lazily created `theta_k`, no-good, optimality and Lagrangian (event) cuts, objective-bound constraint, MIP start). |
-| `mrgap.{h,cpp}`                                                                            | Exact deterministic MRGAP (warm start).                                                                                      |
-| `relaxed_subproblem.{h,cpp}`                                                               | Single "everything materializes" MIP; used for pruning. Rebuilt from scratch each solve. Also builds the master Lagrangian cuts (`compute_lagrangian_*`). |
-| `lagrangian.{h,cpp}`                                                                       | Lagrangian dual of the capacity rows (`solve_dual`: `lambda`, `L_ir`) and `cost_events` (partition of the costly `gamma` realizations, one cut each). |
-| `scenario_tree.{h,cpp}`                                                                    | Level-by-level scenario tree (`gamma`, `pi`, `rho`, `xi`), gamma-descending branch order.                                    |
-| `subproblem.{h,cpp}`                                                                       | Per-node persistent subproblem with `theta_t` per child, inbound updated incrementally.                                      |
-| `tree_solver.{h,cpp}`                                                                      | Nested-Benders sweep over the tree, parallel within a level, trivial-path aggregation, early pruning, Lagrangian cuts on children's `theta_t`. |
-| `classic_lbbd_subproblem.{h,cpp}`                                                          | Monolithic MIP for one level-0 branch's subtree.                                                                             |
-| `classic_lbbd_solver.{h,cpp}`                                                              | Solves all level-0 branches in parallel; returns `Q(x)` and per-branch values.                                               |
-| `deterministic_equivalent.{h,cpp}`                                                         | Extensive-form MIP over all `2^nR` scenarios.                                                                                |
-| `nlbbd_runner.{h,cpp}`, `lbbd_runner.{h,cpp}`, `de_runner.{h,cpp}`, `mrgap_runner.{h,cpp}` | Pipelines: read instance, solve, export.                                                                                     |
+| File                                                                                       | Purpose                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --- |
+| `master_problem.{h,cpp}`                                                                   | Persistent CPLEX master (`x`, lazily created `theta_k`, no-good, optimality and Lagrangian (event) cuts, objective-bound constraint, MIP start).                                     |
+| `mrgap.{h,cpp}`                                                                            | Exact deterministic MRGAP (warm start).                                                                                                                                              |
+| `relaxed_subproblem.{h,cpp}`                                                               | Single "everything materializes" MIP; used for pruning. Rebuilt from scratch each solve. Also builds the master Lagrangian cuts (`compute_lagrangian_*`).                            |
+| `lagrangian.{h,cpp}`                                                                       | Lagrangian dual of the capacity rows (`solve_dual`: `lambda`, `L_ir`) and `cost_events` (partition of the costly `gamma` realizations, one cut each).                                |
+| `scenario_tree.{h,cpp}`                                                                    | Level-by-level scenario tree (`gamma`, `pi`, `rho`, `xi`), gamma-descending branch order.                                                                                            |
+| `subproblem.{h,cpp}`                                                                       | Per-node persistent subproblem with `theta_t` per child, inbound updated incrementally. Also holds the Lagrangian rows and the over-assignment (penalty) rows/variables `phi_{t,i}`. |
+| `tree_solver.{h,cpp}`                                                                      | Nested-Benders sweep over the tree, parallel within a level, trivial-path aggregation, early pruning, Lagrangian cuts and over-assignment cuts on children's `theta_t`.              |     |
+| `classic_lbbd_subproblem.{h,cpp}`                                                          | Monolithic MIP for one level-0 branch's subtree.                                                                                                                                     |
+| `classic_lbbd_solver.{h,cpp}`                                                              | Solves all level-0 branches in parallel; returns `Q(x)` and per-branch values.                                                                                                       |
+| `deterministic_equivalent.{h,cpp}`                                                         | Extensive-form MIP over all `2^nR` scenarios.                                                                                                                                        |
+| `nlbbd_runner.{h,cpp}`, `lbbd_runner.{h,cpp}`, `de_runner.{h,cpp}`, `mrgap_runner.{h,cpp}` | Pipelines: read instance, solve, export.                                                                                                                                             |
 
 ### Heuristics and sampling
 
@@ -164,7 +164,7 @@ Headers are included as `"../include/<name>.h"`, so the intended layout is `incl
 
 <a id="lagrangian-cuts"></a>
 
-**Lagrangian cuts** (optional, `active_lagrangian_cuts`; result files get the suffix `-l`, e.g. `nlbbd-p-ws-l`). They are added on top of the no-good and optimality cuts and are valid for every `x`, so they also cut away assignments the master has not generated yet.
+**Lagrangian cuts** (optional, `active_lagrangian_cuts`; result files get the suffix `-l`, or `-l1` while `lagrangian_all_ones_only` is true, e.g. `nlbbd-p-ws-l1`). They are added on top of the no-good and optimality cuts and are valid for every `x`, so they also cut away assignments the master has not generated yet.
 
 _Building block._ For a realization `gamma` of the jobs, the relaxed full-information recourse problem is solved as an LP. The duals of its capacity rows give `lambda_i^h >= 0`. For any `lambda >= 0`, with `T(i)` the valid targets of `i` (`t_j >= t_i`):
 
@@ -180,14 +180,16 @@ _Which realizations get a cut._ A cut is only useful when the realization leads 
 
 An event has probability `P(fixed prefix)` and is represented by its minimal realization (fixed jobs = 1, free jobs = 0). The full-information recourse cost is monotone in `gamma` (dropping a job keeps any reallocation feasible and does not raise its cost), so the cost of every realization in an event is at least the cost of its representative, and `sum_events prob_e * cost(rep_e)` is a valid lower bound. There is no cap on the number of cuts or on the number of unknown jobs; only costly realizations are ever generated. Trade-off: an event bound `prob_e * cost(rep_e)` is weaker than bounding each realization in it separately, but it needs far fewer LPs and cuts than enumerating them.
 
+_All-ones heuristic (default)._ With `lagrangian_all_ones_only = true` (`constants.h`, default), only **one** event is built per master call / per child: every job whose uncertainty is still unknown is assumed to materialize (`gamma_r = 1`), and the event is weighted by the product of their `p_r` (times the probability of the known part). This is valid, since the cost is nondecreasing in `gamma` and the dropped realizations contribute non-negative cost, but it is weaker than the event partition below. In exchange it needs one dual LP per call instead of one per costly realization, which keeps the models from being overloaded with cuts. With the flag set to `false`, `lagrangian::cost_events` generates the full partition described next; the statement that no cap on the number of cuts is needed applies to that mode only.
+
 In the table, `gamma` is the representative (minimal) realization of an event and `rho` (`rho_gamma`, `rho_hat`) the probability of the event.
 
-| Cut | Added where | Known / unknown | Form |
-| --- | ----------- | --------------- | ---- |
-| Master, from the relaxed problem (pruning) | NLBBD and Classic LBBD, after every `RelaxedSubproblem` solve (or per `x*` without pruning) | nothing known: every job unknown | `sum_k theta_k >= rho_e * [ sum_{i,h} lambda_i^h ( sum_r q_ir^h gamma_r x_ir - Q_i^h ) + sum_{i,r} gamma_r x_ir L_ir(lambda) ]`, one per over-assigned `gamma` |
-| `theta_t` of a subproblem, from its child | NLBBD, before a non-trivial node is solved | child's `gamma` and the ancestors' inbound known; deeper jobs unknown | `theta_t >= rho_hat * [ sum_{i,h} lambda_i^h ( xi_i^h + inbound_i^h + sum_{(k,r)} q_ir^h w_kir - Q_i^h ) + sum_{i,r} x_ir gamma_r L_ir(lambda) ]`, `rho_hat = path_prob(child) * P(realization of deeper jobs)`; the inbound constant is refreshed when the node's inbound changes |
-| Master, from a subproblem | NLBBD, after evaluating `x*`, per level-0 node with cost | level-0 `gamma` known; deeper jobs unknown | `sum_k theta_k >= rho_gamma * [ - sum_{i,h} lambda_i^h Q_i^h + sum_{i,r} gamma_r x_ir ( L_ir(lambda) + sum_h lambda_i^h q_ir^h ) ]` |
-| Master, from scenario subproblems | Classic LBBD, after evaluating `x*`, per level-0 branch with positive cost | same as above | same form, summed over the scenarios `s`: `sum_s rho_s [ ... ]` with `lambda^s` per scenario |
+| Cut                                        | Added where                                                                                 | Known / unknown                                                       | Form                                                                                                                                                                                                                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Master, from the relaxed problem (pruning) | NLBBD and Classic LBBD, after every `RelaxedSubproblem` solve (or per `x*` without pruning) | nothing known: every job unknown                                      | `sum_k theta_k >= rho_e * [ sum_{i,h} lambda_i^h ( sum_r q_ir^h gamma_r x_ir - Q_i^h ) + sum_{i,r} gamma_r x_ir L_ir(lambda) ]`, one per over-assigned `gamma`                                                                                                                     |
+| `theta_t` of a subproblem, from its child  | NLBBD, before a non-trivial node is solved                                                  | child's `gamma` and the ancestors' inbound known; deeper jobs unknown | `theta_t >= rho_hat * [ sum_{i,h} lambda_i^h ( xi_i^h + inbound_i^h + sum_{(k,r)} q_ir^h w_kir - Q_i^h ) + sum_{i,r} x_ir gamma_r L_ir(lambda) ]`, `rho_hat = path_prob(child) * P(realization of deeper jobs)`; the inbound constant is refreshed when the node's inbound changes |
+| Master, from a subproblem                  | NLBBD, after evaluating `x*`, per level-0 node with cost                                    | level-0 `gamma` known; deeper jobs unknown                            | `sum_k theta_k >= rho_gamma * [ - sum_{i,h} lambda_i^h Q_i^h + sum_{i,r} gamma_r x_ir ( L_ir(lambda) + sum_h lambda_i^h q_ir^h ) ]`                                                                                                                                                |
+| Master, from scenario subproblems          | Classic LBBD, after evaluating `x*`, per level-0 branch with positive cost                  | same as above                                                         | same form, summed over the scenarios `s`: `sum_s rho_s [ ... ]` with `lambda^s` per scenario                                                                                                                                                                                       |
 
 _Master implementation._ Per call, `MasterProblem::add_lagrangian_event_cuts` takes one set of **disjoint** events and adds a fresh `phi_e >= 0` per event with `phi_e >= intercept_e + sum slope_ir x_ir`, plus one new row `sum_k theta_k >= sum_e rho_e * phi_e` (`rho_e` = probability of the event, including the known part). Events of different calls are not disjoint, so each call gets its own row and its own `phi` variables. The events of all level-0 nodes of one `x*` are disjoint and share a single call. Every right-hand side is relaxed by `lagrangian_slack`. Subproblem cuts (`theta_t`) are added one per event, are skipped for trivial and aggregated nodes, and need no `phi`. In debug runs, the sum of the master event bounds is checked against the exact `Q(x*)` and `LAGRANGIAN CUT INVALID` is printed if violated.
 
@@ -196,6 +198,39 @@ _Cost._ Each event costs one LP, and each master call adds one row and one `phi`
 **Last-period handling.** The hard master capacity constraint is only added when exactly one agent has `t_i = nT`. With several last-period agents they can trade among themselves, so only a sound per-resource group pre-check is applied.
 
 **Heuristic pipeline.** SA optimizes `f(x) - Q_hat(x)` where `Q_hat = max(SAA proxy, relaxed bound)`, both GA-based. Each outer round, SA's best and elite assignments are re-evaluated with the per-node, non-anticipative `RecourseEstimator`; exact values go into a shared cache that overrides the proxy in later rounds. GA results are heuristic (upper bounds on each node/scenario optimum), so nothing here is a proof of optimality.
+
+<a id="over-assignment-cuts"></a>
+
+**Over-assignment cuts** (nested LBBD only; `overassignment_cuts` in `constants.h`, default `true`). Let `p` be a node at level `l`, `s` a child at level `l+1` with path probability `rho_s`, and `i` an agent of level `l+1`. If `p` pushes a set `I` of jobs into `i`, then `i` may be over-assigned in `s`: its load is `xi_i^h(s) + sum_{r in I} q_ir^h`. Only `i`'s own materialized jobs `M_i^s` can be moved out again (inbound jobs cannot). The cheapest repair is
+
+`c*i^s(I) = min { sum*{r in J} min*{j in T_i} c_ijr : J subset of M_i^s, sum*{r in J} q*ir^h >= xi_i^h(s) + sum*{r in I} q_ir^h - Q_i^h for all h }
+T_i = (agents of level l+1 other than i) union (agents of later levels)`
+
+`c_i^s(I) = +infinity` if no such `J` exists. It is a lower bound on the cost of agent `i` in `s` because the capacity of the targets is ignored, and it is nondecreasing in `I`. With `y_ir = sum_j w_jir`:
+
+phi*{s,i} >= rho_s * c*i^s(I) * ( sum\_{r in I} y*ir - |I| + 1 ), phi*{s,i} >= 0, theta*s >= sum_i phi*{s,i}
+sum\_{r in I} y_ir <= |I| - 1 (if c_i^s(I) = +infinity: feasibility cut on p)
+
+- _Valid for every superset of `I`._ Because `c_i^s` is monotone, the cut is also valid for every reassignment that pushes at least `I`, not only at the solution that generated it. This is what makes it stronger than a no-good cut. The implementation also adds it for a greedily reduced subset of `I` that keeps `c_i^s > 0`.
+- _Why auxiliary `phi`._ The bracket can be negative, so two such inequalities cannot be summed. The `phi_{s,i} >= 0` can, and the agents' costs are disjoint.
+- _No double counting._ `phi` appears only as a lower bound on `theta_s`. It is never part of the objective of `p`, and the UB of `p` still uses `get_local_cost() + sum of children`.
+- _Exogenous inbound is ignored (`E = empty`)._ The cut is derived without the jobs that ancestors already pushed into `i`. This is valid for every inbound set, because more inbound only increases the load. It is weaker, but it never has to be refreshed in `update_inbound_jobs()`.
+- _Relaxation of the targets._ Since `c_i^s` ignores target capacities, it can be weaker than the Lagrangian bound in cascading situations, and stronger when integrality matters (e.g. one big job must move). The two families coexist.
+- _Not for classic LBBD._ `LevelZeroSubproblem` is a monolithic MIP without `theta`, so there is nothing to put a lower bound on.
+
+**When the cuts are added.**
+
+| Cut                     | Where                                  | When                                                                                                                                                                                                               | Re-solve                                |
+| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Over-assignment         | `TreeSolver::process_forward`          | after each forward solve of a non-trivial, non-leaf node: violated cuts only (the jobs the current `w*` pushes)                                                                                                    | yes, up to 10 passes, before descending |
+| Lagrangian (subproblem) | `TreeSolver::process_forward`          | before the first solve of a node, once per child (`lagrangian_cut_attempted`), not separated                                                                                                                       | no                                      |
+| Lagrangian (master)     | `run_nested_lbbd` / `run_classic_lbbd` | after every feasible `RelaxedSubproblem` solve (also for x* discarded as dominated); once per x* before the evaluation if pruning is off; after an evaluated x\*, one family per level-0 branch with positive cost | takes effect at the next master solve   |
+
+Over-assignment cuts are persistent and de-duplicated (`penalty_cuts_done_`), so later visits of the same node usually need a single solve. They are not separated in `process_backward`: if the re-solve there changes `w*`, a new violated push is caught on the next forward visit. The master and subproblem Lagrangian cuts are added without testing whether the current solution violates them. [If you add a violation test, replace this sentence.] Cuts caught by the last-period group pre-check, or from sweeps aborted by the time limit, pruning or infeasibility, add no master Lagrangian cuts.
+
+| `overassignment_cuts` | (`constants.h`) Enables the over-assignment cuts of NLBBD (default `true`). It does not change the solver name, so runs with the flag on and off overwrite each other's JSON; add a suffix in `make_short_name` when comparing them. |
+| `lagrangian_all_ones_only` | (`constants.h`) `true` (default): one all-ones event per master call / child; `false`: full event partition. Adds `1` to the `-l` suffix. |
+| `max_jobs_for_scenario_export` | (`constants.h`) Per-scenario reassignments are collected and written to the JSON only if `nR <=` this value (20). Above it, `"scenarios"` is an empty array and `"scenarios_exported": false`. |
 
 ---
 

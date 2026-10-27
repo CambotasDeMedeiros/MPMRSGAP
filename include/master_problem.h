@@ -22,6 +22,8 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <set>
+#include <tuple>
 
 ILOSTLBEGIN
 
@@ -182,6 +184,8 @@ public:
 
     // sum_k theta_k >= intercept + sum_ir slope[i][r] * x_ir   (valid for every x)
     void add_lagrangian_cut(const std::vector<std::vector<double>>& slope, double intercept);
+    int  separate_lagrangian_cuts(const std::vector<std::vector<double>>& x, double sum_theta);
+    void purge_lagrangian_cuts();
 
     // phi_gamma >= intercept + sum slope*x (one phi per distinct gamma, unweighted);
     // sum_k theta_k >= sum_gamma prob_gamma * phi_gamma
@@ -193,6 +197,20 @@ public:
     // and one new row  sum_k theta_k >= sum_e prob_e * phi_e. Valid because the events are disjoint;
     // events of different calls are NOT assumed disjoint, hence a separate row (and fresh phi's) per call.
     void add_lagrangian_event_cuts(const std::vector<LagrangianEvent>& events);
+
+    // OVER-ASSIGNMENT CUTS (master analogue of TreeSolver::add_overassignment_cuts_for_children).
+    // For the all-ones scenario (probability rho = prod_r p_r) and every agent i with assigned set S_i = {r : x_ir = 1}:
+    //   P_i(S) = min cost of moving jobs OUT of S (each job r to its cheapest eligible target,
+    //            cost cmin_ir) so that agent i's demand fits Q_i^h in every resource h
+    //            (+inf if impossible). Inbound jobs from other agents are ignored (relaxation).
+    // P_i is monotone in S, and agents own disjoint jobs, hence for every minimal I:
+    //   * P_i(I) finite:  phi_i >= rho*P_i(I) * (sum_{r in I} x_ir - |I| + 1),  and  sum_k theta_k >= sum_i phi_i.
+    //   * P_i(I) = +inf: no-good  sum_{r in I} x_ir <= |I| - 1  (assigning all of I to i is infeasible).
+    // Generated for the given x; each distinct cut is added once. Returns true iff an INFEASIBILITY cut was
+    // added, i.e. x itself is now cut off and the master must be re-solved before x is evaluated.
+    bool add_overassignment_cuts(const std::vector<std::vector<double>>& x);
+
+    int num_overassign_cuts() const { return num_overassign_cuts_; }
 
 private:
     const Instance& instance_;
@@ -238,6 +256,8 @@ private:
     std::map<std::vector<int>, IloNumVar> scenario_phi_;   // one phi per distinct gamma
     std::vector<IloRange> event_links_;                    // one link row per add_lagrangian_event_cuts call
 
+    int num_overassign_cuts_ = 0;
+
     void extract_solution();
 
     // Shared implementation: builds the IloRange for a cut from its
@@ -252,6 +272,21 @@ private:
     // variable.
     IloNumVar get_or_create_theta(int k);
 
-    struct LagrangianRow { IloRange cut; double theta_coef; };
-    std::vector<LagrangianRow> lagrangian_cuts_;
+    // private
+    struct LagrangianPoolCut {
+        std::vector<CutMasterTerm> terms;   // coeff >= 0
+        double intercept = 0.0;
+        double scale = 1.0;
+        IloRange row;
+        bool in_master = false;
+    };
+    std::vector<LagrangianPoolCut> lagr_pool_;
+
+    // Over-assignment cut state.
+    IloRange overassign_link_;                              // sum_k theta_k - sum_i phi_i >= 0
+    bool overassign_link_created_ = false;
+    std::map<int, IloNumVar> overassign_phi_;               // phi_i per agent
+    std::set<std::tuple<int, int, std::vector<int>>> overassign_done_;   // (kind 0=penalty/1=infeasible, agent, sorted jobs)
+    bool add_overassign_penalty_cut(int agent, const std::vector<int>& jobs, double scaled_penalty);
+    bool add_overassign_infeasibility_cut(int agent, const std::vector<int>& jobs);
 };

@@ -253,5 +253,5 @@ private:
     void process_forward(Chunk& c, int level_index);
     void process_backward(Chunk& c, int level_index);
     LevelStatus classify_level(const Chunk& c, int level_index) const;
-    bool add_overassignment_cuts_for_children(Chunk& c, int node_index, Subproblem& sp);
+    bool add_overassignment_cuts_for_children(Chunk& c, int node_index, int level_index, Subproblem& sp);
 };

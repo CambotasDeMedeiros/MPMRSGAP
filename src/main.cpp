@@ -87,7 +87,7 @@ static int env_int(const char* name) {
 // ============================================================================
 struct Args {
 	int phase = 1;
-	int nN = 3, nT = 3, nR = 8, nH = 5;
+	int nN = 2, nT = 2, nR = 15, nH = 3;
 	std::string prob = "Mixed";              // e.g. "Low", "Moderate", "High", "Mixed"
 	int index = 0;                 // 0 = run instances 1..5, k = only instance k
 };
@@ -229,7 +229,7 @@ int main(int argc, char** argv) {
 	// where <config> is e.g. "P-WS". Works on Windows and Linux. When false, nothing
 	// is measured and no stats file is written (zero overhead).
 	// Default: true (set to false for pure timing benchmarks).
-	const bool report_decomposition_stats = true;
+	const bool report_decomposition_stats = false;
 
 	// heuristic_repetitions: number of independent runs of the heuristic per
 	// instance; only the best run's JSON is kept (see run_heuristic_best_of).
@@ -244,13 +244,13 @@ int main(int argc, char** argv) {
 	// reports the best feasible solution found so far (no optimality guarantee).
 	// Set to <= 0.0 for unlimited run time (solve to convergence).
 	// Default: 3 hours (10800 seconds)
-	const double time_limit_seconds_exact = 60 * 60;// * 3;
+	const double time_limit_seconds_exact = 60 * 10;// * 3;
 
 	// time_limit_seconds_heuristic: Wall-clock budget for the heuristic solver
 	// (GA + Simulated Annealing). Similar semantics as above. Applies to EACH
 	// of the heuristic_repetitions runs, and to SAA.
 	// Default: 10 minutes (600 seconds)
-	const double time_limit_seconds_heuristic = 60 * 10;
+	const double time_limit_seconds_heuristic = 60 * 20;
 
 	// ---- Parallelism ----
 
@@ -318,12 +318,136 @@ int main(int argc, char** argv) {
 			std::cerr << "Instance file instances/" << full_name << ".txt not found; skipping.\n";
 			continue;
 		}
-		
-		if (instance_index == 3) {
+
+		//===== DEGUG =====
+
+		lagrangian_all_ones_only = true;
+		overassignment_cuts = false;
+		attempt(
+			make_short_name(
+				"LBBD",
+				true,
+				true,
+				false
+			),
+			full_name,
+			[&] {
+				run_classic_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					false,
+					export_models
+				);
+			}
+		);
+		attempt(
+			make_short_name(
+				"LBBD",
+				true,
+				true,
+				true
+			),
+			full_name,
+			[&] {
+				run_classic_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					true,
+					export_models
+				);
+			}
+		);
+		lagrangian_all_ones_only = false;
+		attempt(
+			make_short_name(
+				"LBBD",
+				true,
+				true,
+				true
+			),
+			full_name,
+			[&] {
+				run_classic_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					true,
+					export_models
+				);
+			}
+		);
+
+		if (instance_index != 3) {
 			continue;
 		}
 
-		//===== DEGUG =====
+		lagrangian_all_ones_only = true;
+		overassignment_cuts = false;
+		attempt(
+			make_short_name(
+				"NLBBD",
+				true,
+				true,
+				false
+			),
+			full_name,
+			[&] {
+				run_nested_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					false,
+					export_models
+				);
+			}
+		);
+		attempt(
+			make_short_name(
+				"NLBBD",
+				true,
+				true,
+				true
+			),
+			full_name,
+			[&] {
+				run_nested_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					true,
+					export_models
+				);
+			}
+		);
+		lagrangian_all_ones_only = false;
+		attempt(
+			make_short_name(
+				"NLBBD",
+				true,
+				true,
+				true
+			),
+			full_name,
+			[&] {
+				run_nested_lbbd(
+					full_name,
+					time_limit_seconds_exact,
+					true,
+					true,
+					true,
+					export_models
+				);
+			}
+		);
+		lagrangian_all_ones_only = true;
+		overassignment_cuts = true;
 		attempt(
 			make_short_name(
 				"NLBBD",

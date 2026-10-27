@@ -123,6 +123,7 @@ namespace decomp {
         AtomicCount optimality_cuts;     // cuts added TO subproblems of this level
         AtomicCount feasibility_cuts;    // no-good cuts added TO subproblems of this level
         AtomicCount lagrangian_cuts;     // Lagrangian cuts added TO subproblems of this level
+        AtomicCount overassign_cuts;     // over-assignment cuts (penalty + infeasibility) added TO subproblems of this level
         AtomicCount build_ns;            // wall, summed over threads
         AtomicCount wall_ns;             // wall of the forward/backward passes at this level
         AtomicCount cpu_ns;              // thread cpu, summed over tasks
@@ -132,7 +133,8 @@ namespace decomp {
         AtomicCount solves;
         AtomicCount feasibility_cuts;    // filled at the end from MasterProblem::cut_info()
         AtomicCount optimality_cuts;
-        AtomicCount lagrangian_cuts;     // Lagrangian cuts added to the master (counted when added)
+        AtomicCount lagrangian_cuts;    // Lagrangian cuts added to the master (counted when added)
+        AtomicCount overassign_cuts;    // over-assignment cuts added to the master (penalty + infeasibility)
         AtomicCount wall_ns;
         AtomicCount cpu_ns;
     };

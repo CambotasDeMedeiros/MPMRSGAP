@@ -81,6 +81,7 @@ inline void write_decomposition_stats_json(const Instance& instance, const std::
         << "    \"feasibility_cuts\": " << s.master.feasibility_cuts.get() << ",\n"
         << "    \"optimality_cuts\": " << s.master.optimality_cuts.get() << ",\n"
         << "    \"lagrangian_cuts\": " << s.master.lagrangian_cuts.get() << ",\n"
+        << "    \"overassign_cuts\": " << s.master.overassign_cuts.get() << ",\n"
         << "    \"wall_sec\": " << num(s.master.wall_ns.seconds()) << ",\n"
         << "    \"cpu_sec\": " << num(s.master.cpu_ns.seconds()) << "\n"
         << "  },\n";
@@ -126,6 +127,7 @@ inline void write_decomposition_stats_json(const Instance& instance, const std::
                 << ", \"optimality_cuts\": " << ls.optimality_cuts.get()
                 << ", \"feasibility_cuts\": " << ls.feasibility_cuts.get()
                 << ", \"lagrangian_cuts\": " << ls.lagrangian_cuts.get()
+                << ", \"overassign_cuts\": " << ls.overassign_cuts.get()
                 << ", \"build_sec\": " << num(ls.build_ns.seconds())
                 << ", \"wall_sec\": " << num(ls.wall_ns.seconds())
                 << ", \"cpu_sec\": " << num(ls.cpu_ns.seconds());

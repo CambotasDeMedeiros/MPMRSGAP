@@ -170,30 +170,53 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
     auto timed_master_solve = [&]() -> bool {
         decomp::ScopedTime t(stats_ptr ? &stats.master.wall_ns : nullptr, stats_ptr ? &stats.master.cpu_ns : nullptr, decomp::CpuScope::Process);
         if (stats_ptr) stats.master.solves.add();
-        return master.solve();
+        const bool ok = master.solve();
+        if (ok && active_lagrangian_cuts) master.purge_lagrangian_cuts();   // slacks are from this solve
+        return ok;
         };
     auto timed_relaxed_solve = [&](const std::vector<std::vector<double>>& x) -> double {
         decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr, stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
         if (stats_ptr) stats.pruning.relaxed_solves.add();
         return relaxed.solve(x);
         };
-    // Lagrangian cut for the master from the relaxed (all-ones) problem at x. Valid for every x,
-    // so it is purely additive: a pruned x* still gets its no-good cut as before.
-    double lagr_bound_at_x = 0.0;   // bound on Q(x*) from the cut just added (for validation only)
-    auto add_lagrangian_cut_to_master = [&](const std::vector<std::vector<double>>& x) {
-        if (!active_lagrangian_cuts) return;
+    // Lagrangian cut for the master from the relaxed (all-ones) problem at x.
+    // The cut goes into the master's pool; it enters the CPLEX model only if the
+    // current master solution `cur` violates it (see MasterProblem::separate_lagrangian_cuts).
+    // Valid for every x, so it is purely additive: a pruned x* still gets its no-good cut as before.
+    double lagr_bound_at_x = 0.0;   // bound on Q(x*) from the cut just computed (for validation only)
+    auto add_lagrangian_cut_to_master = [&](const std::vector<std::vector<double>>& x,
+        const MasterSolution& cur) {
+            if (!active_lagrangian_cuts) return;
+            decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr,
+                stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
+
+            lagr_bound_at_x = 0.0;
+            LagrangianMasterCut cut;
+            if (!relaxed.compute_lagrangian_cut(x, cut)) return;
+
+            // Validation value, computed from the RAW cut (before the pool normalizes it).
+            lagr_bound_at_x = cut.intercept;
+            for (int i = 0; i < inst.nN; ++i)
+                for (int r = 0; r < inst.nR; ++r)
+                    if (x[i][r] > 0.5) lagr_bound_at_x += cut.slope[i][r];
+
+            // 1) Store in the pool (normalized, sparse). Nothing is added to the CPLEX model yet.
+            master.add_lagrangian_cut(cut.slope, cut.intercept);
+
+            // 2) Add to the model only the pool cuts violated by the current master solution.
+            double sum_theta = 0.0;
+            for (const auto& [k, v] : cur.theta) sum_theta += v;
+            const int added = master.separate_lagrangian_cuts(x, sum_theta);
+            if (stats_ptr && added > 0) stats.master.lagrangian_cuts.add(added);
+        };
+
+    // Over-assignment cuts for the master (see MasterProblem::add_overassignment_cuts). Returns true iff x* was
+    // cut off by an infeasibility cut, in which case the master must be re-solved before x* is evaluated.
+    auto master_overassignment_cut_off = [&](const std::vector<std::vector<double>>& x) -> bool {
+        if (!overassignment_cuts) return false;
         decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr,
             stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
-        lagr_bound_at_x = 0.0;
-        LagrangianMasterCut cut;
-        if (!relaxed.compute_lagrangian_cut(x, cut)) return;
-        master.add_lagrangian_cut(cut.slope, cut.intercept);
-        if (stats_ptr) stats.master.lagrangian_cuts.add();
-
-        lagr_bound_at_x = cut.intercept;
-        for (int i = 0; i < inst.nN; ++i)
-            for (int r = 0; r < inst.nR; ++r)
-                if (x[i][r] > 0.5) lagr_bound_at_x += cut.slope[i][r];
+        return master.add_overassignment_cuts(x);
         };
 
     if (active_warm_start) {
@@ -289,6 +312,9 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         // shared verbatim (both pipelines lean on the same, already
         // validated bound) -- see solver_runner.cpp for the full
         // reasoning. ---
+        // Over-assignment cuts on the master. With pruning on, this is done inside the pruning loop instead.
+        if (!active_pruning_condition && master_overassignment_cut_off(sol->x)) continue;
+
         int prune_iter = 0;
         while (active_pruning_condition) {
             if (time_limit_exceeded()) {
@@ -296,6 +322,25 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 break;
             }
 
+            if (master_overassignment_cut_off(sol->x)) {
+                // x* cut off by an over-assignment infeasibility cut: re-solve the master, no relaxed solve needed.
+                ++prune_iter;
+                iteration++;
+                ok = timed_master_solve();
+                if (!ok) {
+                    sol = nullptr;
+                    break;
+                }
+                sol = &master.get_solution();
+                master.UB = std::min(master.UB, sol->objective_value);
+                master.converged = (master.UB - master.LB <= gap_tolerance);
+                if (master.converged) {
+                    have_best = true;
+                    break;
+                }
+                master.update_objective_bounds(master.LB, master.UB);
+                continue;
+            }
             const double Q_hat = timed_relaxed_solve(sol->x);
             const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
             const double fx = first_stage_revenue(inst, sol->x);
@@ -303,7 +348,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 ? -std::numeric_limits<double>::infinity()
                 : (fx - Q_hat);
             const bool dominated = !relaxed_infeasible && (x_upper_bound < master.LB - gap_tolerance);
-            if (!relaxed_infeasible) add_lagrangian_cut_to_master(sol->x);
+            if (!relaxed_infeasible) add_lagrangian_cut_to_master(sol->x, *sol);
 
             if (export_models) {
                 relaxed.export_model("output/classic_lbbd_relaxed_round_" + std::to_string(iteration)
@@ -369,7 +414,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         }
 
         // With pruning on, the Lagrangian cut was already added in the pruning loop.
-        if (!active_pruning_condition) add_lagrangian_cut_to_master(sol->x);
+        if (!active_pruning_condition) add_lagrangian_cut_to_master(sol->x, *sol);
 
         // --- Evaluate the master's current x* via the CLASSIC LBBD: one
         // monolithic, independent subproblem per level-0 branch, solved
@@ -490,6 +535,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             if (ci.type == CutType::Feasibility) stats.master.feasibility_cuts.add();
             else stats.master.optimality_cuts.add();
         }
+        stats.master.overassign_cuts.add(master.num_overassign_cuts());
         write_decomposition_stats_json(inst, instance_name, result.solver_name, config_tag, result.nlbbd_time_sec, stats);
     }
 

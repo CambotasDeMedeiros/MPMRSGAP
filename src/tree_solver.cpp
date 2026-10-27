@@ -466,10 +466,10 @@ void TreeSolver::add_lagrangian_cuts_for_children(Chunk& c, int node_index, int 
 
             const double rho_hat = c.tree->path_probability(child) * rz.prob;
             pending.push_back({ rho_hat, res.lambda, base_constant });
-            if (!pending.empty()) {
-                sp.add_lagrangian_event_cuts(t, pending);
-                if (stats_) stats_->level(level_index).lagrangian_cuts.add(static_cast<long long>(pending.size()));
             }
+        if (!pending.empty()) {
+            sp.add_lagrangian_event_cuts(t, pending);
+            if (stats_) stats_->level(level_index).lagrangian_cuts.add(static_cast<long long>(pending.size()));
         }
     }
 }
@@ -560,8 +560,8 @@ void TreeSolver::process_forward(Chunk& c, int level_index) {
             //const bool ok = sp.solve();
             bool ok = sp.solve();
             if (ok && overassignment_cuts && !is_leaf) {
-                for (int pass = 0; pass < 10 && ok; ++pass) {
-                    if (!add_overassignment_cuts_for_children(c, node_index, sp)) break;
+                for (int pass = 0; pass < maximum_over_assignment_cuts && ok; ++pass) {
+                    if (!add_overassignment_cuts_for_children(c, node_index, level_index, sp)) break;
                     if (ls) ls->subproblem_solves.add();
                     ok = sp.solve();
                 }
@@ -1140,7 +1140,7 @@ std::vector<ScenarioSolution> TreeSolver::per_scenario_solutions() const {
     return result;
 }
 
-bool TreeSolver::add_overassignment_cuts_for_children(Chunk& c, int node_index, Subproblem& sp) {
+bool TreeSolver::add_overassignment_cuts_for_children(Chunk& c, int node_index, int level_index, Subproblem& sp) {
     if (sp.is_trivial() || !sp.get_solution().feasible) return false;
     auto kids_it = c.children_of.find(node_index);
     if (kids_it == c.children_of.end()) return false;
@@ -1152,6 +1152,11 @@ bool TreeSolver::add_overassignment_cuts_for_children(Chunk& c, int node_index, 
     const double inf = std::numeric_limits<double>::infinity();
     const auto& w = sp.get_solution().w;
     bool added = false;
+
+    auto count = [&](bool created) {
+        if (created && stats_) stats_->level(level_index).overassign_cuts.add();
+        return created;
+        };
 
     for (int t = 0; t < static_cast<int>(kids.size()); ++t) {
         const int child = kids[t];
@@ -1211,17 +1216,17 @@ bool TreeSolver::add_overassignment_cuts_for_children(Chunk& c, int node_index, 
                     for (int s : minimal) if (s != r) trial.push_back(s);
                     if (std::isinf(penalty(trial))) minimal = std::move(trial);
                 }
-                added |= sp.add_inbound_infeasibility_cut(i, minimal);
+                added |= count(sp.add_inbound_infeasibility_cut(i, minimal));
                 continue;
             }
-            added |= sp.add_inbound_penalty_cut(t, i, pushed, rho * P);
+            added |= count(sp.add_inbound_penalty_cut(t, i, pushed, rho * P));
             for (int r : pushed) {
                 std::vector<int> trial;
                 for (int s : minimal) if (s != r) trial.push_back(s);
                 if (penalty(trial) > 0.0) minimal = std::move(trial);
             }
             if (minimal.size() < pushed.size())
-                added |= sp.add_inbound_penalty_cut(t, i, minimal, rho * penalty(minimal));
+                added |= count(sp.add_inbound_penalty_cut(t, i, minimal, rho * penalty(minimal)));
         }
     }
     return added;
