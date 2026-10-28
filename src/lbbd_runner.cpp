@@ -171,7 +171,8 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         decomp::ScopedTime t(stats_ptr ? &stats.master.wall_ns : nullptr, stats_ptr ? &stats.master.cpu_ns : nullptr, decomp::CpuScope::Process);
         if (stats_ptr) stats.master.solves.add();
         const bool ok = master.solve();
-        if (ok && active_lagrangian_cuts) master.purge_lagrangian_cuts();   // slacks are from this solve
+        if (ok && active_lagrangian_cuts) master.purge_lagrangian_cuts();
+        if (ok && overassignment_cuts) master.purge_overassign_cuts();
         return ok;
         };
     auto timed_relaxed_solve = [&](const std::vector<std::vector<double>>& x) -> double {
@@ -212,11 +213,27 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
 
     // Over-assignment cuts for the master (see MasterProblem::add_overassignment_cuts). Returns true iff x* was
     // cut off by an infeasibility cut, in which case the master must be re-solved before x* is evaluated.
+    //auto master_overassignment_cut_off = [&](const std::vector<std::vector<double>>& x) -> bool {
+    //    if (!overassignment_cuts) return false;
+    //    decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr,
+    //        stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
+    //    return master.add_overassignment_cuts(x);
+    //    };
+    int overassign_resolves = 0;   // penalty-driven master re-solves since the last tree evaluation
+    double overassign_lb = 0.0;    // B(x*) for the x* of the latest call
     auto master_overassignment_cut_off = [&](const std::vector<std::vector<double>>& x) -> bool {
+        overassign_lb = 0.0;
         if (!overassignment_cuts) return false;
         decomp::ScopedTime t(stats_ptr ? &stats.pruning.wall_ns : nullptr,
             stats_ptr ? &stats.pruning.cpu_ns : nullptr, decomp::CpuScope::Process);
-        return master.add_overassignment_cuts(x);
+        const MasterProblem::OverassignResult res = master.add_overassignment_cuts(x);
+        overassign_lb = res.lower_bound;
+        if (res.infeasibility_cut) return true;   // x* is excluded: always re-solve
+        if (res.penalty_added && overassign_resolves < maximum_over_assignment_passes) {
+            ++overassign_resolves;
+            return true;
+        }
+        return false;
         };
 
     if (active_warm_start) {
@@ -341,17 +358,20 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 master.update_objective_bounds(master.LB, master.UB);
                 continue;
             }
-            const double Q_hat = timed_relaxed_solve(sol->x);
-            const bool relaxed_infeasible = (Q_hat == -std::numeric_limits<double>::infinity());
             const double fx = first_stage_revenue(inst, sol->x);
+            // B(x*) is a valid lower bound on Q(x*): if it already dominates x*, skip the relaxed MIP.
+            const bool dominated_by_overassign =
+                overassignment_cuts && (fx - overassign_lb < master.LB - gap_tolerance);
+            const double Q_hat = dominated_by_overassign ? 0.0 : timed_relaxed_solve(sol->x);
+            const bool relaxed_infeasible =
+                !dominated_by_overassign && (Q_hat == -std::numeric_limits<double>::infinity());
             const double x_upper_bound = relaxed_infeasible
                 ? -std::numeric_limits<double>::infinity()
-                : (fx - Q_hat);
+                : (dominated_by_overassign ? fx - overassign_lb : fx - Q_hat);
             const bool dominated = !relaxed_infeasible && (x_upper_bound < master.LB - gap_tolerance);
-            if (!relaxed_infeasible) add_lagrangian_cut_to_master(sol->x, *sol);
-
+            if (!relaxed_infeasible && !dominated_by_overassign) add_lagrangian_cut_to_master(sol->x, *sol);
             if (export_models) {
-                relaxed.export_model("output/classic_lbbd_relaxed_round_" + std::to_string(iteration)
+                relaxed.export_model("output/relaxed_subproblem_round_" + std::to_string(iteration)
                     + "_prune" + std::to_string(prune_iter) + ".lp");
             }
 
@@ -412,6 +432,8 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             time_limit_hit = true;
             break;
         }
+
+        overassign_resolves = 0;
 
         // With pruning on, the Lagrangian cut was already added in the pruning loop.
         if (!active_pruning_condition) add_lagrangian_cut_to_master(sol->x, *sol);

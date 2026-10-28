@@ -3,6 +3,7 @@
 // See master_problem.h to see why this exists.
 // -----------------------------------------------------------------------
 #include "../include/master_problem.h"
+#include "../include/lagrangian.h"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -282,7 +283,8 @@ IloNumVar MasterProblem::get_or_create_theta(int k) {
     for (auto& c : lagr_pool_) if (c.in_master) c.row.setLinearCoef(theta_k, c.scale);
 
     if (scenario_link_created_) scenario_link_.setLinearCoef(theta_k, 1.0);
-    if (overassign_link_created_) overassign_link_.setLinearCoef(theta_k, 1.0);
+    //if (overassign_link_created_) overassign_link_.setLinearCoef(theta_k, 1.0);
+    for (auto& g : overassign_groups_) g.link.setLinearCoef(theta_k, 1.0);
     for (IloRange& link : event_links_) link.setLinearCoef(theta_k, 1.0);
     return theta_k;
 }
@@ -586,40 +588,40 @@ void MasterProblem::add_lagrangian_event_cuts(const std::vector<LagrangianEvent>
 // -----------------------------------------------------------------------
 // Over-assignment cuts (see master_problem.h).
 // -----------------------------------------------------------------------
-bool MasterProblem::add_overassign_penalty_cut(int agent, const std::vector<int>& jobs, double scaled_penalty) {
-    if (jobs.empty() || scaled_penalty <= 0.0) return false;
-    if (overassign_done_.count({ 0, agent, jobs })) return false;
-    overassign_done_.insert({ 0, agent, jobs });
-
-    if (!overassign_link_created_) {
-        if (theta_.empty()) get_or_create_theta(0);   // the link needs at least one theta
-        IloExpr l(env_);
-        for (const auto& [k, th] : theta_) l += th;
-        overassign_link_ = IloRange(env_, 0.0, l, IloInfinity, "overassign_link");
-        l.end();
-        model_.add(overassign_link_);
-        overassign_link_created_ = true;
-    }
-
-    auto pit = overassign_phi_.find(agent);
-    if (pit == overassign_phi_.end()) {
-        IloNumVar phi(env_, 0.0, IloInfinity, ("phi_over_" + std::to_string(agent)).c_str());
-        model_.add(phi);
-        overassign_link_.setLinearCoef(phi, -1.0);
-        pit = overassign_phi_.emplace(agent, phi).first;
-    }
-
-    // phi_i - P * sum_{r in I} x_ir  >=  P * (1 - |I|)   (relaxed by the usual slack)
-    IloExpr e(env_);
-    e += pit->second;
-    for (int r : jobs) e -= scaled_penalty * x_[agent][r];
-    IloRange cut(env_, scaled_penalty * (1.0 - static_cast<double>(jobs.size())) - lagrangian_slack, e, IloInfinity);
-    e.end();
-    model_.add(cut);
-    ++num_cuts_;
-    ++num_overassign_cuts_;
-    return true;
-}
+//bool MasterProblem::add_overassign_penalty_cut(int agent, const std::vector<int>& jobs, double scaled_penalty) {
+//    if (jobs.empty() || scaled_penalty <= 0.0) return false;
+//    if (overassign_done_.count({ 0, agent, jobs })) return false;
+//    overassign_done_.insert({ 0, agent, jobs });
+//
+//    if (!overassign_link_created_) {
+//        if (theta_.empty()) get_or_create_theta(0);   // the link needs at least one theta
+//        IloExpr l(env_);
+//        for (const auto& [k, th] : theta_) l += th;
+//        overassign_link_ = IloRange(env_, 0.0, l, IloInfinity, "overassign_link");
+//        l.end();
+//        model_.add(overassign_link_);
+//        overassign_link_created_ = true;
+//    }
+//
+//    auto pit = overassign_phi_.find(agent);
+//    if (pit == overassign_phi_.end()) {
+//        IloNumVar phi(env_, 0.0, IloInfinity, ("phi_over_" + std::to_string(agent)).c_str());
+//        model_.add(phi);
+//        overassign_link_.setLinearCoef(phi, -1.0);
+//        pit = overassign_phi_.emplace(agent, phi).first;
+//    }
+//
+//    // phi_i - P * sum_{r in I} x_ir  >=  P * (1 - |I|)   (relaxed by the usual slack)
+//    IloExpr e(env_);
+//    e += pit->second;
+//    for (int r : jobs) e -= scaled_penalty * x_[agent][r];
+//    IloRange cut(env_, scaled_penalty * (1.0 - static_cast<double>(jobs.size())) - lagrangian_slack, e, IloInfinity);
+//    e.end();
+//    model_.add(cut);
+//    ++num_cuts_;
+//    ++num_overassign_cuts_;
+//    return true;
+//}
 
 bool MasterProblem::add_overassign_infeasibility_cut(int agent, const std::vector<int>& jobs) {
     if (jobs.empty()) return false;
@@ -633,43 +635,126 @@ bool MasterProblem::add_overassign_infeasibility_cut(int agent, const std::vecto
     return true;
 }
 
-bool MasterProblem::add_overassignment_cuts(const std::vector<std::vector<double>>& x) {
+//bool MasterProblem::add_overassignment_cuts(const std::vector<std::vector<double>>& x) {
+//    if (!built_) throw std::logic_error("MasterProblem::add_overassignment_cuts called before build().");
+//
+//    const int nN = instance_.nN, nR = instance_.nR, nH = instance_.nH;
+//    const double inf = std::numeric_limits<double>::infinity();
+//
+//    // Probability that every job materializes (the scenario the cuts are built on).
+//    double rho = 1.0;
+//    for (int r = 0; r < nR; ++r) rho *= instance_.p[r];
+//    if (rho <= 0.0) return false;   // the all-ones scenario has probability 0: nothing can be concluded
+//
+//    bool cut_off = false;
+//
+//    for (int i = 0; i < nN; ++i) {
+//        std::vector<int> owned;
+//        for (int r = 0; r < nR; ++r) if (x[i][r] > 0.5) owned.push_back(r);
+//        if (owned.empty()) continue;
+//
+//        // Quick exit: the agent already fits in every resource -> zero penalty.
+//        bool exceeds = false;
+//        for (int h = 0; h < nH && !exceeds; ++h) {
+//            double load = 0.0;
+//            for (int r : owned) load += instance_.q[i][h][r];
+//            if (load > instance_.Q[i][h] + EPS) exceeds = true;
+//        }
+//        if (!exceeds) continue;
+//
+//        // Eligible targets of i (same rule as RelaxedSubproblem): j != i with t_j >= t_i.
+//        std::vector<int> targets;
+//        for (int j = 0; j < nN; ++j)
+//            if (j != i && instance_.t[j] >= instance_.t[i]) targets.push_back(j);
+//
+//        std::vector<double> cmin(nR, inf);   // cheapest move of job r out of agent i (inf: no target)
+//        for (int r : owned)
+//            for (int j : targets) cmin[r] = std::min(cmin[r], static_cast<double>(instance_.c[i][j][r]));
+//
+//        // P_i(I): agent i is assigned exactly the jobs I (all materialize); inbound ignored.
+//        auto penalty = [&](const std::vector<int>& I) -> double {
+//            std::vector<double> need(nH, 0.0);
+//            bool any = false;
+//            for (int h = 0; h < nH; ++h) {
+//                double load = 0.0;
+//                for (int r : I) load += instance_.q[i][h][r];
+//                need[h] = std::max(0.0, load - instance_.Q[i][h]);
+//                if (need[h] > EPS) any = true;
+//            }
+//            if (!any) return 0.0;
+//            std::vector<double> cost;
+//            std::vector<std::vector<double>> use;
+//            for (int r : I) {
+//                if (std::isinf(cmin[r])) continue;   // not movable
+//                cost.push_back(cmin[r]);
+//                std::vector<double> u(nH);
+//                for (int h = 0; h < nH; ++h) u[h] = instance_.q[i][h][r];
+//                use.push_back(std::move(u));
+//            }
+//            return min_cost_cover(cost, use, need, master_cover_node_limit);
+//            };
+//
+//        const double P = penalty(owned);
+//        if (P <= 0.0) continue;
+//
+//        std::vector<int> minimal = owned;   // greedy: drop jobs while the status is preserved
+//        if (std::isinf(P)) {
+//            for (int r : owned) {
+//                std::vector<int> trial;
+//                for (int s : minimal) if (s != r) trial.push_back(s);
+//                if (std::isinf(penalty(trial))) minimal = std::move(trial);
+//            }
+//            // Any NEW infeasibility cut is violated by the current x (it assigns all of `minimal` to i).
+//            cut_off |= add_overassign_infeasibility_cut(i, minimal);
+//            continue;
+//        }
+//
+//        add_overassign_penalty_cut(i, owned, rho * P);
+//        for (int r : owned) {
+//            std::vector<int> trial;
+//            for (int s : minimal) if (s != r) trial.push_back(s);
+//            if (penalty(trial) > 0.0) minimal = std::move(trial);
+//        }
+//        if (minimal.size() < owned.size())
+//            add_overassign_penalty_cut(i, minimal, rho * penalty(minimal));
+//    }
+//    return cut_off;
+//}
+
+MasterProblem::OverassignResult MasterProblem::add_overassignment_cuts(
+    const std::vector<std::vector<double>>& x) {
     if (!built_) throw std::logic_error("MasterProblem::add_overassignment_cuts called before build().");
+    OverassignResult out;
 
     const int nN = instance_.nN, nR = instance_.nR, nH = instance_.nH;
     const double inf = std::numeric_limits<double>::infinity();
 
-    // Probability that every job materializes (the scenario the cuts are built on).
-    double rho = 1.0;
-    for (int r = 0; r < nR; ++r) rho *= instance_.p[r];
-    if (rho <= 0.0) return false;   // the all-ones scenario has probability 0: nothing can be concluded
+    std::vector<int> owner(nR, -1);
+    for (int i = 0; i < nN; ++i)
+        for (int r = 0; r < nR; ++r)
+            if (x[i][r] > 0.5) owner[r] = i;
 
-    bool cut_off = false;
+    double sum_theta = 0.0;
+    for (const auto& [k, v] : last_solution_.theta) sum_theta += v;
+
+    struct Pending { int agent; std::vector<int> jobs; double prob; double P; };
+    std::vector<Pending> pending;
+    const std::vector<std::vector<double>> zero_load(nN, std::vector<double>(nH, 0.0));
 
     for (int i = 0; i < nN; ++i) {
         std::vector<int> owned;
-        for (int r = 0; r < nR; ++r) if (x[i][r] > 0.5) owned.push_back(r);
+        for (int r = 0; r < nR; ++r) if (owner[r] == i) owned.push_back(r);
         if (owned.empty()) continue;
 
-        // Quick exit: the agent already fits in every resource -> zero penalty.
-        bool exceeds = false;
-        for (int h = 0; h < nH && !exceeds; ++h) {
-            double load = 0.0;
-            for (int r : owned) load += instance_.q[i][h][r];
-            if (load > instance_.Q[i][h] + EPS) exceeds = true;
-        }
-        if (!exceeds) continue;
-
-        // Eligible targets of i (same rule as RelaxedSubproblem): j != i with t_j >= t_i.
         std::vector<int> targets;
         for (int j = 0; j < nN; ++j)
             if (j != i && instance_.t[j] >= instance_.t[i]) targets.push_back(j);
 
-        std::vector<double> cmin(nR, inf);   // cheapest move of job r out of agent i (inf: no target)
+        std::vector<double> cmin(nR, inf);
         for (int r : owned)
-            for (int j : targets) cmin[r] = std::min(cmin[r], static_cast<double>(instance_.c[i][j][r]));
+            for (int j : targets)
+                cmin[r] = std::min(cmin[r], static_cast<double>(instance_.c[i][j][r]));
 
-        // P_i(I): agent i is assigned exactly the jobs I (all materialize); inbound ignored.
         auto penalty = [&](const std::vector<int>& I) -> double {
             std::vector<double> need(nH, 0.0);
             bool any = false;
@@ -683,7 +768,7 @@ bool MasterProblem::add_overassignment_cuts(const std::vector<std::vector<double
             std::vector<double> cost;
             std::vector<std::vector<double>> use;
             for (int r : I) {
-                if (std::isinf(cmin[r])) continue;   // not movable
+                if (std::isinf(cmin[r])) continue;
                 cost.push_back(cmin[r]);
                 std::vector<double> u(nH);
                 for (int h = 0; h < nH; ++h) u[h] = instance_.q[i][h][r];
@@ -692,29 +777,85 @@ bool MasterProblem::add_overassignment_cuts(const std::vector<std::vector<double
             return min_cost_cover(cost, use, need, master_cover_node_limit);
             };
 
-        const double P = penalty(owned);
-        if (P <= 0.0) continue;
+        // Disjoint events over agent i's own jobs. In an event, the jobs fixed to 1 (J)
+        // already over-assign i; the others are free. Every J is a subset of owned.
+        const std::vector<lagrangian::Event> events =
+            lagrangian::cost_events(instance_, owner, zero_load, owned);
 
-        std::vector<int> minimal = owned;   // greedy: drop jobs while the status is preserved
-        if (std::isinf(P)) {
-            for (int r : owned) {
-                std::vector<int> trial;
-                for (int s : minimal) if (s != r) trial.push_back(s);
-                if (std::isinf(penalty(trial))) minimal = std::move(trial);
+        for (const lagrangian::Event& ev : events) {
+            std::vector<int> J;
+            for (std::size_t u = 0; u < owned.size(); ++u)
+                if (ev.gamma[u] == 1) J.push_back(owned[u]);
+            if (J.empty()) continue;
+
+            const double P = penalty(J);
+            if (std::isinf(P)) {   // all of J on agent i is infeasible, and the event has prob > 0
+                std::vector<int> minimal = J;
+                for (int r : J) {
+                    std::vector<int> trial;
+                    for (int s : minimal) if (s != r) trial.push_back(s);
+                    if (std::isinf(penalty(trial))) minimal = std::move(trial);
+                }
+                out.infeasibility_cut |= add_overassign_infeasibility_cut(i, minimal);
+                continue;
             }
-            // Any NEW infeasibility cut is violated by the current x (it assigns all of `minimal` to i).
-            cut_off |= add_overassign_infeasibility_cut(i, minimal);
-            continue;
+            if (P <= 0.0) continue;
+            out.lower_bound += ev.prob * P;
+            pending.push_back({ i, std::move(J), ev.prob, P });
         }
-
-        add_overassign_penalty_cut(i, owned, rho * P);
-        for (int r : owned) {
-            std::vector<int> trial;
-            for (int s : minimal) if (s != r) trial.push_back(s);
-            if (penalty(trial) > 0.0) minimal = std::move(trial);
-        }
-        if (minimal.size() < owned.size())
-            add_overassign_penalty_cut(i, minimal, rho * penalty(minimal));
     }
-    return cut_off;
+
+    if (out.infeasibility_cut) return out;                                   // x is cut off; the caller re-solves
+    if (pending.empty() || out.lower_bound <= sum_theta + EPS) return out;   // not violated at x
+    if (overassign_live_.count(owner)) return out;                           // already in the model
+
+    if (theta_.empty()) get_or_create_theta(0);
+
+    OverassignGroup g;
+    g.signature = owner;
+    IloExpr link(env_);
+    for (const auto& [k, th] : theta_) link += th;
+
+    for (const Pending& p : pending) {
+        IloNumVar phi(env_, 0.0, IloInfinity);
+        model_.add(phi);
+        g.phis.push_back(phi);
+        link -= p.prob * phi;
+
+        IloExpr e(env_);
+        e += phi;
+        for (int r : p.jobs) e -= p.P * x_[p.agent][r];
+        IloRange row(env_, p.P * (1.0 - static_cast<double>(p.jobs.size())) - lagrangian_slack,
+            e, IloInfinity);
+        e.end();
+        model_.add(row);
+        g.rows.push_back(row);
+        ++num_cuts_;
+        ++num_overassign_cuts_;
+    }
+    g.link = IloRange(env_, 0.0, link, IloInfinity,
+        ("overassign_link_" + std::to_string(num_overassign_cuts_)).c_str());
+    link.end();
+    model_.add(g.link);
+
+    overassign_live_.insert(owner);
+    overassign_groups_.push_back(std::move(g));
+    out.penalty_added = true;
+    return out;
+}
+
+void MasterProblem::purge_overassign_cuts() {
+    for (std::size_t k = 0; k < overassign_groups_.size();) {
+        OverassignGroup& g = overassign_groups_[k];
+        if (cplex_.getSlack(g.link) > EPS) {   // exerts no pressure on theta at this solution
+            model_.remove(g.link);  g.link.end();
+            for (IloRange& r : g.rows) { model_.remove(r); r.end(); }
+            for (IloNumVar& v : g.phis) { model_.remove(v); v.end(); }
+            overassign_live_.erase(g.signature);
+            overassign_groups_.erase(overassign_groups_.begin() + k);
+        }
+        else {
+            ++k;
+        }
+    }
 }

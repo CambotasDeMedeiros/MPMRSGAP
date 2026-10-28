@@ -208,7 +208,14 @@ public:
     //   * P_i(I) = +inf: no-good  sum_{r in I} x_ir <= |I| - 1  (assigning all of I to i is infeasible).
     // Generated for the given x; each distinct cut is added once. Returns true iff an INFEASIBILITY cut was
     // added, i.e. x itself is now cut off and the master must be re-solved before x is evaluated.
-    bool add_overassignment_cuts(const std::vector<std::vector<double>>& x);
+    struct OverassignResult {
+        bool infeasibility_cut = false;  // x is cut off -> master must be re-solved
+        bool penalty_added = false;      // a violated penalty group was added to the model
+        double lower_bound = 0.0;        // B(x) = sum_e prob_e * P(J_e), valid lower bound on Q(x)
+    };
+    // Reads last_solution_.theta: call it right after the master solve that produced x.
+    OverassignResult add_overassignment_cuts(const std::vector<std::vector<double>>& x);
+    void purge_overassign_cuts();        // call after every successful master solve
 
     int num_overassign_cuts() const { return num_overassign_cuts_; }
 
@@ -283,10 +290,19 @@ private:
     std::vector<LagrangianPoolCut> lagr_pool_;
 
     // Over-assignment cut state.
-    IloRange overassign_link_;                              // sum_k theta_k - sum_i phi_i >= 0
-    bool overassign_link_created_ = false;
-    std::map<int, IloNumVar> overassign_phi_;               // phi_i per agent
+    //IloRange overassign_link_;                              // sum_k theta_k - sum_i phi_i >= 0
+    //bool overassign_link_created_ = false;
+    //std::map<int, IloNumVar> overassign_phi_;               // phi_i per agent
     std::set<std::tuple<int, int, std::vector<int>>> overassign_done_;   // (kind 0=penalty/1=infeasible, agent, sorted jobs)
-    bool add_overassign_penalty_cut(int agent, const std::vector<int>& jobs, double scaled_penalty);
+    //bool add_overassign_penalty_cut(int agent, const std::vector<int>& jobs, double scaled_penalty);
     bool add_overassign_infeasibility_cut(int agent, const std::vector<int>& jobs);
+
+    struct OverassignGroup {
+        IloRange link;                   // sum_k theta_k - sum_e prob_e * phi_e >= 0
+        std::vector<IloNumVar> phis;
+        std::vector<IloRange> rows;      // phi_e - P_e * sum_{r in J_e} x_ir >= P_e*(1-|J_e|) - slack
+        std::vector<int> signature;      // owner[r] of the x it was built from
+    };
+    std::vector<OverassignGroup> overassign_groups_;
+    std::set<std::vector<int>> overassign_live_;   // signatures of groups currently in the model
 };
