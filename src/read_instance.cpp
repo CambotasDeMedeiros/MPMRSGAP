@@ -138,7 +138,7 @@ std::string make_short_name(const std::string name, const bool active_pruning_co
         short_name += "-L";
         if (lagrangian_all_ones_only) short_name += "1";   // keep the all-ones-only runs from overwriting the general ones	
     }   // keep Lagrangian runs from overwriting the plain ones
-    if (name != "LBBD" && overassignment_cuts) {
+    if (overassignment_cuts) {
         short_name += "-OVER_CUTS";
     }
     std::transform(short_name.begin(), short_name.end(), short_name.begin(),

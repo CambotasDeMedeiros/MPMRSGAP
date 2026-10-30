@@ -249,7 +249,15 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
             double mrgap_obj = 0.0;
             for (int i = 0; i < inst.nN; ++i) {
                 for (int r = 0; r < inst.nR; ++r) {
-                    if (x_mrgap[i][r] > 0.5) mrgap_obj += inst.a[i][r];
+                    if (x_mrgap[i][r] > 0.5) {
+                        double coefficient = inst.a[i][r];
+
+                        if (bool_penalty_for_no_materialization) {
+                            coefficient *= (1 - value_penalty_for_no_materialization
+                                * (1 - inst.p[r]));
+                        }
+                        mrgap_obj += coefficient;
+                    }
                 }
             }
 

@@ -49,13 +49,13 @@ constexpr double lagrangian_slack = 1e-7;
 inline bool lagrangian_all_ones_only = true;
 
 // Over-assignment penalty cuts on the child thetas (see tree_solver.cpp), and master (see MasterProblem::add_overassignment_cuts).
-inline bool overassignment_cuts = true;
+inline bool overassignment_cuts = false;
 const int maximum_over_assignment_passes = 1000;	// Max over-assignment passes (add cuts, then re-solve): per subproblem solve in the tree, and per x* in the master.
 constexpr long long master_cover_node_limit = 50000;
 
 // Per-scenario reassignments are collected and written to the results JSON only
 // for instances with at most this many jobs (the number of leaves grows exponentially with nR).
-constexpr int max_jobs_for_scenario_export = 0;
+constexpr int max_jobs_for_scenario_export = 20;
 
-const bool bool_penalty_for_no_materialization = false; // If set to true jobs that not parterialize don't generate revenue.
-const double value_penalty_for_no_materialization = 0.5;
+const bool bool_penalty_for_no_materialization = true; // If set to true jobs that not parterialize generate partial revenue. Please turn off the lagragian cuts and overassignment cuts.
+const double value_penalty_for_no_materialization = 1.0;

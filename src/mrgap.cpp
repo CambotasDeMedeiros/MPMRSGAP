@@ -77,9 +77,16 @@ std::vector<std::vector<double>> solve_mrgap(const Instance& instance, bool verb
         }
 
         IloCplex cplex(model);
+        cplex.extract(model);
+        cplex.setParam(IloCplex::Param::Advance, 0);
+        cplex.setParam(IloCplex::Param::Threads, master_threads);
+        cplex.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, cplex_mip_gap);
+        cplex.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, cplex_mip_gap);
+        cplex.setParam(IloCplex::Param::MIP::Tolerances::Integrality, EPS);
         if (!verbose) {
             cplex.setOut(env.getNullStream());
         }
+
 
         if (!cplex.solve()) {
             throw std::runtime_error(

@@ -105,6 +105,13 @@ void MasterProblem::build() {
             obj_expr += instance_.a[i][r] * x_[i][r];
         }
     }
+    if (bool_penalty_for_no_materialization) {
+        for (int i = 0; i < instance_.nN; ++i) {
+            for (int r = 0; r < instance_.nR; ++r) {
+                obj_expr += -instance_.a[i][r] * x_[i][r] * value_penalty_for_no_materialization * (1 - instance_.p[r]);
+            }
+        }
+    }
     objective_ = IloMaximize(env_, obj_expr);
     model_.add(objective_);
     obj_expr.end();
