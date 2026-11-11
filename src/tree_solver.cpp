@@ -560,7 +560,7 @@ void TreeSolver::process_forward(Chunk& c, int level_index) {
             //const bool ok = sp.solve();
             bool ok = sp.solve();
             if (ok && overassignment_cuts && !is_leaf) {
-                for (int pass = 0; pass < maximum_over_assignment_passes && ok; ++pass) {
+                for (int pass = 0; pass < maximum_over_assignment_cuts && ok; ++pass) {
                     if (!add_overassignment_cuts_for_children(c, node_index, level_index, sp)) break;
                     if (ls) ls->subproblem_solves.add();
                     ok = sp.solve();

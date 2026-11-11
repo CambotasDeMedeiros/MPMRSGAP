@@ -27,7 +27,6 @@
 Instance read_instance(const std::string& instance_name) {
 
     const std::string path = "instances/" + instance_name + ".txt";
-
     std::ifstream in(path);
     if (!in.is_open()) {
         throw std::runtime_error("Could not open instance file: " + path);

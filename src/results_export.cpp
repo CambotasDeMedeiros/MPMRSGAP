@@ -45,7 +45,6 @@ void write_results_json(const Instance& instance, const std::string& instance_na
 
     std::filesystem::create_directories(output_dir);
     const std::string path = output_dir + "/" + instance_name + "_" + result.solver_name + ".json";
-
     std::ofstream out(path);
     if (!out.is_open()) {
         throw std::runtime_error("write_results_json: could not open " + path + " for writing.");

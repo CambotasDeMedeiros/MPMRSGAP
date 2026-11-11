@@ -229,7 +229,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         const MasterProblem::OverassignResult res = master.add_overassignment_cuts(x);
         overassign_lb = res.lower_bound;
         if (res.infeasibility_cut) return true;   // x* is excluded: always re-solve
-        if (res.penalty_added && overassign_resolves < maximum_over_assignment_passes) {
+        if (res.penalty_added && overassign_resolves < maximum_over_assignment_cuts) {
             ++overassign_resolves;
             return true;
         }
@@ -304,7 +304,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         const MasterSolution* sol = &master.get_solution();
 
         master.UB = std::min(master.UB, sol->objective_value);
-        master.converged = (master.UB - master.LB <= gap_tolerance);
+        master.converged = (master.UB - master.LB <= gap_tolerance) || sol->x == best_x;
 
         std::cout
             << "\n[classic_lbbd] Iteration " << iteration
@@ -316,6 +316,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 : std::numeric_limits<double>::infinity())
             << "% "
             << (master.converged ? "  (converged)" : "")
+            << " | Elapsed = " << elapsed_seconds() << "s"
             << "\n\n";
 
         if (master.converged) {
@@ -358,7 +359,19 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                 }
                 sol = &master.get_solution();
                 master.UB = std::min(master.UB, sol->objective_value);
-                master.converged = (master.UB - master.LB <= gap_tolerance);
+                master.converged = (master.UB - master.LB <= gap_tolerance) || sol->x == best_x;
+                std::cout
+                    << "\n[nlbbd] Iteration " << iteration
+                    << "| LB = " << master.LB
+                    << ", UB = " << master.UB
+                    << " | Gap = "
+                    << (master.LB > -std::numeric_limits<double>::infinity()
+                        ? (master.UB - master.LB) / std::abs(master.LB) * 100.0
+                        : std::numeric_limits<double>::infinity())
+                    << "% "
+                    << (master.converged ? "  (converged)" : "")
+                    << " | Elapsed = " << elapsed_seconds() << "s"
+                    << "\n\n";
                 if (master.converged) {
                     have_best = true;
                     break;
@@ -404,7 +417,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
 
             sol = &master.get_solution();
             master.UB = std::min(master.UB, sol->objective_value);
-            master.converged = (master.UB - master.LB <= gap_tolerance);
+            master.converged = (master.UB - master.LB <= gap_tolerance) || sol->x == best_x;
             std::cout
                 << "\n[classic_lbbd] Iteration " << iteration
                 << " | LB = " << master.LB
@@ -415,6 +428,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
                     : std::numeric_limits<double>::infinity())
                 << "% "
                 << (master.converged ? "  (converged)" : "")
+                << " | Elapsed = " << elapsed_seconds() << "s"
                 << "\n\n";
 
             if (master.converged) {
@@ -580,7 +594,15 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         double revenue = 0.0;
         for (int i = 0; i < inst.nN; ++i) {
             for (int r = 0; r < inst.nR; ++r) {
-                if (best_x[i][r] > 0.5) revenue += inst.a[i][r];
+                if (best_x[i][r] > 0.5) {
+                    double coefficient = inst.a[i][r];
+
+                    if (bool_penalty_for_no_materialization) {
+                        coefficient *= (1 - value_penalty_for_no_materialization
+                            * (1 - inst.p[r]));
+                    }
+                    revenue += coefficient;
+                }
             }
         }
         result.nlbbd_objective = revenue - best_recourse_cost;

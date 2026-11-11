@@ -37,7 +37,7 @@ inline int worker_threads = 1;
 // Master switch for the extra effort statistics (decomposition_stats.h): when
 // false nothing is aggregated and no *_stats.json file is written. Set once at
 // startup from main.cpp (report_decomposition_stats); read-only afterwards.
-inline bool collect_decomposition_stats = false;
+inline bool collect_decomposition_stats = true;
 
 // Every Lagrangian cut right-hand side is relaxed by this amount (floating point safety:
 // a cut must never be even slightly stronger than the bound it is derived from).
@@ -45,17 +45,23 @@ constexpr double lagrangian_slack = 1e-7;
 
 // If true, generate only a single Lagrangian event where every unknown job is set to 1
 // (the "all-ones" continuation). This produces one dual LP per master/node instead of
-// one per costly realization. Default: true (weaker but much cheaper).
+// one per costly realization. Set per run from main.cpp: "-L1" -> true, "-L" -> false.
 inline bool lagrangian_all_ones_only = true;
 
 // Over-assignment penalty cuts on the child thetas (see tree_solver.cpp), and master (see MasterProblem::add_overassignment_cuts).
+// Set per run from main.cpp: "-OVER_CUTS" -> true, absent -> false.
 inline bool overassignment_cuts = false;
-const int maximum_over_assignment_passes = 1000;	// Max over-assignment passes (add cuts, then re-solve): per subproblem solve in the tree, and per x* in the master.
+const int maximum_over_assignment_cuts = 10000;
 constexpr long long master_cover_node_limit = 50000;
 
 // Per-scenario reassignments are collected and written to the results JSON only
 // for instances with at most this many jobs (the number of leaves grows exponentially with nR).
-constexpr int max_jobs_for_scenario_export = 20;
+constexpr int max_jobs_for_scenario_export = 0;
 
-const bool bool_penalty_for_no_materialization = true; // If set to true jobs that not parterialize generate partial revenue. Please turn off the lagragian cuts and overassignment cuts.
-const double value_penalty_for_no_materialization = 1.0;
+// Penalty for no materialization. If bool_penalty_for_no_materialization is true, a job that does
+// not materialize earns only (1 - value_penalty_for_no_materialization) of its revenue, i.e. the
+// first-stage value is  sum a_ir x_ir - value_penalty * sum a_ir x_ir (1 - p_r)  (see
+// first_stage_revenue). Set per run from main.cpp (methods P0.5 / P1.0); default: off.
+// "inline" (not "const"): one shared mutable variable instead of one private copy per .cpp file.
+inline bool bool_penalty_for_no_materialization = false;
+inline double value_penalty_for_no_materialization = 0.5;

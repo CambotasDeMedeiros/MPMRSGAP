@@ -112,7 +112,7 @@ def create_instances(
 
         filename = (
             instances_dir
-            / f"inst_{nN:02d}_{nT:02d}_{nR:02d}_{nH:02d}_{probs}-{instance_id}.txt"
+            / f"inst_{inst_type}_{nN:02d}_{nT:02d}_{nR:02d}_{nH:02d}_{probs}-{instance_id}.txt"
         )
 
         # ------------------------------------------------------------------
@@ -509,10 +509,12 @@ def solve_mrgap(
     return feasible
 
 
-def instance_class_generator(nN: int, nT: int, nR: int, nH: int, Probs: str):
+def instance_class_generator(
+    nN: int, nT: int, nR: int, nH: int, Probs: str, inst_type: str
+):
     seed = np.random.randint(1, 2**20)
     create_instances(
-        nN=nN, nT=nT, nR=nR, nH=nH, probs=Probs, total=5, inst_type="C", seed=seed
+        nN=nN, nT=nT, nR=nR, nH=nH, probs=Probs, total=5, inst_type=inst_type, seed=seed
     )
 
 
@@ -546,18 +548,21 @@ if __name__ == "__main__":
     master_seed = np.random.randint(1, 2**20)
     np.random.seed(master_seed)
 
-    instance_class_generator(2, 2, 10, 3, "Mixed")
-    instance_class_generator(2, 2, 15, 3, "Mixed")
-    instance_class_generator(2, 2, 20, 3, "Mixed")
-    instance_class_generator(2, 2, 30, 3, "Mixed")
-    instance_class_generator(3, 3, 10, 3, "Mixed")
-    instance_class_generator(3, 3, 15, 3, "Mixed")
-    instance_class_generator(3, 3, 20, 3, "Mixed")
-    instance_class_generator(3, 3, 30, 3, "Mixed")
-    instance_class_generator(4, 3, 10, 3, "Mixed")
-    instance_class_generator(4, 3, 15, 3, "Mixed")
-    instance_class_generator(4, 3, 20, 3, "Mixed")
-    instance_class_generator(4, 3, 30, 3, "Mixed")
+    # instance_class_generator(2, 2, 8, 3, "Mixed", "C")
+    # instance_class_generator(2, 2, 11, 3, "Mixed", "C")
+    # instance_class_generator(3, 3, 8, 3, "Mixed", "C")
+    instance_class_generator(3, 3, 10, 3, "Mixed", "C")
+    # instance_class_generator(3, 3, 15, 3, "Mixed", "A")
+    # instance_class_generator(3, 3, 20, 3, "Mixed", "A")
+    # instance_class_generator(3, 3, 30, 3, "Mixed", "A")
+
+    # instance_class_generator(2, 2, 15, 3, "Mixed", "B")
+    # instance_class_generator(2, 2, 20, 3, "Mixed", "B")
+    # instance_class_generator(2, 2, 30, 3, "Mixed", "B")
+    # instance_class_generator(3, 3, 10, 3, "Mixed", "B")
+    # instance_class_generator(3, 3, 15, 3, "Mixed", "B")
+    # instance_class_generator(3, 3, 20, 3, "Mixed", "B")
+    # instance_class_generator(3, 3, 30, 3, "Mixed", "B")
 
     # Optimization of the parameters
     # seed = np.random.randint(1, 2**20)
