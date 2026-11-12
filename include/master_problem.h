@@ -305,4 +305,10 @@ private:
     };
     std::vector<OverassignGroup> overassign_groups_;
     std::set<std::vector<int>> overassign_live_;   // signatures of groups currently in the model
+
+    // Embedded relaxed (all-ones) recourse model, see build_relaxed_model().
+    IloRange relaxed_link_;                 // sum_k theta_k - rho * sum c*w >= 0
+    bool relaxed_link_created_ = false;
+    IloArray<IloArray<IloBoolVarArray>> w_relaxed_;   // [i][j][r], only used where j is a valid target of i
+    void build_relaxed_model();
 };

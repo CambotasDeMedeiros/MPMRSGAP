@@ -165,6 +165,10 @@ void MasterProblem::build() {
     // Subproblem's own same-period reallocation, backed by
     // nlbbd_runner.cpp's cheap group-level pre-check.
 
+    if (relaxed_in_master) {
+        build_relaxed_model();
+    }
+
     cplex_.extract(model_);
     cplex_.setParam(IloCplex::Param::Advance, 0);
     cplex_.setParam(IloCplex::Param::Threads, master_threads);
@@ -277,6 +281,8 @@ IloNumVar MasterProblem::get_or_create_theta(int k) {
     // CPLEX does not rebuild the model, it just registers the new term
     // for the next solve().
     objective_.setLinearCoef(theta_k, -1.0);
+
+    if (relaxed_link_created_) relaxed_link_.setLinearCoef(theta_k, 1.0);
 
     // The objective-bound constraint (if update_objective_bounds() has
     // already been called at least once) uses the SAME linear
@@ -865,4 +871,83 @@ void MasterProblem::purge_overassign_cuts() {
             ++k;
         }
     }
+}
+
+void MasterProblem::build_relaxed_model() {
+    const int nN = instance_.nN;
+    const int nR = instance_.nR;
+    const int nH = instance_.nH;
+
+    // rho = probability that every job materializes (independent of x)
+    double rho = 1.0;
+    for (int r = 0; r < nR; ++r) rho *= instance_.p[r];
+
+    // targets[i] = j != i with t_j >= t_i (same rule as RelaxedSubproblem)
+    std::vector<std::vector<int>> targets(nN);
+    for (int i = 0; i < nN; ++i)
+        for (int j = 0; j < nN; ++j)
+            if (j != i && instance_.t[j] >= instance_.t[i]) targets[i].push_back(j);
+
+    // ---- Variables w[i][j][r] (created only for valid targets) --------
+    w_relaxed_ = IloArray<IloArray<IloBoolVarArray>>(env_, nN);
+    for (int i = 0; i < nN; ++i) {
+        w_relaxed_[i] = IloArray<IloBoolVarArray>(env_, nN);
+        for (int j = 0; j < nN; ++j) {
+            w_relaxed_[i][j] = IloBoolVarArray(env_);
+            if (std::find(targets[i].begin(), targets[i].end(), j) == targets[i].end()) continue;
+            for (int r = 0; r < nR; ++r) {
+                w_relaxed_[i][j].add(IloBoolVar(env_,
+                    ("wr_" + std::to_string(i) + "_" + std::to_string(j) + "_" + std::to_string(r)).c_str()));
+            }
+        }
+    }
+    auto has_w = [&](int i, int j) { return w_relaxed_[i][j].getSize() > 0; };
+
+    // ---- (1) Eligibility: sum_j w_ijr <= x_ir -------------------------
+    for (int i = 0; i < nN; ++i) {
+        if (targets[i].empty()) continue;
+        for (int r = 0; r < nR; ++r) {
+            IloExpr e(env_);
+            for (int j : targets[i]) e += w_relaxed_[i][j][r];
+            e -= x_[i][r];
+            model_.add(IloRange(env_, -IloInfinity, e, 0.0,
+                ("relax_elig_" + std::to_string(i) + "_" + std::to_string(r)).c_str()));
+            e.end();
+        }
+    }
+
+    // ---- (2) Capacity: sum_r q x_ir + inbound(w) - outbound(w) <= Q_i^h
+    for (int i = 0; i < nN; ++i) {
+        for (int h = 0; h < nH; ++h) {
+            IloExpr e(env_);
+            for (int r = 0; r < nR; ++r) e += instance_.q[i][h][r] * x_[i][r];
+            for (int j : targets[i])                       // outbound
+                for (int r = 0; r < nR; ++r)
+                    e -= instance_.q[i][h][r] * w_relaxed_[i][j][r];
+            for (int k = 0; k < nN; ++k) {                 // inbound
+                if (k == i || !has_w(k, i)) continue;
+                for (int r = 0; r < nR; ++r)
+                    e += instance_.q[i][h][r] * w_relaxed_[k][i][r];
+            }
+            model_.add(IloRange(env_, -IloInfinity, e, instance_.Q[i][h],
+                ("relax_cap_" + std::to_string(i) + "_" + std::to_string(h)).c_str()));
+            e.end();
+        }
+    }
+
+    // ---- Link: sum_k theta_k >= rho * sum c_ijr w_ijr -----------------
+    // Row is created first (without thetas); get_or_create_theta() adds
+    // coefficient +1 for every theta, including theta_0 created below.
+    IloExpr link(env_);
+    for (int i = 0; i < nN; ++i)
+        for (int j : targets[i])
+            for (int r = 0; r < nR; ++r)
+                link -= (rho * instance_.c[i][j][r]) * w_relaxed_[i][j][r];
+    relaxed_link_ = IloRange(env_, 0.0, link, IloInfinity, "relaxed_link");
+    link.end();
+    model_.add(relaxed_link_);
+    relaxed_link_created_ = true;
+
+    // At least one theta must exist, otherwise the row would force w = 0.
+    get_or_create_theta(0);
 }

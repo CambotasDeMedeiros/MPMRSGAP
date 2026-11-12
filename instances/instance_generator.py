@@ -548,21 +548,13 @@ if __name__ == "__main__":
     master_seed = np.random.randint(1, 2**20)
     np.random.seed(master_seed)
 
-    # instance_class_generator(2, 2, 8, 3, "Mixed", "C")
-    # instance_class_generator(2, 2, 11, 3, "Mixed", "C")
-    # instance_class_generator(3, 3, 8, 3, "Mixed", "C")
-    instance_class_generator(3, 3, 10, 3, "Mixed", "C")
-    # instance_class_generator(3, 3, 15, 3, "Mixed", "A")
-    # instance_class_generator(3, 3, 20, 3, "Mixed", "A")
-    # instance_class_generator(3, 3, 30, 3, "Mixed", "A")
-
-    # instance_class_generator(2, 2, 15, 3, "Mixed", "B")
-    # instance_class_generator(2, 2, 20, 3, "Mixed", "B")
-    # instance_class_generator(2, 2, 30, 3, "Mixed", "B")
-    # instance_class_generator(3, 3, 10, 3, "Mixed", "B")
-    # instance_class_generator(3, 3, 15, 3, "Mixed", "B")
-    # instance_class_generator(3, 3, 20, 3, "Mixed", "B")
-    # instance_class_generator(3, 3, 30, 3, "Mixed", "B")
+    instance_class_generator(2, 2, 35, 3, "Mixed", "C")
+    instance_class_generator(4, 4, 10, 3, "Mixed", "C")
+    instance_class_generator(4, 4, 15, 3, "Mixed", "C")
+    instance_class_generator(3, 2, 10, 3, "Mixed", "C")
+    instance_class_generator(4, 2, 10, 3, "Mixed", "C")
+    instance_class_generator(5, 2, 10, 3, "Mixed", "C")
+    instance_class_generator(5, 3, 10, 3, "Mixed", "C")
 
     # Optimization of the parameters
     # seed = np.random.randint(1, 2**20)

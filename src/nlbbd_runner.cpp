@@ -531,7 +531,7 @@ int run_nested_lbbd(const std::string& instance_name, const double time_limit_se
         overassign_resolves = 0;
 
         // With pruning on, the Lagrangian cut was already added in the pruning loop.
-        if (!active_pruning_condition) add_lagrangian_cut_to_master(sol->x, *sol);
+        if (!active_pruning_condition && !relaxed_in_master) add_lagrangian_cut_to_master(sol->x, *sol);
 
         // --- Evaluate the master's current x* against the real subproblems ---
         // `tree` is only the level-structure / x template now: TreeSolver

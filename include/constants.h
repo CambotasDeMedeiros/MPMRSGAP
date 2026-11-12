@@ -65,3 +65,7 @@ constexpr int max_jobs_for_scenario_export = 0;
 // "inline" (not "const"): one shared mutable variable instead of one private copy per .cpp file.
 inline bool bool_penalty_for_no_materialization = false;
 inline double value_penalty_for_no_materialization = 0.5;
+
+
+// If true, the all-ones relaxed recourse model (RelaxedSubproblem) is embedded in the master.
+inline bool relaxed_in_master = true;

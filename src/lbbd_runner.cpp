@@ -342,7 +342,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         if (!active_pruning_condition && master_overassignment_cut_off(sol->x)) continue;
 
         int prune_iter = 0;
-        while (active_pruning_condition) {
+        while (active_pruning_condition && !relaxed_in_master) {
             if (time_limit_exceeded()) {
                 time_limit_hit = true;
                 break;
@@ -458,7 +458,7 @@ int run_classic_lbbd(const std::string& instance_name, const double time_limit_s
         overassign_resolves = 0;
 
         // With pruning on, the Lagrangian cut was already added in the pruning loop.
-        if (!active_pruning_condition) add_lagrangian_cut_to_master(sol->x, *sol);
+        if (!active_pruning_condition || !relaxed_in_master) add_lagrangian_cut_to_master(sol->x, *sol);
 
         // --- Evaluate the master's current x* via the CLASSIC LBBD: one
         // monolithic, independent subproblem per level-0 branch, solved
